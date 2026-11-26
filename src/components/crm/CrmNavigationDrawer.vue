@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed } from 'vue';
 import CrmAccountMenu from '@/components/crm/CrmAccountMenu.vue';
+import { useDataStore } from '@/store/data-store';
 
 const emit = defineEmits<{ openCommandPalette: [] }>();
-const hotkeysStorageKey = 'crm.showHotkeys';
-const showHotkeys = ref(localStorage.getItem(hotkeysStorageKey) !== 'false');
-
-watch(showHotkeys, (value) => localStorage.setItem(hotkeysStorageKey, String(value)));
+const { showHotkeys: storedShowHotkeys, setShowHotkeys } = useDataStore();
+const showHotkeys = computed({
+  get: () => storedShowHotkeys.value,
+  set: setShowHotkeys,
+});
 
 const navigation = [
   {
