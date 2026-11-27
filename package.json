@@ -11,6 +11,7 @@
     "build:firefox": "wxt build -b firefox",
     "zip": "wxt zip",
     "zip:firefox": "wxt zip -b firefox",
+    "format": "prettier --write",
     "compile": "vue-tsc --noEmit",
     "graphql:codegen": "bun --env-file=.env run graphql-codegen --config codegen.ts",
     "postinstall": "wxt prepare"
@@ -35,6 +36,7 @@
     "@graphql-codegen/client-preset": "^7.0.0",
     "@types/ms": "^2.1.0",
     "@wxt-dev/module-vue": "^1.0.3",
+    "prettier": "^3.6.2",
     "typescript": "^5.9.3",
     "vue-tsc": "^3.2.5",
     "wxt": "^0.20.25"
