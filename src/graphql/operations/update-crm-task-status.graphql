@@ -1,0 +1,6 @@
+mutation UpdateCrmTaskStatus($taskId: String!, $status: String!) {
+  updateCrmTaskStatus(taskId: $taskId, status: $status) {
+    id
+    status
+  }
+}

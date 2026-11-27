@@ -1,0 +1,5 @@
+mutation CreateCrmTask($input: CreateCrmTaskInput!) {
+  createCrmTask(input: $input) {
+    id
+  }
+}
