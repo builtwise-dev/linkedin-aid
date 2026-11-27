@@ -13,6 +13,7 @@ Keep work in this repository focused and economical. Use these instructions for 
 - Start with `git status --short` and a narrow `rg` search for the relevant symbol or behavior. Read only the files that search identifies and their direct dependencies.
 - For edits, inspect the target section and nearby conventions; avoid dumping whole directories, generated files, lockfiles, or `node_modules`.
 - Make the smallest change that satisfies the request. Preserve unrelated user changes and inspect the final diff for scope.
+- Preserve the surrounding code's line breaks and indentation. Keep files concise by avoiding unnecessary code, not by compressing readable code into one-liners.
 - Batch independent file reads or searches in one command. Prefer `rg`/`rg --files` over broad recursive dumps.
 - Do not browse the web for repository questions. Browse only when the task needs current external facts or the user asks for research.
 - Use a connected app/tool only when the task needs that app's data or action. For repository work, use the shell for search, edits, git status, and diffs; use the browser only for an actual UI check that cannot be answered from source.
