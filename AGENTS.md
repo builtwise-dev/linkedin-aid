@@ -8,6 +8,12 @@ Keep work in this repository focused and economical. Use these instructions for 
 - Source is under `src/`. Extension entrypoints are in `src/entrypoints/`; shared UI is in `src/components/`; data and API code is in `src/db/`, `src/graphql/`, `src/services/`, and `src/store/`.
 - Package scripts are the source of truth for available commands. Common checks: `bun run compile`, `bun run build`; use Firefox variants only when the task concerns Firefox.
 
+## UI and visual design
+
+- Preserve the product's modern visual style and existing design language when changing UI; follow nearby components and established theme tokens rather than introducing an unrelated look.
+- Follow Material Design best practices through Vuetify: use familiar component patterns, clear visual hierarchy, consistent spacing and typography, accessible contrast and interaction states, and responsive layouts.
+- Prefer Vuetify components and theme variables over one-off custom controls or hard-coded visual values. Keep screens uncluttered and make primary actions easy to identify.
+
 ## Efficient workflow
 
 - Start with `git status --short` and a narrow `rg` search for the relevant symbol or behavior. Read only the files that search identifies and their direct dependencies.
