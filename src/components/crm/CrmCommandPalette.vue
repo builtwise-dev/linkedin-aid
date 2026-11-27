@@ -62,6 +62,7 @@ const pageShortcuts = [
   ['g-t', '/tasks'],
   ['g-d', '/deals'],
   ['g-a', '/activity'],
+  ['g-o', '/organize'],
 ];
 for (const [shortcut, destination] of pageShortcuts) {
   useHotkey(shortcut, () => { void router.push(destination); });

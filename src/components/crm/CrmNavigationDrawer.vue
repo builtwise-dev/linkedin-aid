@@ -35,7 +35,7 @@ const navigation = [
       { title: 'People', icon: 'mdi-account-multiple-outline', to: '/people', hotkey: 'g-p' },
       { title: 'Companies', icon: 'mdi-domain', to: '/companies', hotkey: 'g-c' },
       { title: 'Deals', icon: 'mdi-handshake-outline', to: '/deals', hotkey: 'g-d' },
-      { title: 'Organize', icon: 'mdi-tag-multiple-outline', to: '/organize/segments' },
+      { title: 'Organize', icon: 'mdi-tag-multiple-outline', to: '/organize', hotkey: 'g-o' },
     ],
   },
   {

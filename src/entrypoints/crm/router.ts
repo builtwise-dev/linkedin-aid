@@ -24,7 +24,9 @@ export const router = createRouter({
     { path: '/people', name: 'crm-people', component: CrmRecordsPage, props: { kind: 'people' }, meta: { title: 'People' } },
     { path: '/companies', name: 'crm-companies', component: CrmRecordsPage, props: { kind: 'companies' }, meta: { title: 'Companies' } },
     {
-      path: '/organize', component: CrmOrganizePage, children: [
+      path: '/organize',
+      component: CrmOrganizePage,
+      children: [
         { path: '', redirect: '/organize/segments' },
         { path: 'segments', name: 'crm-segments', component: CrmSegmentsPage, props: { embedded: true }, meta: { title: 'Segments' } },
         { path: 'initiatives', name: 'crm-initiatives', component: CrmInitiativesPage, props: { embedded: true }, meta: { title: 'Initiatives' } },
