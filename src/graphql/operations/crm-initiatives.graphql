@@ -1,0 +1,15 @@
+query CrmInitiatives {
+  crmInitiatives {
+    id
+    name
+    description
+    personIds
+    companyIds
+    dealIds
+    peopleCount
+    companiesCount
+    dealsCount
+    createdAt
+    updatedAt
+  }
+}

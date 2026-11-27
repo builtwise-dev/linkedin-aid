@@ -12,6 +12,9 @@ const CrmPluginDetailPage = () => import('./pages/CrmPluginDetailPage.vue');
 const CrmWorkspacePage = () => import('./pages/CrmWorkspacePage.vue');
 const CrmTasksPage = () => import('./pages/CrmTasksPage.vue');
 const CrmSegmentsPage = () => import('./pages/CrmSegmentsPage.vue');
+const CrmInitiativesPage = () => import('./pages/CrmInitiativesPage.vue');
+const CrmOrganizePage = () => import('./pages/CrmOrganizePage.vue');
+const CrmTagsPage = () => import('./pages/CrmTagsPage.vue');
 const CrmDealsPage = () => import('./pages/CrmDealsPage.vue');
 
 export const router = createRouter({
@@ -20,7 +23,17 @@ export const router = createRouter({
     { path: '/', name: 'crm-home', component: CrmHomePage, meta: { title: 'Home' } },
     { path: '/people', name: 'crm-people', component: CrmRecordsPage, props: { kind: 'people' }, meta: { title: 'People' } },
     { path: '/companies', name: 'crm-companies', component: CrmRecordsPage, props: { kind: 'companies' }, meta: { title: 'Companies' } },
-    { path: '/segments', name: 'crm-segments', component: CrmSegmentsPage, meta: { title: 'Segments' } },
+    {
+      path: '/organize', component: CrmOrganizePage, children: [
+        { path: '', redirect: '/organize/segments' },
+        { path: 'segments', name: 'crm-segments', component: CrmSegmentsPage, props: { embedded: true }, meta: { title: 'Segments' } },
+        { path: 'initiatives', name: 'crm-initiatives', component: CrmInitiativesPage, props: { embedded: true }, meta: { title: 'Initiatives' } },
+        { path: 'tags', name: 'crm-tags', component: CrmTagsPage, meta: { title: 'Tags' } },
+      ],
+    },
+    { path: '/segments', redirect: '/organize/segments' },
+    { path: '/initiatives', redirect: '/organize/initiatives' },
+    { path: '/tags', redirect: '/organize/tags' },
     { path: '/tasks', name: 'crm-tasks', component: CrmTasksPage, meta: { title: 'Tasks' } },
     { path: '/calendar', name: 'crm-calendar', component: CrmWorkspacePage, props: { section: 'Calendar' }, meta: { title: 'Calendar' } },
     { path: '/messaging', name: 'crm-messaging', component: CrmWorkspacePage, props: { section: 'Messaging' }, meta: { title: 'Messaging' } },

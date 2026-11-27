@@ -1,0 +1,3 @@
+mutation DeleteCrmInitiative($initiativeId: String!) {
+  deleteCrmInitiative(initiativeId: $initiativeId)
+}

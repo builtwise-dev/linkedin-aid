@@ -1,0 +1,11 @@
+query CrmInitiativeStats($initiativeId: String!) {
+  crmInitiativeStats(initiativeId: $initiativeId) {
+    peopleCount
+    companiesCount
+    dealsCount
+    dealValueByCurrency { currency amount }
+    peopleByLifecycle { status count }
+    companiesByLifecycle { status count }
+    dealsByStage { stage currency count amount }
+  }
+}

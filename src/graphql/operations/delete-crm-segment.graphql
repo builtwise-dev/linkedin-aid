@@ -1,0 +1,3 @@
+mutation DeleteCrmSegment($segmentId: String!) {
+  deleteCrmSegment(segmentId: $segmentId)
+}

@@ -1,0 +1,6 @@
+mutation SaveCrmInitiative($input: SaveCrmInitiativeInput!) {
+  saveCrmInitiative(input: $input) {
+    id name description personIds companyIds dealIds
+    peopleCount companiesCount dealsCount createdAt updatedAt
+  }
+}

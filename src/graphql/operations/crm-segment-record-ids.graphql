@@ -1,0 +1,3 @@
+query CrmSegmentRecordIds($segmentId: String!) {
+  crmSegmentRecordIds(segmentId: $segmentId)
+}

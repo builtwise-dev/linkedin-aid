@@ -7,6 +7,7 @@ import crmPeopleSource from '@/graphql/operations/crm-people.graphql?raw';
 import crmNotesSource from '@/graphql/operations/crm-notes.graphql?raw';
 import crmTagsSource from '@/graphql/operations/crm-tags.graphql?raw';
 import crmTasksSource from '@/graphql/operations/crm-tasks.graphql?raw';
+import crmSegmentDealsSource from '@/graphql/operations/crm-segment-deals.graphql?raw';
 
 export interface CrmPerson {
   id: string;
@@ -35,7 +36,9 @@ export interface CrmCompany {
   updatedAt: string;
 }
 
-export interface CrmTag { id: string; name: string; createdAt: string }
+export interface CrmTag { id: string; name: string; createdAt: string; peopleCount: number; companiesCount: number; dealsCount: number }
+export interface CrmSegment { id: string; name: string; entityType: 'people' | 'companies' | 'deals'; filterField?: string | null; filterValue?: string | null; tagId?: string | null; createdAt: string; updatedAt: string }
+export interface CrmDealSummary { id: string; title: string; amount?: string | null; currency: string; stageId: string; stage: { id: string; name: string }; company: { name: string } }
 export interface CrmNote { id: string; body: string; personId?: string | null; companyId?: string | null; dealId?: string | null; createdAt: string }
 export interface CrmTask { id: string; title: string; description?: string | null; status: string; dueAt?: string | null; personId?: string | null; companyId?: string | null; dealId?: string | null; updatedAt: string }
 export interface CrmInteraction { id: string; kind: string; summary?: string | null; channel?: string | null; outcome?: string | null; occurredAt: string; personId?: string | null; companyId?: string | null; dealId?: string | null }
@@ -60,6 +63,18 @@ export function useCrmCompanies(enabled: MaybeRefOrGetter<boolean> = true) {
 export function useCrmTags(enabled: MaybeRefOrGetter<boolean> = true) {
   const query = useCrmQuery<CrmTag[]>(crmTagsSource, enabled);
   return { ...query, records: computed(() => query.result.value?.crmTags ?? []) };
+}
+
+export function useCrmSegmentDeals(enabled: MaybeRefOrGetter<boolean> = true) {
+  const query = useQuery<{
+    dealsList: CrmDealSummary[];
+    salesPipelines: { id: string; name: string; stages: { id: string; name: string }[] }[];
+  }>(gql(crmSegmentDealsSource) as DocumentNode, { fetchPolicy: 'network-only', enabled });
+  return {
+    ...query,
+    deals: computed(() => query.result.value?.dealsList ?? []),
+    pipelines: computed(() => query.result.value?.salesPipelines ?? []),
+  };
 }
 
 export function useCrmNotes(enabled: MaybeRefOrGetter<boolean> = true) {

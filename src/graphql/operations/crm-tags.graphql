@@ -3,5 +3,8 @@ query CrmTags {
     id
     name
     createdAt
+    peopleCount
+    companiesCount
+    dealsCount
   }
 }

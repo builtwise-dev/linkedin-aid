@@ -1,0 +1,16 @@
+query CrmSegmentDeals {
+  dealsList {
+    id
+    title
+    amount
+    currency
+    stageId
+    stage { id name }
+    company { name }
+  }
+  salesPipelines {
+    id
+    name
+    stages { id name }
+  }
+}
