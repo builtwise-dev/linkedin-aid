@@ -9,6 +9,7 @@ LinkedIn Aid is a browser extension built with WXT, Vue 3, TypeScript, and Vueti
 - Preserve the product's modern visual style and existing design language when changing UI; follow nearby components and established theme tokens rather than introducing an unrelated look.
 - Follow Material Design best practices through Vuetify: use familiar component patterns, clear visual hierarchy, consistent spacing and typography, accessible contrast and interaction states, and responsive layouts.
 - Prefer Vuetify components and theme variables over one-off custom controls or hard-coded visual values. Keep screens uncluttered and make primary actions easy to identify.
+- In Vue single-file components, leave a blank line between top-level `<script>`, `<template>`, and `<style>` blocks. Use blank lines in scripts and templates to separate logical groups; do not compress adjacent elements or attributes just to reduce line count. Favor readable indentation and whitespace over dense markup.
 
 ## Workflow
 
