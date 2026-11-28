@@ -7,9 +7,9 @@ const navigation = [
   {
     groupName: 'Workspace',
     items: [
-      { title: 'Home', icon: 'mdi-home-outline', to: '/', hotkey: 'g-h' },
+      { title: 'Home', icon: 'mdi-home-outline', to: '/' },
       { title: 'Calendar', icon: 'mdi-calendar-month-outline', to: '/calendar' },
-      { title: 'Tasks', icon: 'mdi-check-circle-outline', to: '/tasks', hotkey: 'g-t' },
+      { title: 'Tasks', icon: 'mdi-check-circle-outline', to: '/tasks' },
       { title: 'Actions', icon: 'mdi-lightning-bolt-outline', to: '/actions' },
     ],
   },
@@ -19,16 +19,16 @@ const navigation = [
       { title: 'Messaging', icon: 'mdi-message-outline', to: '/messaging' },
       { title: 'Sequences', icon: 'mdi-format-list-numbered', to: '/sequences' },
       { title: 'Workflows', icon: 'mdi-graph-outline', to: '/workflows' },
-      { title: 'Activity', icon: 'mdi-timeline-text-outline', to: '/activity', hotkey: 'g-a' },
+      { title: 'Activity', icon: 'mdi-timeline-text-outline', to: '/activity' },
     ],
   },
   {
     groupName: 'Data',
     items: [
-      { title: 'People', icon: 'mdi-account-multiple-outline', to: '/people', hotkey: 'g-p' },
-      { title: 'Companies', icon: 'mdi-domain', to: '/companies', hotkey: 'g-c' },
-      { title: 'Deals', icon: 'mdi-handshake-outline', to: '/deals', hotkey: 'g-d' },
-      { title: 'Organize', icon: 'mdi-tag-multiple-outline', to: '/organize', hotkey: 'g-o' },
+      { title: 'People', icon: 'mdi-account-multiple-outline', to: '/people' },
+      { title: 'Companies', icon: 'mdi-domain', to: '/companies' },
+      { title: 'Deals', icon: 'mdi-handshake-outline', to: '/deals' },
+      { title: 'Organize', icon: 'mdi-tag-multiple-outline', to: '/organize' },
     ],
   },
   {
@@ -86,11 +86,7 @@ const navigation = [
         :lines="false"
         density="comfortable"
         color="primary"
-      >
-        <template v-if="item.hotkey" #append>
-          <v-hotkey :keys="item.hotkey" display-mode="icon" platform="auto" />
-        </template>
-      </v-list-item>
+      />
     </v-list>
 
     <template #append>
