@@ -1,14 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue';
 import CrmAccountMenu from '@/components/crm/CrmAccountMenu.vue';
-import { useDataStore } from '@/store/data-store';
 
 const emit = defineEmits<{ openCommandPalette: [] }>();
-const { showHotkeys: storedShowHotkeys, setShowHotkeys } = useDataStore();
-const showHotkeys = computed({
-  get: () => storedShowHotkeys.value,
-  set: setShowHotkeys,
-});
 
 const navigation = [
   {
@@ -54,7 +47,9 @@ const navigation = [
     <template #prepend>
       <v-list-item class="px-6 py-4">
         <template #prepend>
-          <v-avatar color="primary" rounded="lg" size="40"><v-icon icon="mdi-linkedin" color="white" /></v-avatar>
+          <v-avatar color="primary" rounded="lg" size="40">
+            <v-icon icon="mdi-linkedin" color="white" />
+          </v-avatar>
         </template>
         <v-list-item-title class="text-subtitle-1 font-weight-bold">LinkedIn AID</v-list-item-title>
         <v-list-item-subtitle>CRM workspace</v-list-item-subtitle>
@@ -64,18 +59,17 @@ const navigation = [
           block
           prepend-icon="mdi-magnify"
           :variant="$vuetify.theme.current.dark ? 'tonal' : undefined"
-          :class="{ 'justify-space-between': showHotkeys }"
+          class="justify-space-between"
           @click="emit('openCommandPalette')"
         >
           Search CRM
           <template #append>
-            <v-hotkey v-if="showHotkeys" keys="cmd+k" display-mode="icon" platform="auto" />
+            <v-hotkey keys="cmd+k" display-mode="icon" platform="auto" />
           </template>
         </v-btn>
       </div>
       <v-divider />
     </template>
-
 
     <v-list
       v-for="group in navigation"
@@ -93,7 +87,7 @@ const navigation = [
         density="comfortable"
         color="primary"
       >
-        <template v-if="item.hotkey && showHotkeys" #append>
+        <template v-if="item.hotkey" #append>
           <v-hotkey :keys="item.hotkey" display-mode="icon" platform="auto" />
         </template>
       </v-list-item>
@@ -102,7 +96,7 @@ const navigation = [
     <template #append>
       <v-divider />
       <v-list nav>
-        <CrmAccountMenu v-model:show-hotkeys="showHotkeys" />
+        <CrmAccountMenu />
       </v-list>
     </template>
   </v-navigation-drawer>
