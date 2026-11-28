@@ -18,34 +18,44 @@ const localSettings = ref({
 });
 
 // Initialize local state from store
-watch(() => copyLeadSettings.value, (val) => {
-  if (val) {
-    localSettings.value.selectedTarget = val.selectedTarget || titleTargets[0].value;
-    localSettings.value.selectedState = val.selectedState || titleStates[0].value;
-    localSettings.value.titleTargets = JSON.parse(JSON.stringify(val.titleTargets || titleTargets));
-    localSettings.value.titleStates = JSON.parse(JSON.stringify(val.titleStates || titleStates));
-  } else {
-    localSettings.value.selectedTarget = titleTargets[0].value;
-    localSettings.value.selectedState = titleStates[0].value;
-    localSettings.value.titleTargets = JSON.parse(JSON.stringify(titleTargets));
-    localSettings.value.titleStates = JSON.parse(JSON.stringify(titleStates));
-  }
-}, { immediate: true, deep: true });
+watch(
+  () => copyLeadSettings.value,
+  (val) => {
+    if (val) {
+      localSettings.value.selectedTarget = val.selectedTarget || titleTargets[0].value;
+      localSettings.value.selectedState = val.selectedState || titleStates[0].value;
+      localSettings.value.titleTargets = JSON.parse(
+        JSON.stringify(val.titleTargets || titleTargets),
+      );
+      localSettings.value.titleStates = JSON.parse(JSON.stringify(val.titleStates || titleStates));
+    } else {
+      localSettings.value.selectedTarget = titleTargets[0].value;
+      localSettings.value.selectedState = titleStates[0].value;
+      localSettings.value.titleTargets = JSON.parse(JSON.stringify(titleTargets));
+      localSettings.value.titleStates = JSON.parse(JSON.stringify(titleStates));
+    }
+  },
+  { immediate: true, deep: true },
+);
 
 // Auto-save changes
-watch(localSettings, async (newValue) => {
-  if (copyLeadSettings.value) {
-    await storageService.setLocal({
-      copyLeadSettings: {
-        ...copyLeadSettings.value,
-        selectedTarget: newValue.selectedTarget,
-        selectedState: newValue.selectedState,
-        titleTargets: newValue.titleTargets,
-        titleStates: newValue.titleStates,
-      }
-    });
-  }
-}, { deep: true });
+watch(
+  localSettings,
+  async (newValue) => {
+    if (copyLeadSettings.value) {
+      await storageService.setLocal({
+        copyLeadSettings: {
+          ...copyLeadSettings.value,
+          selectedTarget: newValue.selectedTarget,
+          selectedState: newValue.selectedState,
+          titleTargets: newValue.titleTargets,
+          titleStates: newValue.titleStates,
+        },
+      });
+    }
+  },
+  { deep: true },
+);
 
 const targetCard = ref<any>(null);
 const stateCard = ref<any>(null);
@@ -54,7 +64,7 @@ const addTarget = async () => {
   localSettings.value.titleTargets.push({
     label: '',
     emoji: '🔵',
-    value: `target_${Date.now()}`
+    value: `target_${Date.now()}`,
   });
   await nextTick();
   const inputs = targetCard.value?.$el?.querySelectorAll('.label-input');
@@ -68,7 +78,14 @@ const removeTarget = async (index: number) => {
   if (localSettings.value.titleTargets.length <= 1) return;
 
   const target = localSettings.value.titleTargets[index];
-  if (target.label.trim() !== '' && !await confirmAction({ title: `Remove title target “${target.label}”?`, confirmText: 'Remove' })) {
+  if (
+    target.label.trim() !== '' &&
+    !(await confirmAction({
+      title: `Remove title target “${target.label}”?`,
+      message: 'This title target will no longer be available in your title settings.',
+      confirmText: 'Remove',
+    }))
+  ) {
     return;
   }
 
@@ -96,7 +113,7 @@ const addState = async () => {
   localSettings.value.titleStates.push({
     label: '',
     emoji: '⚪',
-    value: `state_${Date.now()}`
+    value: `state_${Date.now()}`,
   });
   await nextTick();
   const inputs = stateCard.value?.$el?.querySelectorAll('.label-input');
@@ -107,7 +124,14 @@ const removeState = async (index: number) => {
   if (localSettings.value.titleStates.length <= 1) return;
 
   const state = localSettings.value.titleStates[index];
-  if (state.label.trim() !== '' && !await confirmAction({ title: `Remove title state “${state.label}”?`, confirmText: 'Remove' })) {
+  if (
+    state.label.trim() !== '' &&
+    !(await confirmAction({
+      title: `Remove title state “${state.label}”?`,
+      message: 'This title state will no longer be available in your title settings.',
+      confirmText: 'Remove',
+    }))
+  ) {
     return;
   }
 
@@ -143,7 +167,13 @@ const previewTitle = computed(() => {
 });
 
 const resetToDefaults = async () => {
-  if (await confirmAction({ title: 'Reset title options to defaults?', message: 'This will remove your custom entries.', confirmText: 'Reset' })) {
+  if (
+    await confirmAction({
+      title: 'Reset title options to defaults?',
+      message: 'This will remove your custom entries.',
+      confirmText: 'Reset',
+    })
+  ) {
     localSettings.value.titleTargets = JSON.parse(JSON.stringify(titleTargets));
     localSettings.value.titleStates = JSON.parse(JSON.stringify(titleStates));
     localSettings.value.selectedTarget = titleTargets[0].value;
@@ -157,13 +187,16 @@ const resetToDefaults = async () => {
   <div>
     <div class="intro-section mb-4">
       <p class="text-body-2 text-medium-emphasis">
-        Configure the format of lead titles used in the Copy Modal. These help you organize leads in your CRM or notes.
+        Configure the format of lead titles used in the Copy Modal. These help you organize leads in
+        your CRM or notes.
       </p>
     </div>
 
     <v-card title="Live Preview" class="mb-4">
       <v-card-text>
-        <div class="text-caption text-medium-emphasis mb-2">How the lead title looks with current defaults:</div>
+        <div class="text-caption text-medium-emphasis mb-2">
+          How the lead title looks with current defaults:
+        </div>
         <AppPreviewBox mini wrap-text>
           {{ previewTitle }}
         </AppPreviewBox>
@@ -172,13 +205,35 @@ const resetToDefaults = async () => {
 
     <v-card ref="targetCard" title="Title Targets" class="mb-4">
       <v-card-text>
-        <div class="text-caption text-medium-emphasis mb-4">Targets represent the type of lead's business (e.g. SaaS, Agency).</div>
+        <div class="text-caption text-medium-emphasis mb-4">
+          Targets represent the type of lead's business (e.g. SaaS, Agency).
+        </div>
         <div class="editable-list">
           <v-row no-gutters class="px-2 mb-2 ga-2">
-            <v-col cols="auto" style="width: 52px" class="text-center text-caption font-weight-bold text-medium-emphasis text-uppercase">Default</v-col>
-            <v-col cols="auto" style="width: 60px" class="text-center text-caption font-weight-bold text-medium-emphasis text-uppercase">Emoji</v-col>
-            <v-col class="text-caption font-weight-bold text-medium-emphasis text-uppercase">Label</v-col>
-            <v-col cols="auto" style="width: 110px" class="text-right text-caption font-weight-bold text-medium-emphasis text-uppercase pr-1">Actions</v-col>
+            <v-col
+              cols="auto"
+              style="width: 52px"
+              class="text-center text-caption font-weight-bold text-medium-emphasis text-uppercase"
+            >
+              Default
+            </v-col>
+            <v-col
+              cols="auto"
+              style="width: 60px"
+              class="text-center text-caption font-weight-bold text-medium-emphasis text-uppercase"
+            >
+              Emoji
+            </v-col>
+            <v-col class="text-caption font-weight-bold text-medium-emphasis text-uppercase">
+              Label
+            </v-col>
+            <v-col
+              cols="auto"
+              style="width: 110px"
+              class="text-right text-caption font-weight-bold text-medium-emphasis text-uppercase pr-1"
+            >
+              Actions
+            </v-col>
           </v-row>
 
           <v-radio-group v-model="localSettings.selectedTarget" hide-details>
@@ -187,7 +242,10 @@ const resetToDefaults = async () => {
               :key="target.value"
               no-gutters
               align="center"
-              :class="{ [$vuetify.theme.current.dark ? 'bg-blue-grey-darken-4' : 'bg-blue-lighten-5']: localSettings.selectedTarget === target.value }"
+              :class="{
+                [$vuetify.theme.current.dark ? 'bg-blue-grey-darken-4' : 'bg-blue-lighten-5']:
+                  localSettings.selectedTarget === target.value,
+              }"
               class="px-2 py-1 rounded-lg mb-1 transition-swing ga-2"
             >
               <v-col cols="auto" style="width: 52px" class="d-flex justify-center">
@@ -253,27 +311,42 @@ const resetToDefaults = async () => {
               </v-col>
             </v-row>
           </v-radio-group>
-          <v-btn
-            variant="tonal"
-            block
-            class="mt-4"
-            @click="addTarget"
-          >
-            + Add Target
-          </v-btn>
+          <v-btn variant="tonal" block class="mt-4" @click="addTarget">+ Add Target</v-btn>
         </div>
       </v-card-text>
     </v-card>
 
     <v-card ref="stateCard" title="Title States" class="mb-4">
       <v-card-text>
-        <div class="text-caption text-medium-emphasis mb-4">States represent your current interaction status with the lead.</div>
+        <div class="text-caption text-medium-emphasis mb-4">
+          States represent your current interaction status with the lead.
+        </div>
         <div class="editable-list">
           <v-row no-gutters class="px-2 mb-2 ga-2">
-            <v-col cols="auto" style="width: 52px" class="text-center text-caption font-weight-bold text-medium-emphasis text-uppercase">Default</v-col>
-            <v-col cols="auto" style="width: 60px" class="text-center text-caption font-weight-bold text-medium-emphasis text-uppercase">Emoji</v-col>
-            <v-col class="text-caption font-weight-bold text-medium-emphasis text-uppercase">Label</v-col>
-            <v-col cols="auto" style="width: 110px" class="text-right text-caption font-weight-bold text-medium-emphasis text-uppercase pr-1">Actions</v-col>
+            <v-col
+              cols="auto"
+              style="width: 52px"
+              class="text-center text-caption font-weight-bold text-medium-emphasis text-uppercase"
+            >
+              Default
+            </v-col>
+            <v-col
+              cols="auto"
+              style="width: 60px"
+              class="text-center text-caption font-weight-bold text-medium-emphasis text-uppercase"
+            >
+              Emoji
+            </v-col>
+            <v-col class="text-caption font-weight-bold text-medium-emphasis text-uppercase">
+              Label
+            </v-col>
+            <v-col
+              cols="auto"
+              style="width: 110px"
+              class="text-right text-caption font-weight-bold text-medium-emphasis text-uppercase pr-1"
+            >
+              Actions
+            </v-col>
           </v-row>
 
           <v-radio-group v-model="localSettings.selectedState" hide-details>
@@ -282,7 +355,10 @@ const resetToDefaults = async () => {
               :key="state.value"
               align="center"
               density="compact"
-              :class="{ [$vuetify.theme.current.dark ? 'bg-blue-grey-darken-4' : 'bg-blue-lighten-5']: localSettings.selectedState === state.value }"
+              :class="{
+                [$vuetify.theme.current.dark ? 'bg-blue-grey-darken-4' : 'bg-blue-lighten-5']:
+                  localSettings.selectedState === state.value,
+              }"
               class="px-2 py-1 rounded-lg transition-swing ga-2"
             >
               <v-col cols="auto" style="width: 52px" class="d-flex justify-center">
@@ -348,25 +424,13 @@ const resetToDefaults = async () => {
               </v-col>
             </v-row>
           </v-radio-group>
-          <v-btn
-            variant="tonal"
-            block
-            class="mt-4"
-            @click="addState"
-          >
-            + Add State
-          </v-btn>
+          <v-btn variant="tonal" block class="mt-4" @click="addState">+ Add State</v-btn>
         </div>
       </v-card-text>
     </v-card>
 
     <div class="mt-3">
-      <v-btn
-        color="error"
-        variant="outlined"
-        block
-        @click="resetToDefaults"
-      >
+      <v-btn color="error" variant="outlined" block @click="resetToDefaults">
         Reset Titles to Defaults
       </v-btn>
     </div>

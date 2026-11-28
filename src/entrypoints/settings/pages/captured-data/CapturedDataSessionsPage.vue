@@ -15,22 +15,29 @@ const subTabs = [
 
 const personasCount = computed(() => {
   const general = personasStorage.value.general.length;
-  const byCompany = Object.values(personasStorage.value.byCompany).reduce((acc, val) => acc + val.length, 0);
+  const byCompany = Object.values(personasStorage.value.byCompany).reduce(
+    (acc, val) => acc + val.length,
+    0,
+  );
   return general + byCompany;
 });
 
 const leadTitlesCount = computed(() => Object.keys(leadTitles.value).length);
 
 const allPersonas = computed(() => {
-  const list: { name: string, urn: string, type: string }[] = [];
+  const list: { name: string; urn: string; type: string }[] = [];
 
-  personasStorage.value.general.forEach(p => {
+  personasStorage.value.general.forEach((p) => {
     list.push({ name: p.personaName, urn: p.personaUrn, type: 'General' });
   });
 
   Object.entries(personasStorage.value.byCompany).forEach(([companyUrn, personas]) => {
-    personas.forEach(p => {
-      list.push({ name: p.personaName, urn: p.personaUrn, type: `Company ${companyUrn.split(':').pop()}` });
+    personas.forEach((p) => {
+      list.push({
+        name: p.personaName,
+        urn: p.personaUrn,
+        type: `Company ${companyUrn.split(':').pop()}`,
+      });
     });
   });
 
@@ -43,7 +50,9 @@ const leadTitlesList = computed(() => {
     return {
       urn,
       title,
-      name: lead ? `${lead.main?.fullName || lead.searchResult?.fullName}` : urn.split(':').pop() || urn,
+      name: lead
+        ? `${lead.main?.fullName || lead.searchResult?.fullName}`
+        : urn.split(':').pop() || urn,
     };
   });
 });
@@ -55,8 +64,10 @@ const removePersona = async (urn: string) => {
   newStorage.general = newStorage.general.filter((p: any) => p.personaUrn !== urn);
 
   // Remove from byCompany
-  Object.keys(newStorage.byCompany).forEach(companyUrn => {
-    newStorage.byCompany[companyUrn] = newStorage.byCompany[companyUrn].filter((p: any) => p.personaUrn !== urn);
+  Object.keys(newStorage.byCompany).forEach((companyUrn) => {
+    newStorage.byCompany[companyUrn] = newStorage.byCompany[companyUrn].filter(
+      (p: any) => p.personaUrn !== urn,
+    );
     if (newStorage.byCompany[companyUrn].length === 0) {
       delete newStorage.byCompany[companyUrn];
     }
@@ -75,14 +86,26 @@ const { confirmAction } = useConfirmDialog();
 const { notifySuccess } = useSnackbar();
 
 const clearPersonas = async () => {
-  if (await confirmAction({ title: 'Clear all stored personas?', confirmText: 'Clear' })) {
+  if (
+    await confirmAction({
+      title: 'Clear all stored personas?',
+      message: `${personasCount.value} stored personas will be cleared from session storage.`,
+      confirmText: 'Clear',
+    })
+  ) {
     await browser.storage.session.remove(['personas']);
     notifySuccess('Personas cleared.');
   }
 };
 
 const clearLeadTitles = async () => {
-  if (await confirmAction({ title: 'Clear all stored lead titles?', confirmText: 'Clear' })) {
+  if (
+    await confirmAction({
+      title: 'Clear all stored lead titles?',
+      message: `${leadTitlesCount.value} stored lead titles will be cleared from session storage.`,
+      confirmText: 'Clear',
+    })
+  ) {
     await browser.storage.session.remove(['lead_titles']);
     notifySuccess('Lead titles cleared.');
   }
@@ -91,13 +114,7 @@ const clearLeadTitles = async () => {
 
 <template>
   <div>
-    <v-btn-toggle
-      v-model="activeSubTab"
-      mandatory
-      divided
-      color="#0073b1"
-      class="mb-4 d-flex"
-    >
+    <v-btn-toggle v-model="activeSubTab" mandatory divided color="#0073b1" class="mb-4 d-flex">
       <v-btn
         v-for="tab in subTabs"
         :key="tab.value"

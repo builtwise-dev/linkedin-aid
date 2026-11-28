@@ -24,17 +24,26 @@ const searchQuery = ref('');
 
 const leads = computed(() => {
   const all = Object.values(leadsMap.value).sort((a, b) => b.updatedAt - a.updatedAt);
-  return all.filter(lead => matchesLead(lead as Lead, searchQuery.value, leadPositionRelationsMap.value, companiesMap.value as CompaniesMap));
+  return all.filter((lead) =>
+    matchesLead(
+      lead as Lead,
+      searchQuery.value,
+      leadPositionRelationsMap.value,
+      companiesMap.value as CompaniesMap,
+    ),
+  );
 });
 
 const companies = computed(() => {
   const all = Object.values(companiesMap.value).sort((a, b) => b.updatedAt - a.updatedAt);
-  return all.filter(company => matchesCompany(company as Company, searchQuery.value));
+  return all.filter((company) => matchesCompany(company as Company, searchQuery.value));
 });
 
 const searchSessions = computed(() => {
   const all = Object.values(searchSessionsMap.value).sort((a, b) => b.updatedAt - a.updatedAt);
-  return all.filter(searchSession => matchesSearchSession(searchSession as SearchSession, searchQuery.value));
+  return all.filter((searchSession) =>
+    matchesSearchSession(searchSession as SearchSession, searchQuery.value),
+  );
 });
 
 const leadsCount = computed(() => leads.value.length);
@@ -89,9 +98,9 @@ watch(searchQuery, () => {
 
 const activeTab = ref('leads');
 const tabs = computed(() => [
-  { value: 'leads', title: `Leads (${ leadsCount.value })` },
-  { value: 'companies', title: `Companies (${ companiesCount.value })` },
-  { value: 'searchSessions', title: `Search Sessions (${ searchSessionsCount.value })` },
+  { value: 'leads', title: `Leads (${leadsCount.value})` },
+  { value: 'companies', title: `Companies (${companiesCount.value})` },
+  { value: 'searchSessions', title: `Search Sessions (${searchSessionsCount.value})` },
   { value: 'connection_requests', title: `Connection requests`, badge: 'dev' },
 ]);
 
@@ -102,8 +111,8 @@ const selectedSearchSessionIds = ref(new Set<string>());
 const isCompaniesDense = ref(true);
 
 const companyViewMode = computed({
-  get: () => isCompaniesDense.value ? 'dense' : 'detailed',
-  set: (val) => isCompaniesDense.value = val === 'dense'
+  get: () => (isCompaniesDense.value ? 'dense' : 'detailed'),
+  set: (val) => (isCompaniesDense.value = val === 'dense'),
 });
 
 const toggleLeadSelection = (urn: string, selected: boolean) => {
@@ -137,49 +146,61 @@ const toggleSearchSessionSelection = (id: string, selected: boolean) => {
 };
 
 const allLeadsSelected = computed({
-  get: () => leadsCount.value > 0 && leads.value.every(l => selectedLeadUrns.value.has(l.entityUrn)),
+  get: () =>
+    leadsCount.value > 0 && leads.value.every((l) => selectedLeadUrns.value.has(l.entityUrn)),
   set: (val) => {
     const next = new Set(selectedLeadUrns.value);
     if (val) {
-      leads.value.forEach(l => next.add(l.entityUrn));
+      leads.value.forEach((l) => next.add(l.entityUrn));
     } else {
-      leads.value.forEach(l => next.delete(l.entityUrn));
+      leads.value.forEach((l) => next.delete(l.entityUrn));
     }
     selectedLeadUrns.value = next;
-  }
+  },
 });
 
 const allCompaniesSelected = computed({
-  get: () => companiesCount.value > 0 && companies.value.every(c => selectedCompanyUrns.value.has(c.entityUrn)),
+  get: () =>
+    companiesCount.value > 0 &&
+    companies.value.every((c) => selectedCompanyUrns.value.has(c.entityUrn)),
   set: (val) => {
     const next = new Set(selectedCompanyUrns.value);
     if (val) {
-      companies.value.forEach(c => next.add(c.entityUrn));
+      companies.value.forEach((c) => next.add(c.entityUrn));
     } else {
-      companies.value.forEach(c => next.delete(c.entityUrn));
+      companies.value.forEach((c) => next.delete(c.entityUrn));
     }
     selectedCompanyUrns.value = next;
-  }
+  },
 });
 
 const allSearchSessionsSelected = computed({
-  get: () => searchSessionsCount.value > 0 && searchSessions.value.every(s => selectedSearchSessionIds.value.has(s.id)),
+  get: () =>
+    searchSessionsCount.value > 0 &&
+    searchSessions.value.every((s) => selectedSearchSessionIds.value.has(s.id)),
   set: (val) => {
     const next = new Set(selectedSearchSessionIds.value);
     if (val) {
-      searchSessions.value.forEach(s => next.add(s.id));
+      searchSessions.value.forEach((s) => next.add(s.id));
     } else {
-      searchSessions.value.forEach(s => next.delete(s.id));
+      searchSessions.value.forEach((s) => next.delete(s.id));
     }
     selectedSearchSessionIds.value = next;
-  }
+  },
 });
 
 const { confirmAction } = useConfirmDialog();
 const { notifySuccess } = useSnackbar();
 
 const clearLeads = async () => {
-  if (await confirmAction({ title: 'Clear all stored leads?', confirmText: 'Clear' })) {
+  if (
+    await confirmAction({
+      title: 'Clear all stored leads?',
+      message:
+        'All saved leads and their position links will be permanently removed from this device.',
+      confirmText: 'Clear',
+    })
+  ) {
     await db.transaction('rw', db.leads, db.leadPositionRelations, async () => {
       await db.leads.clear();
       await db.leadPositionRelations.clear();
@@ -192,7 +213,13 @@ const clearLeads = async () => {
 const clearSelectedLeads = async () => {
   const urns = Array.from(selectedLeadUrns.value);
   if (urns.length === 0) return;
-  if (await confirmAction({ title: `Clear ${urns.length} selected leads?`, confirmText: 'Clear' })) {
+  if (
+    await confirmAction({
+      title: `Clear ${urns.length} selected leads?`,
+      message: `The ${urns.length} selected leads and their position links will be permanently removed from this device.`,
+      confirmText: 'Clear',
+    })
+  ) {
     await db.transaction('rw', db.leads, db.leadPositionRelations, async () => {
       await db.leads.bulkDelete(urns);
       await db.leadPositionRelations.where('leadUrn').anyOf(urns).delete();
@@ -203,7 +230,13 @@ const clearSelectedLeads = async () => {
 };
 
 const clearCompanies = async () => {
-  if (await confirmAction({ title: 'Clear all stored companies?', confirmText: 'Clear' })) {
+  if (
+    await confirmAction({
+      title: 'Clear all stored companies?',
+      message: 'All saved company records will be permanently removed from this device.',
+      confirmText: 'Clear',
+    })
+  ) {
     await db.companies.clear();
     selectedCompanyUrns.value = new Set();
     notifySuccess('Companies cleared.');
@@ -213,7 +246,13 @@ const clearCompanies = async () => {
 const clearSelectedCompanies = async () => {
   const urns = Array.from(selectedCompanyUrns.value);
   if (urns.length === 0) return;
-  if (await confirmAction({ title: `Clear ${urns.length} selected companies?`, confirmText: 'Clear' })) {
+  if (
+    await confirmAction({
+      title: `Clear ${urns.length} selected companies?`,
+      message: `The ${urns.length} selected companies will be permanently removed from this device.`,
+      confirmText: 'Clear',
+    })
+  ) {
     await db.companies.bulkDelete(urns);
     selectedCompanyUrns.value = new Set();
     notifySuccess(`${urns.length} companies cleared.`);
@@ -221,7 +260,13 @@ const clearSelectedCompanies = async () => {
 };
 
 const clearSearchSessions = async () => {
-  if (await confirmAction({ title: 'Clear all stored search sessions?', confirmText: 'Clear' })) {
+  if (
+    await confirmAction({
+      title: 'Clear all stored search sessions?',
+      message: 'All saved search session data will be permanently removed from this device.',
+      confirmText: 'Clear',
+    })
+  ) {
     await db.searchSessions.clear();
     selectedSearchSessionIds.value = new Set();
     notifySuccess('Search sessions cleared.');
@@ -231,7 +276,13 @@ const clearSearchSessions = async () => {
 const clearSelectedSearchSessions = async () => {
   const ids = Array.from(selectedSearchSessionIds.value);
   if (ids.length === 0) return;
-  if (await confirmAction({ title: `Clear ${ids.length} selected search sessions?`, confirmText: 'Clear' })) {
+  if (
+    await confirmAction({
+      title: `Clear ${ids.length} selected search sessions?`,
+      message: `The ${ids.length} selected search sessions will be permanently removed from this device.`,
+      confirmText: 'Clear',
+    })
+  ) {
     await db.searchSessions.bulkDelete(ids);
     selectedSearchSessionIds.value = new Set();
     notifySuccess(`${ids.length} search sessions cleared.`);
@@ -259,13 +310,7 @@ const openRelationModal = (lead: Lead) => {
   <div>
     <CapturedDataRetentionSettings />
 
-    <v-btn-toggle
-      v-model="activeTab"
-      mandatory
-      divided
-      color="#0073b1"
-      class="mb-4 d-flex"
-    >
+    <v-btn-toggle v-model="activeTab" mandatory divided color="#0073b1" class="mb-4 d-flex">
       <v-btn
         v-for="tab in tabs"
         :key="tab.value"
@@ -300,7 +345,13 @@ const openRelationModal = (lead: Lead) => {
       <v-card-text>
         <div v-if="activeTab === 'leads'" class="nested-tab-content">
           <div class="actions mb-3">
-            <v-checkbox v-model="allLeadsSelected" label="Select All" hide-details density="compact" color="#0073b1" />
+            <v-checkbox
+              v-model="allLeadsSelected"
+              label="Select All"
+              hide-details
+              density="compact"
+              color="#0073b1"
+            />
             <div class="flex-spacer"></div>
             <v-btn
               color="error"
@@ -312,12 +363,7 @@ const openRelationModal = (lead: Lead) => {
             >
               Clear Selected ({{ selectedLeadUrns.size }})
             </v-btn>
-            <v-btn
-              color="error"
-              size="small"
-              :disabled="leadsCount === 0"
-              @click="clearLeads"
-            >
+            <v-btn color="error" size="small" :disabled="leadsCount === 0" @click="clearLeads">
               Clear All
             </v-btn>
           </div>
@@ -330,11 +376,7 @@ const openRelationModal = (lead: Lead) => {
               @update:selected="toggleLeadSelection"
             >
               <template #actions="{ lead }">
-                <v-menu
-                  transition="scale-transition"
-                  contained
-                  @click.stop
-                >
+                <v-menu transition="scale-transition" contained @click.stop>
                   <template #activator="{ props }">
                     <v-btn
                       icon="mdi-dots-vertical"
@@ -370,14 +412,18 @@ const openRelationModal = (lead: Lead) => {
               class="mt-4"
             ></v-pagination>
           </div>
-          <div v-else class="empty-state">
-            No leads stored.
-          </div>
+          <div v-else class="empty-state">No leads stored.</div>
         </div>
 
         <div v-else-if="activeTab === 'companies'" class="nested-tab-content">
           <div class="actions mb-3">
-            <v-checkbox v-model="allCompaniesSelected" label="Select All" hide-details density="compact" color="#0073b1" />
+            <v-checkbox
+              v-model="allCompaniesSelected"
+              label="Select All"
+              hide-details
+              density="compact"
+              color="#0073b1"
+            />
 
             <div class="view-options">
               <span class="view-label mr-2">View:</span>
@@ -426,11 +472,7 @@ const openRelationModal = (lead: Lead) => {
                   @update:selected="(val) => toggleCompanySelection(company.entityUrn, val)"
                 >
                   <template #actions="{ company: slotCompany }">
-                    <v-menu
-                      transition="scale-transition"
-                      contained
-                      @click.stop
-                    >
+                    <v-menu transition="scale-transition" contained @click.stop>
                       <template #activator="{ props }">
                         <v-btn
                           icon="mdi-dots-vertical"
@@ -467,14 +509,18 @@ const openRelationModal = (lead: Lead) => {
               class="mt-4"
             ></v-pagination>
           </div>
-          <div v-else class="empty-state">
-            No companies stored.
-          </div>
+          <div v-else class="empty-state">No companies stored.</div>
         </div>
 
         <div v-else-if="activeTab === 'searchSessions'" class="nested-tab-content">
           <div class="actions mb-3">
-            <v-checkbox v-model="allSearchSessionsSelected" label="Select All" hide-details density="compact" color="#0073b1" />
+            <v-checkbox
+              v-model="allSearchSessionsSelected"
+              label="Select All"
+              hide-details
+              density="compact"
+              color="#0073b1"
+            />
             <div class="flex-spacer"></div>
             <v-btn
               color="error"
@@ -498,7 +544,10 @@ const openRelationModal = (lead: Lead) => {
 
           <div v-if="searchSessions.length > 0" class="entity-list">
             <div class="search-session-list">
-              <template v-for="(searchSession, index) in paginatedSearchSessions" :key="searchSession.id">
+              <template
+                v-for="(searchSession, index) in paginatedSearchSessions"
+                :key="searchSession.id"
+              >
                 <SearchSessionPreview
                   :search-session="searchSession"
                   selectable
@@ -528,9 +577,7 @@ const openRelationModal = (lead: Lead) => {
               class="mt-4"
             ></v-pagination>
           </div>
-          <div v-else class="empty-state">
-            No search sessions stored.
-          </div>
+          <div v-else class="empty-state">No search sessions stored.</div>
         </div>
 
         <div v-else-if="activeTab === 'connection_requests'" class="nested-tab-content">
@@ -542,16 +589,17 @@ const openRelationModal = (lead: Lead) => {
             </v-col>
             <v-divider vertical />
             <v-col>
-              <v-switch
-                label="Autosave to CRM on connection request captured"
-              />
+              <v-switch label="Autosave to CRM on connection request captured" />
               <v-switch
                 label="Change status in CRM on connection request accepted"
                 persistent-hint
                 messages="visible"
               >
                 <template #message>
-                  Only changes status from <b>Request sent</b> to <b>Accepted</b>
+                  Only changes status from
+                  <b>Request sent</b>
+                  to
+                  <b>Accepted</b>
                 </template>
               </v-switch>
             </v-col>
@@ -560,16 +608,9 @@ const openRelationModal = (lead: Lead) => {
       </v-card-text>
     </v-card>
 
-    <EntityDetailModal
-      v-model="showDetailModal"
-      :entity="selectedEntity"
-      show-expiration
-    />
+    <EntityDetailModal v-model="showDetailModal" :entity="selectedEntity" show-expiration />
 
-    <LeadPositionRelationModal
-      v-model="showRelationModal"
-      :lead="selectedLeadForRelation"
-    />
+    <LeadPositionRelationModal v-model="showRelationModal" :lead="selectedLeadForRelation" />
   </div>
 </template>
 
