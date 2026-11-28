@@ -1,0 +1,3 @@
+mutation DeleteCrmTask($taskId: String!) {
+  deleteCrmTask(taskId: $taskId)
+}

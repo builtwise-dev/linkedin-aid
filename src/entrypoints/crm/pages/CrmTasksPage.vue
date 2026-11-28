@@ -12,7 +12,9 @@ import {
   type CrmTask,
 } from '@/composables/useCrmData';
 import { useSnackbar } from '@/composables/useSnackbar';
+import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import createTaskSource from '@/graphql/operations/create-crm-task.graphql?raw';
+import deleteTaskSource from '@/graphql/operations/delete-crm-task.graphql?raw';
 import updateTaskStatusSource from '@/graphql/operations/update-crm-task-status.graphql?raw';
 
 const { records, loading, error, refetch } = useCrmTasks();
@@ -36,7 +38,11 @@ const statusMutation = useMutation<
   { updateCrmTaskStatus: { id: string; status: string } },
   { taskId: string; status: string }
 >(gql(updateTaskStatusSource) as DocumentNode);
+const deleteMutation = useMutation<{ deleteCrmTask: boolean }, { taskId: string }>(
+  gql(deleteTaskSource) as DocumentNode,
+);
 const { notifyError, notifySuccess, errorText } = useSnackbar();
+const { confirmAction } = useConfirmDialog();
 const dialogOpen = ref(false);
 const title = ref('');
 const description = ref('');
@@ -169,6 +175,22 @@ const toggleTask = async (task: CrmTask) => {
     notifyError(errorText(caught, 'Could not update task.'));
   }
 };
+const deleteTask = async (task: CrmTask) => {
+  const confirmed = await confirmAction({
+    title: 'Delete task?',
+    message: `Delete “${task.title}”? This can’t be undone.`,
+    confirmText: 'Delete task',
+  });
+  if (!confirmed) return;
+
+  try {
+    await deleteMutation.mutate({ variables: { taskId: task.id } });
+    await refetch();
+    notifySuccess('Task deleted.');
+  } catch (caught) {
+    notifyError(errorText(caught, 'Could not delete task.'));
+  }
+};
 </script>
 
 <template>
@@ -184,6 +206,7 @@ const toggleTask = async (task: CrmTask) => {
           v-model="filter"
           mandatory
           divided
+          variant="outlined"
           color="primary"
           rounded="lg"
           density="comfortable"
@@ -246,9 +269,11 @@ const toggleTask = async (task: CrmTask) => {
         :error="error"
         :filter="filter"
         :status-updating="statusMutation.loading.value"
+        :deleting="deleteMutation.loading.value"
         :target-labels="taskTargetLabels"
         @retry="refetch()"
         @toggle-task="toggleTask"
+        @delete-task="deleteTask"
       />
     </v-card>
 

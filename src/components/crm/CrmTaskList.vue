@@ -13,11 +13,13 @@ defineProps<{
   error?: { message: string } | null;
   filter: 'open' | 'completed' | 'all';
   statusUpdating: boolean;
+  deleting: boolean;
   targetLabels: Record<string, string[]>;
 }>();
 
 const emit = defineEmits<{
   toggleTask: [task: CrmTask];
+  deleteTask: [task: CrmTask];
   retry: [];
 }>();
 
@@ -72,17 +74,29 @@ const isCompleted = (task: CrmTask) => task.status.toLowerCase() === 'completed'
           </div>
 
           <template #append>
-            <v-chip
-              v-if="task.dueAt"
-              size="small"
-              variant="tonal"
-              :color="
-                group.key === 'overdue' ? 'error' : group.key === 'today' ? 'primary' : undefined
-              "
-              prepend-icon="mdi-calendar-blank-outline"
-            >
-              {{ formatCrmDate(task.dueAt) }}
-            </v-chip>
+            <div class="d-flex align-center ga-1">
+              <v-chip
+                v-if="task.dueAt"
+                size="small"
+                variant="tonal"
+                :color="
+                  group.key === 'overdue' ? 'error' : group.key === 'today' ? 'primary' : undefined
+                "
+                prepend-icon="mdi-calendar-blank-outline"
+              >
+                {{ formatCrmDate(task.dueAt) }}
+              </v-chip>
+
+              <v-btn
+                icon="mdi-delete-outline"
+                size="small"
+                variant="text"
+                color="error"
+                :disabled="deleting"
+                :aria-label="`Delete task: ${task.title}`"
+                @click.stop="emit('deleteTask', task)"
+              />
+            </div>
           </template>
         </v-list-item>
       </v-list>
