@@ -13,6 +13,7 @@ defineProps<{
   error?: { message: string } | null;
   filter: 'open' | 'completed' | 'all';
   statusUpdating: boolean;
+  targetLabels: Record<string, string[]>;
 }>();
 
 const emit = defineEmits<{
@@ -58,6 +59,17 @@ const isCompleted = (task: CrmTask) => task.status.toLowerCase() === 'completed'
             {{ task.title }}
           </v-list-item-title>
           <v-list-item-subtitle>{{ task.description || ' ' }}</v-list-item-subtitle>
+
+          <div v-if="targetLabels[task.id]?.length" class="d-flex flex-wrap ga-1 mt-1">
+            <v-chip
+              v-for="label in targetLabels[task.id]"
+              :key="label"
+              size="x-small"
+              variant="tonal"
+            >
+              {{ label }}
+            </v-chip>
+          </div>
 
           <template #append>
             <v-chip

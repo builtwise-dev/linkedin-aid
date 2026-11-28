@@ -26,9 +26,9 @@ const createMutation = useMutation<
       title: string;
       description?: string;
       dueAt?: string;
-      personId?: string;
-      companyId?: string;
-      dealId?: string;
+      personIds: string[];
+      companyIds: string[];
+      dealIds: string[];
     };
   }
 >(gql(createTaskSource) as DocumentNode);
@@ -42,27 +42,42 @@ const title = ref('');
 const description = ref('');
 const dueAt = ref('');
 const filter = ref<'open' | 'completed' | 'all'>('open');
-const targetType = ref<'person' | 'company' | 'deal'>('person');
-const targetId = ref<string | null>(null);
-const targetOptions = computed(() => {
-  if (targetType.value === 'person') {
-    return people.value.map((person) => ({
-      id: person.id,
-      label:
-        [person.firstName, person.lastName].filter(Boolean).join(' ') ||
-        person.headline ||
-        'Unnamed person',
-    }));
-  }
-
-  if (targetType.value === 'company') {
-    return companies.value.map((company) => ({ id: company.id, label: company.name }));
-  }
-
-  return deals.value.map((deal) => ({
+const personIds = ref<string[]>([]);
+const companyIds = ref<string[]>([]);
+const dealIds = ref<string[]>([]);
+const personOptions = computed(() =>
+  people.value.map((person) => ({
+    id: person.id,
+    label:
+      [person.firstName, person.lastName].filter(Boolean).join(' ') ||
+      person.headline ||
+      'Unnamed person',
+  })),
+);
+const companyOptions = computed(() =>
+  companies.value.map((company) => ({ id: company.id, label: company.name })),
+);
+const dealOptions = computed(() =>
+  deals.value.map((deal) => ({
     id: deal.id,
     label: `${deal.title} · ${deal.company.name}`,
-  }));
+  })),
+);
+const taskTargetLabels = computed(() => {
+  const personNames = new Map(personOptions.value.map((person) => [person.id, person.label]));
+  const companyNames = new Map(companyOptions.value.map((company) => [company.id, company.label]));
+  const dealNames = new Map(dealOptions.value.map((deal) => [deal.id, deal.label]));
+
+  return Object.fromEntries(
+    records.value.map((task) => [
+      task.id,
+      [
+        ...task.personIds.map((id) => `Person · ${personNames.get(id) ?? id}`),
+        ...task.companyIds.map((id) => `Company · ${companyNames.get(id) ?? id}`),
+        ...task.dealIds.map((id) => `Deal · ${dealNames.get(id) ?? id}`),
+      ],
+    ]),
+  );
 });
 const completed = (task: CrmTask) => task.status.toLowerCase() === 'completed';
 const dayStart = (value: Date) =>
@@ -104,19 +119,21 @@ const openCreate = () => {
   title.value = '';
   description.value = '';
   dueAt.value = '';
-  targetType.value = 'person';
-  targetId.value = null;
+  personIds.value = [];
+  companyIds.value = [];
+  dealIds.value = [];
   dialogOpen.value = true;
 };
 const openQuickCreate = () => {
   description.value = '';
   dueAt.value = '';
-  targetType.value = 'person';
-  targetId.value = null;
+  personIds.value = [];
+  companyIds.value = [];
+  dealIds.value = [];
   dialogOpen.value = true;
 };
 const createTask = async () => {
-  if (!targetId.value) return;
+  if (!personIds.value.length && !companyIds.value.length && !dealIds.value.length) return;
 
   try {
     await createMutation.mutate({
@@ -125,9 +142,9 @@ const createTask = async () => {
           title: title.value.trim(),
           ...(description.value.trim() ? { description: description.value.trim() } : {}),
           ...(dueAt.value ? { dueAt: new Date(dueAt.value).toISOString() } : {}),
-          ...(targetType.value === 'person' ? { personId: targetId.value } : {}),
-          ...(targetType.value === 'company' ? { companyId: targetId.value } : {}),
-          ...(targetType.value === 'deal' ? { dealId: targetId.value } : {}),
+          personIds: personIds.value,
+          companyIds: companyIds.value,
+          dealIds: dealIds.value,
         },
       },
     });
@@ -229,6 +246,7 @@ const toggleTask = async (task: CrmTask) => {
         :error="error"
         :filter="filter"
         :status-updating="statusMutation.loading.value"
+        :target-labels="taskTargetLabels"
         @retry="refetch()"
         @toggle-task="toggleTask"
       />
@@ -243,27 +261,43 @@ const toggleTask = async (task: CrmTask) => {
 
           <v-text-field v-model="dueAt" label="Due date" type="datetime-local" />
 
-          <v-select
-            v-model="targetType"
-            :items="[
-              { title: 'Person', value: 'person' },
-              { title: 'Company', value: 'company' },
-              { title: 'Deal', value: 'deal' },
-            ]"
-            label="Link task to"
-            @update:model-value="targetId = null"
+          <v-autocomplete
+            v-model="personIds"
+            :items="personOptions"
+            item-title="label"
+            item-value="id"
+            label="People"
+            no-data-text="No people available"
+            multiple
+            chips
+            closable-chips
+            hide-selected
           />
 
           <v-autocomplete
-            v-model="targetId"
-            :items="targetOptions"
+            v-model="companyIds"
+            :items="companyOptions"
             item-title="label"
             item-value="id"
-            :label="
-              targetType === 'person' ? 'Person' : targetType === 'company' ? 'Company' : 'Deal'
-            "
-            :no-data-text="`No ${targetType}s available`"
-            clearable
+            label="Companies"
+            no-data-text="No companies available"
+            multiple
+            chips
+            closable-chips
+            hide-selected
+          />
+
+          <v-autocomplete
+            v-model="dealIds"
+            :items="dealOptions"
+            item-title="label"
+            item-value="id"
+            label="Deals"
+            no-data-text="No deals available"
+            multiple
+            chips
+            closable-chips
+            hide-selected
           />
         </v-card-text>
 
@@ -275,7 +309,9 @@ const toggleTask = async (task: CrmTask) => {
           <v-btn
             color="primary"
             :loading="createMutation.loading.value"
-            :disabled="!title.trim() || !targetId"
+            :disabled="
+              !title.trim() || (!personIds.length && !companyIds.length && !dealIds.length)
+            "
             @click="createTask"
           >
             Create task

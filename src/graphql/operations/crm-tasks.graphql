@@ -5,9 +5,9 @@ query CrmTasks {
     description
     status
     dueAt
-    personId
-    companyId
-    dealId
+    personIds
+    companyIds
+    dealIds
     updatedAt
   }
 }

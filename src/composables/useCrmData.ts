@@ -20,7 +20,12 @@ export interface CrmPerson {
   lifecycleStage: string;
   connectionStatus: string;
   outreachStatus: string;
-  companyRelationships: { companyId: string; roleTitle?: string | null; isCurrent: boolean; company: { id: string; name: string } }[];
+  companyRelationships: {
+    companyId: string;
+    roleTitle?: string | null;
+    isCurrent: boolean;
+    company: { id: string; name: string };
+  }[];
   updatedAt: string;
 }
 
@@ -36,12 +41,63 @@ export interface CrmCompany {
   updatedAt: string;
 }
 
-export interface CrmTag { id: string; name: string; createdAt: string; peopleCount: number; companiesCount: number; dealsCount: number }
-export interface CrmSegment { id: string; name: string; entityType: 'people' | 'companies' | 'deals'; filterField?: string | null; filterValue?: string | null; tagId?: string | null; createdAt: string; updatedAt: string }
-export interface CrmDealSummary { id: string; title: string; amount?: string | null; currency: string; stageId: string; stage: { id: string; name: string }; company: { name: string } }
-export interface CrmNote { id: string; body: string; personId?: string | null; companyId?: string | null; dealId?: string | null; createdAt: string }
-export interface CrmTask { id: string; title: string; description?: string | null; status: string; dueAt?: string | null; personId?: string | null; companyId?: string | null; dealId?: string | null; updatedAt: string }
-export interface CrmInteraction { id: string; kind: string; summary?: string | null; channel?: string | null; outcome?: string | null; occurredAt: string; personId?: string | null; companyId?: string | null; dealId?: string | null }
+export interface CrmTag {
+  id: string;
+  name: string;
+  createdAt: string;
+  peopleCount: number;
+  companiesCount: number;
+  dealsCount: number;
+}
+export interface CrmSegment {
+  id: string;
+  name: string;
+  entityType: 'people' | 'companies' | 'deals';
+  filterField?: string | null;
+  filterValue?: string | null;
+  tagId?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface CrmDealSummary {
+  id: string;
+  title: string;
+  amount?: string | null;
+  currency: string;
+  stageId: string;
+  stage: { id: string; name: string };
+  company: { name: string };
+}
+export interface CrmNote {
+  id: string;
+  body: string;
+  personId?: string | null;
+  companyId?: string | null;
+  dealId?: string | null;
+  createdAt: string;
+}
+export interface CrmTask {
+  id: string;
+  title: string;
+  description?: string | null;
+  status: string;
+  dueAt?: string | null;
+  personIds: string[];
+  companyIds: string[];
+  dealIds: string[];
+  updatedAt: string;
+}
+export interface CrmInteraction {
+  id: string;
+  kind: string;
+  summary?: string | null;
+  channel?: string | null;
+  outcome?: string | null;
+  occurredAt: string;
+  personId?: string | null;
+  companyId?: string | null;
+  dealId?: string | null;
+}
 
 function useCrmQuery<TData>(source: string, enabled: MaybeRefOrGetter<boolean> = true) {
   return useQuery<{ [key: string]: TData }>(gql(source) as DocumentNode, {
