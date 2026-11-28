@@ -4,15 +4,33 @@ import { gql, type DocumentNode } from '@apollo/client';
 import { useMutation } from '@vue/apollo-composable';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
 import CrmTaskList, { type CrmTaskGroup } from '@/components/crm/CrmTaskList.vue';
-import { useCrmTasks, type CrmTask } from '@/composables/useCrmData';
+import {
+  useCrmCompanies,
+  useCrmPeople,
+  useCrmSegmentDeals,
+  useCrmTasks,
+  type CrmTask,
+} from '@/composables/useCrmData';
 import { useSnackbar } from '@/composables/useSnackbar';
 import createTaskSource from '@/graphql/operations/create-crm-task.graphql?raw';
 import updateTaskStatusSource from '@/graphql/operations/update-crm-task-status.graphql?raw';
 
 const { records, loading, error, refetch } = useCrmTasks();
+const { records: people } = useCrmPeople();
+const { records: companies } = useCrmCompanies();
+const { deals } = useCrmSegmentDeals();
 const createMutation = useMutation<
   { createCrmTask: { id: string } },
-  { input: { title: string; description?: string; dueAt?: string } }
+  {
+    input: {
+      title: string;
+      description?: string;
+      dueAt?: string;
+      personId?: string;
+      companyId?: string;
+      dealId?: string;
+    };
+  }
 >(gql(createTaskSource) as DocumentNode);
 const statusMutation = useMutation<
   { updateCrmTaskStatus: { id: string; status: string } },
@@ -24,6 +42,28 @@ const title = ref('');
 const description = ref('');
 const dueAt = ref('');
 const filter = ref<'open' | 'completed' | 'all'>('open');
+const targetType = ref<'person' | 'company' | 'deal'>('person');
+const targetId = ref<string | null>(null);
+const targetOptions = computed(() => {
+  if (targetType.value === 'person') {
+    return people.value.map((person) => ({
+      id: person.id,
+      label:
+        [person.firstName, person.lastName].filter(Boolean).join(' ') ||
+        person.headline ||
+        'Unnamed person',
+    }));
+  }
+
+  if (targetType.value === 'company') {
+    return companies.value.map((company) => ({ id: company.id, label: company.name }));
+  }
+
+  return deals.value.map((deal) => ({
+    id: deal.id,
+    label: `${deal.title} · ${deal.company.name}`,
+  }));
+});
 const completed = (task: CrmTask) => task.status.toLowerCase() === 'completed';
 const dayStart = (value: Date) =>
   new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
@@ -64,9 +104,20 @@ const openCreate = () => {
   title.value = '';
   description.value = '';
   dueAt.value = '';
+  targetType.value = 'person';
+  targetId.value = null;
+  dialogOpen.value = true;
+};
+const openQuickCreate = () => {
+  description.value = '';
+  dueAt.value = '';
+  targetType.value = 'person';
+  targetId.value = null;
   dialogOpen.value = true;
 };
 const createTask = async () => {
+  if (!targetId.value) return;
+
   try {
     await createMutation.mutate({
       variables: {
@@ -74,6 +125,9 @@ const createTask = async () => {
           title: title.value.trim(),
           ...(description.value.trim() ? { description: description.value.trim() } : {}),
           ...(dueAt.value ? { dueAt: new Date(dueAt.value).toISOString() } : {}),
+          ...(targetType.value === 'person' ? { personId: targetId.value } : {}),
+          ...(targetType.value === 'company' ? { companyId: targetId.value } : {}),
+          ...(targetType.value === 'deal' ? { dealId: targetId.value } : {}),
         },
       },
     });
@@ -143,7 +197,7 @@ const toggleTask = async (task: CrmTask) => {
             density="compact"
             hide-details
             maxlength="300"
-            @keydown.enter.prevent="createTask"
+            @keydown.enter.prevent="openQuickCreate"
           />
 
           <v-btn
@@ -152,7 +206,7 @@ const toggleTask = async (task: CrmTask) => {
             color="primary"
             variant="tonal"
             :loading="createMutation.loading.value"
-            @click="createTask"
+            @click="openQuickCreate"
           >
             Add
           </v-btn>
@@ -162,7 +216,7 @@ const toggleTask = async (task: CrmTask) => {
             size="small"
             variant="text"
             aria-label="More task options"
-            @click="dialogOpen = true"
+            @click="openQuickCreate"
           />
         </div>
       </v-card-text>
@@ -188,6 +242,29 @@ const toggleTask = async (task: CrmTask) => {
           <v-textarea v-model="description" label="Description" rows="3" auto-grow />
 
           <v-text-field v-model="dueAt" label="Due date" type="datetime-local" />
+
+          <v-select
+            v-model="targetType"
+            :items="[
+              { title: 'Person', value: 'person' },
+              { title: 'Company', value: 'company' },
+              { title: 'Deal', value: 'deal' },
+            ]"
+            label="Link task to"
+            @update:model-value="targetId = null"
+          />
+
+          <v-autocomplete
+            v-model="targetId"
+            :items="targetOptions"
+            item-title="label"
+            item-value="id"
+            :label="
+              targetType === 'person' ? 'Person' : targetType === 'company' ? 'Company' : 'Deal'
+            "
+            :no-data-text="`No ${targetType}s available`"
+            clearable
+          />
         </v-card-text>
 
         <v-card-actions>
@@ -198,7 +275,7 @@ const toggleTask = async (task: CrmTask) => {
           <v-btn
             color="primary"
             :loading="createMutation.loading.value"
-            :disabled="!title.trim()"
+            :disabled="!title.trim() || !targetId"
             @click="createTask"
           >
             Create task
