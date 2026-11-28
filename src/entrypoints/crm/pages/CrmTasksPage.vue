@@ -28,9 +28,9 @@ const createMutation = useMutation<
       title: string;
       description?: string;
       dueAt?: string;
-      personIds: string[];
-      companyIds: string[];
-      dealIds: string[];
+      personIds?: string[];
+      companyIds?: string[];
+      dealIds?: string[];
     };
   }
 >(gql(createTaskSource) as DocumentNode);
@@ -139,8 +139,6 @@ const openQuickCreate = () => {
   dialogOpen.value = true;
 };
 const createTask = async () => {
-  if (!personIds.value.length && !companyIds.value.length && !dealIds.value.length) return;
-
   try {
     await createMutation.mutate({
       variables: {
@@ -286,6 +284,8 @@ const deleteTask = async (task: CrmTask) => {
 
           <v-text-field v-model="dueAt" label="Due date" type="datetime-local" />
 
+          <div class="text-subtitle-2 text-medium-emphasis">Linked records (optional)</div>
+
           <v-autocomplete
             v-model="personIds"
             :items="personOptions"
@@ -329,14 +329,12 @@ const deleteTask = async (task: CrmTask) => {
         <v-card-actions>
           <v-spacer />
 
-          <v-btn variant="text" @click="dialogOpen = false"> Cancel </v-btn>
+          <v-btn variant="text" @click="dialogOpen = false">Cancel</v-btn>
 
           <v-btn
             color="primary"
             :loading="createMutation.loading.value"
-            :disabled="
-              !title.trim() || (!personIds.length && !companyIds.length && !dealIds.length)
-            "
+            :disabled="!title.trim()"
             @click="createTask"
           >
             Create task
