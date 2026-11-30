@@ -1,7 +1,4 @@
 <script setup lang="ts">
-const activeWorkspaceId = localStorage.getItem('crm-active-workspace');
-const crmHome = activeWorkspaceId ? `/${activeWorkspaceId}` : '/';
-
 const navigation = [
   { title: 'General', icon: 'mdi-cog-outline', to: '/settings/general' },
   { title: 'Workspace', icon: 'mdi-domain-cog-outline', to: '/settings/workspace' },
@@ -39,7 +36,7 @@ const navigation = [
       <v-divider />
       <v-list nav>
         <v-list-item
-          :to="crmHome"
+          to="/"
           prepend-icon="mdi-arrow-left"
           title="Back to CRM"
           color="primary"

@@ -1,28 +1,188 @@
 <script lang="ts" setup>
+import { computed, ref } from 'vue';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
+import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
+
+const { workspaces, invitations, activeWorkspaceId, inviteToWorkspace, acceptInvitation } =
+  useCrmWorkspaces();
+const activeWorkspace = computed(() =>
+  workspaces.value.find((workspace) => workspace.id === activeWorkspaceId.value),
+);
+const inviteEmail = ref('');
+const inviteRole = ref<'admin' | 'member'>('member');
+const inviteError = ref('');
+const inviteSuccess = ref('');
+const inviting = ref(false);
+const acceptingInvitationId = ref('');
+
+const submitInvite = async () => {
+  if (!activeWorkspaceId.value || !inviteEmail.value.trim()) return;
+
+  inviting.value = true;
+  inviteError.value = '';
+  inviteSuccess.value = '';
+  try {
+    await inviteToWorkspace(activeWorkspaceId.value, inviteEmail.value.trim(), inviteRole.value);
+    inviteSuccess.value = `Invitation sent to ${inviteEmail.value.trim()}.`;
+    inviteEmail.value = '';
+  } catch (error) {
+    inviteError.value = error instanceof Error ? error.message : 'Could not send invitation.';
+  } finally {
+    inviting.value = false;
+  }
+};
+
+const acceptPending = async (invitationId: string) => {
+  acceptingInvitationId.value = invitationId;
+  try {
+    await acceptInvitation(invitationId);
+  } finally {
+    acceptingInvitationId.value = '';
+  }
+};
 </script>
 
 <template>
   <v-container>
     <CrmPageHeading
       eyebrow="CRM SETTINGS"
-      title="Workspace"
-      description="Manage preferences and defaults for your active CRM workspace."
+      title="Workspace members"
+      description="Invite teammates to your active workspace and review invitations sent to you."
     />
 
-    <v-card rounded="xl" elevation="0" border>
-      <v-card-item>
-        <template #prepend>
-          <v-avatar color="primary" variant="tonal" rounded="lg">
-            <v-icon icon="mdi-domain-cog-outline" />
-          </v-avatar>
-        </template>
-        <v-card-title>Workspace preferences</v-card-title>
-        <v-card-subtitle>Settings for this CRM workspace</v-card-subtitle>
-      </v-card-item>
-      <v-card-text class="text-body-2 text-medium-emphasis">
-        Workspace preferences will be available here as CRM settings are added.
-      </v-card-text>
-    </v-card>
+    <v-row>
+      <v-col cols="12" lg="6">
+        <v-card rounded="xl" elevation="0" border height="100%">
+          <v-card-item>
+            <template #prepend>
+              <v-avatar color="primary" variant="tonal" rounded="lg">
+                <v-icon icon="mdi-account-multiple-outline" />
+              </v-avatar>
+            </template>
+            <v-card-title>Active workspace</v-card-title>
+            <v-card-subtitle>Member access and invitations</v-card-subtitle>
+          </v-card-item>
+          <v-card-text>
+            <div v-if="activeWorkspace" class="d-flex align-center justify-space-between ga-4">
+              <div>
+                <div class="text-body-1 font-weight-medium">{{ activeWorkspace.name }}</div>
+                <div class="text-body-2 text-medium-emphasis">
+                  Your role: {{ activeWorkspace.role }}
+                </div>
+              </div>
+              <v-chip color="primary" variant="tonal" class="text-capitalize">
+                {{ activeWorkspace.role }}
+              </v-chip>
+            </div>
+            <div v-else class="text-body-2 text-medium-emphasis">
+              Choose a workspace in the CRM navigation to manage its members.
+            </div>
+          </v-card-text>
+        </v-card>
+      </v-col>
+
+      <v-col cols="12" lg="6">
+        <v-card rounded="xl" elevation="0" border height="100%">
+          <v-card-item>
+            <template #prepend>
+              <v-avatar color="primary" variant="tonal" rounded="lg">
+                <v-icon icon="mdi-account-plus-outline" />
+              </v-avatar>
+            </template>
+            <v-card-title>Invite a member</v-card-title>
+            <v-card-subtitle>
+              Invite someone to {{ activeWorkspace?.name || 'this workspace' }}
+            </v-card-subtitle>
+          </v-card-item>
+          <v-card-text>
+            <template v-if="activeWorkspace?.role === 'admin'">
+              <v-text-field
+                v-model="inviteEmail"
+                label="Email address"
+                type="email"
+                autocomplete="email"
+              />
+              <v-select
+                v-model="inviteRole"
+                :items="[
+                  { title: 'Member', value: 'member' },
+                  { title: 'Admin', value: 'admin' },
+                ]"
+                label="Role"
+              />
+              <v-alert
+                v-if="inviteError"
+                type="error"
+                density="compact"
+                variant="tonal"
+                class="mb-3"
+              >
+                {{ inviteError }}
+              </v-alert>
+              <v-alert
+                v-if="inviteSuccess"
+                type="success"
+                density="compact"
+                variant="tonal"
+                class="mb-3"
+              >
+                {{ inviteSuccess }}
+              </v-alert>
+              <v-btn
+                color="primary"
+                :loading="inviting"
+                :disabled="!inviteEmail.trim()"
+                prepend-icon="mdi-send-outline"
+                @click="submitInvite"
+              >
+                Send invitation
+              </v-btn>
+            </template>
+            <v-alert v-else-if="activeWorkspace" type="info" variant="tonal">
+              Workspace admins can invite new members.
+            </v-alert>
+            <div v-else class="text-body-2 text-medium-emphasis">
+              Select a workspace to invite a member.
+            </div>
+          </v-card-text>
+        </v-card>
+      </v-col>
+
+      <v-col cols="12">
+        <v-card rounded="xl" elevation="0" border>
+          <v-card-item>
+            <template #prepend>
+              <v-avatar color="secondary" variant="tonal" rounded="lg">
+                <v-icon icon="mdi-email-outline" />
+              </v-avatar>
+            </template>
+            <v-card-title>Pending invitations</v-card-title>
+            <v-card-subtitle>Invitations sent to your account</v-card-subtitle>
+          </v-card-item>
+          <v-list v-if="invitations.length" lines="two">
+            <v-list-item v-for="invitation in invitations" :key="invitation.id">
+              <v-list-item-title>{{ invitation.workspaceName }}</v-list-item-title>
+              <v-list-item-subtitle>
+                Invited as {{ invitation.role }} by {{ invitation.inviterName }}
+                <span v-if="invitation.inviterEmail">({{ invitation.inviterEmail }})</span>
+              </v-list-item-subtitle>
+              <template #append>
+                <v-btn
+                  color="primary"
+                  variant="tonal"
+                  :loading="acceptingInvitationId === invitation.id"
+                  @click="acceptPending(invitation.id)"
+                >
+                  Accept
+                </v-btn>
+              </template>
+            </v-list-item>
+          </v-list>
+          <v-card-text v-else class="text-body-2 text-medium-emphasis">
+            You have no pending invitations.
+          </v-card-text>
+        </v-card>
+      </v-col>
+    </v-row>
   </v-container>
 </template>
