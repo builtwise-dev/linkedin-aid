@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue';
+import { ref, computed, watch, nextTick } from 'vue';
+import { useEventListener } from '@vueuse/core';
 
 interface Props {
   options: { label: string; value: any }[];
@@ -42,16 +43,21 @@ const updateDropdownPosition = () => {
   }
 };
 
-watch(isOpen, async (val) => {
-  if (val) {
-    await nextTick();
-    updateDropdownPosition();
-    window.addEventListener('scroll', updateDropdownPosition, true);
-    window.addEventListener('resize', updateDropdownPosition);
-  } else {
-    window.removeEventListener('scroll', updateDropdownPosition, true);
-    window.removeEventListener('resize', updateDropdownPosition);
-  }
+watch(isOpen, async (isDropdownOpen, _, onCleanup) => {
+  if (!isDropdownOpen) return;
+
+  const stopListeningToScroll = useEventListener(window, 'scroll', updateDropdownPosition, {
+    capture: true,
+  });
+  const stopListeningToResize = useEventListener(window, 'resize', updateDropdownPosition);
+
+  onCleanup(() => {
+    stopListeningToScroll();
+    stopListeningToResize();
+  });
+
+  await nextTick();
+  updateDropdownPosition();
 });
 
 const toggleDropdown = () => {
@@ -68,15 +74,7 @@ const closeDropdown = (e: MouseEvent) => {
   }
 };
 
-onMounted(() => {
-  window.addEventListener('click', closeDropdown);
-});
-
-onUnmounted(() => {
-  window.removeEventListener('click', closeDropdown);
-  window.removeEventListener('scroll', updateDropdownPosition, true);
-  window.removeEventListener('resize', updateDropdownPosition);
-});
+useEventListener(window, 'click', closeDropdown);
 
 const isAllSelected = computed(() => {
   return props.options.length > 0 && modelValue.value.length === props.options.length;
@@ -86,7 +84,7 @@ const toggleAll = () => {
   if (isAllSelected.value) {
     modelValue.value = [];
   } else {
-    modelValue.value = props.options.map(opt => opt.value);
+    modelValue.value = props.options.map((opt) => opt.value);
   }
 };
 
@@ -107,8 +105,8 @@ const displayText = computed(() => {
 
   if (props.displayMode === 'labels') {
     return modelValue.value
-      .map(val => props.options.find(opt => opt.value === val)?.label)
-      .filter(label => !!label)
+      .map((val) => props.options.find((opt) => opt.value === val)?.label)
+      .filter((label) => !!label)
       .join(', ');
   }
 
@@ -139,12 +137,7 @@ const displayText = computed(() => {
 
     <teleport to="body">
       <transition name="fade">
-        <div
-          v-if="isOpen"
-          ref="menuRef"
-          :style="dropdownStyle"
-          class="dropdown-menu"
-        >
+        <div v-if="isOpen" ref="menuRef" :style="dropdownStyle" class="dropdown-menu">
           <div class="dropdown-item select-all" @click.stop="toggleAll">
             <div class="checkbox-box" :class="{ checked: isAllSelected }">
               <svg v-if="isAllSelected" viewBox="0 0 24 24" class="check-icon">
@@ -237,7 +230,9 @@ const displayText = computed(() => {
   background: white;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    0 2px 4px -1px rgba(0, 0, 0, 0.06);
   z-index: 9999;
   max-height: 300px;
   overflow-y: auto;
@@ -300,11 +295,15 @@ const displayText = computed(() => {
   font-weight: 600;
 }
 
-.fade-enter-active, .fade-leave-active {
-  transition: opacity 0.2s ease, transform 0.2s ease;
+.fade-enter-active,
+.fade-leave-active {
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
 }
 
-.fade-enter-from, .fade-leave-to {
+.fade-enter-from,
+.fade-leave-to {
   opacity: 0;
   transform: translateY(-4px);
 }
