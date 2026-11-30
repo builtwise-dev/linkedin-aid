@@ -26,6 +26,13 @@ const inviteEmail = ref('');
 const inviteRole = ref<'admin' | 'member'>('member');
 const inviteDialog = ref(false);
 const inviteError = ref('');
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const inviteEmailValid = computed(() => emailPattern.test(inviteEmail.value.trim()));
+const inviteEmailRules = [
+  (value: string) => !!value.trim() || 'Email address is required.',
+  (value: string) =>
+    !value.trim() || emailPattern.test(value.trim()) || 'Enter a valid email address.',
+];
 const inviteSuccess = ref('');
 const inviteSuccessVisible = ref(false);
 const inviting = ref(false);
@@ -81,7 +88,13 @@ watch(
 );
 
 const submitInvite = async () => {
-  if (!workspaceId.value || !inviteEmail.value.trim() || inviting.value) return;
+  if (!workspaceId.value || inviting.value) return;
+  if (!inviteEmailValid.value) {
+    inviteError.value = inviteEmail.value.trim()
+      ? 'Enter a valid email address.'
+      : 'Email address is required.';
+    return;
+  }
 
   inviting.value = true;
   inviteError.value = '';
@@ -322,6 +335,9 @@ const withdrawPending = async (invitationId: string) => {
           type="email"
           autocomplete="email"
           autofocus
+          :rules="inviteEmailRules"
+          validate-on="blur"
+          @update:model-value="inviteError = ''"
           @keydown.enter="submitInvite"
         />
         <v-select
@@ -331,6 +347,7 @@ const withdrawPending = async (invitationId: string) => {
             { title: 'Admin', value: 'admin' },
           ]"
           label="Role"
+          class="mt-2"
         />
         <v-alert v-if="inviteError" type="error" density="compact" variant="tonal">
           {{ inviteError }}
@@ -342,7 +359,7 @@ const withdrawPending = async (invitationId: string) => {
         <v-btn
           color="primary"
           :loading="inviting"
-          :disabled="!inviteEmail.trim()"
+          :disabled="!inviteEmailValid || inviting"
           prepend-icon="mdi-send-outline"
           @click="submitInvite"
         >
