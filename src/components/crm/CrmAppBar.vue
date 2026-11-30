@@ -1,18 +1,131 @@
 <script setup lang="ts">
-import { useRoute } from 'vue-router';
+import { computed, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
+import CrmAccountMenu from '@/components/crm/CrmAccountMenu.vue';
 
 const route = useRoute();
-
+const router = useRouter();
+const { workspaces, activeWorkspaceId, loading, createWorkspace } = useCrmWorkspaces();
+const createDialog = ref(false);
+const newWorkspaceName = ref('');
+const creating = ref(false);
+const switching = ref(false);
 const breadcrumbs = computed(() => [
   { title: 'Workspace' },
   { title: String(route.meta.title || 'CRM'), disabled: true },
 ]);
+
+watch(activeWorkspaceId, async (id) => {
+  if (!id || id === route.params.workspaceId) return;
+  switching.value = true;
+  const suffix = route.path.replace(/^\/[^/]+/, '') || '';
+  await router.push(`/${id}${suffix}`);
+  switching.value = false;
+});
+
+watch(
+  [() => route.params.workspaceId, workspaces],
+  ([id]) => {
+    if (typeof id === 'string' && workspaces.value.some((workspace) => workspace.id === id)) {
+      activeWorkspaceId.value = id;
+    }
+  },
+  { immediate: true },
+);
+
+const submitWorkspace = async () => {
+  if (!newWorkspaceName.value.trim()) return;
+  creating.value = true;
+  try {
+    const workspace = await createWorkspace(newWorkspaceName.value);
+    if (workspace) activeWorkspaceId.value = workspace.id;
+    newWorkspaceName.value = '';
+    createDialog.value = false;
+  } finally {
+    creating.value = false;
+  }
+};
 </script>
 
 <template>
-  <v-app-bar flat color="surface" class="border-b">
+  <v-app-bar density="compact" flat class="border-b">
+    <v-select
+      v-if="loading || workspaces.length"
+      v-model="activeWorkspaceId"
+      :items="workspaces"
+      item-title="name"
+      item-value="id"
+      label="Workspace"
+      prepend-inner-icon="mdi-account-group-outline"
+      density="compact"
+      variant="solo-filled"
+      single-line
+      flat
+      hide-details
+      :loading="loading"
+      :disabled="loading || switching"
+      class="workspace-select"
+    >
+      <template #append-item>
+        <v-divider />
+        <div class="pt-2 px-2">
+          <v-btn block variant="tonal" prepend-icon="mdi-plus" @click="createDialog = true">
+            Create workspace
+          </v-btn>
+        </div>
+      </template>
+    </v-select>
     <v-breadcrumbs :items="breadcrumbs" />
     <v-spacer />
-    <v-btn icon="mdi-open-in-new" variant="text" href="https://www.linkedin.com" target="_blank" aria-label="Open LinkedIn" class="mr-2" />
+    <CrmAccountMenu>
+      <template #activator="{ props, user }">
+        <v-btn v-bind="props" rounded="lg" :ripple="false" class="py-5 mr-4">
+          <template #prepend>
+            <v-avatar size="32" color="primary" variant="tonal">
+              <v-img v-if="user.photoURL" :src="user.photoURL" :alt="user.displayName || 'User'" />
+              <span v-else class="text-caption">
+                {{ (user.displayName || user.email || 'U').slice(0, 1).toUpperCase() }}
+              </span>
+            </v-avatar>
+          </template>
+          <span>{{ user.displayName || 'Your workspace' }}</span>
+        </v-btn>
+      </template>
+    </CrmAccountMenu>
   </v-app-bar>
+
+  <v-dialog v-model="createDialog" max-width="420">
+    <v-card title="Create workspace">
+      <v-card-text>
+        <v-text-field
+          v-model="newWorkspaceName"
+          label="Workspace name"
+          autofocus
+          @keydown.enter="submitWorkspace"
+        />
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn variant="text" @click="createDialog = false">Cancel</v-btn>
+        <v-btn
+          color="primary"
+          :loading="creating"
+          :disabled="!newWorkspaceName.trim()"
+          @click="submitWorkspace"
+        >
+          Create
+        </v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
+
+<style scoped>
+.workspace-select {
+  margin-left: 16px;
+  margin-right: 16px;
+  max-width: max-content;
+  min-width: 260px;
+}
+</style>

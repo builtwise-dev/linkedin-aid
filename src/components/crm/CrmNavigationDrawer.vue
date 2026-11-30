@@ -1,48 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import CrmAccountMenu from '@/components/crm/CrmAccountMenu.vue';
-import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
-
 const emit = defineEmits<{ openCommandPalette: [] }>();
-const route = useRoute();
-const router = useRouter();
-const { workspaces, activeWorkspaceId, loading, createWorkspace } = useCrmWorkspaces();
-const createDialog = ref(false);
-const newWorkspaceName = ref('');
-const creating = ref(false);
-const switching = ref(false);
-
-watch(activeWorkspaceId, async (id) => {
-  if (!id || id === route.params.workspaceId) return;
-  switching.value = true;
-  const suffix = route.path.replace(/^\/[^/]+/, '') || '';
-  await router.push(`/${id}${suffix}`);
-  switching.value = false;
-});
-
-watch(
-  [() => route.params.workspaceId, workspaces],
-  ([id]) => {
-    if (typeof id === 'string' && workspaces.value.some((workspace) => workspace.id === id)) {
-      activeWorkspaceId.value = id;
-    }
-  },
-  { immediate: true },
-);
-
-const submitWorkspace = async () => {
-  if (!newWorkspaceName.value.trim()) return;
-  creating.value = true;
-  try {
-    const workspace = await createWorkspace(newWorkspaceName.value);
-    if (workspace) activeWorkspaceId.value = workspace.id;
-    newWorkspaceName.value = '';
-    createDialog.value = false;
-  } finally {
-    creating.value = false;
-  }
-};
 
 const navigation = [
   {
@@ -101,31 +58,6 @@ const navigation = [
           </template>
         </v-btn>
       </div>
-      <div class="pa-3">
-        <v-select
-          v-if="loading || workspaces.length"
-          v-model="activeWorkspaceId"
-          :items="workspaces"
-          item-title="name"
-          item-value="id"
-          label="Workspace"
-          prepend-inner-icon="mdi-domain"
-          density="comfortable"
-          variant="outlined"
-          hide-details
-          :loading="loading"
-          :disabled="loading || switching"
-        >
-          <template #append-item>
-            <v-divider />
-            <div class="pt-2 px-2">
-              <v-btn block variant="tonal" prepend-icon="mdi-plus" @click="createDialog = true">
-                Create workspace
-              </v-btn>
-            </div>
-          </template>
-        </v-select>
-      </div>
       <v-divider />
     </template>
 
@@ -149,37 +81,10 @@ const navigation = [
         <v-list-item
           to="/settings"
           prepend-icon="mdi-cog-outline"
+          append-icon="mdi-arrow-top-right"
           title="CRM settings"
-          :lines="false"
-          density="comfortable"
-          color="primary"
         />
-        <CrmAccountMenu />
       </v-list>
     </template>
   </v-navigation-drawer>
-  <v-dialog v-model="createDialog" max-width="420">
-    <v-card title="Create workspace">
-      <v-card-text>
-        <v-text-field
-          v-model="newWorkspaceName"
-          label="Workspace name"
-          autofocus
-          @keydown.enter="submitWorkspace"
-        />
-      </v-card-text>
-      <v-card-actions>
-        <v-spacer />
-        <v-btn variant="text" @click="createDialog = false">Cancel</v-btn>
-        <v-btn
-          color="primary"
-          :loading="creating"
-          :disabled="!newWorkspaceName.trim()"
-          @click="submitWorkspace"
-        >
-          Create
-        </v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
 </template>

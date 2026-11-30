@@ -42,7 +42,6 @@ const navigation = [
         :prepend-icon="item.icon"
         :title="item.title"
         color="primary"
-        rounded="lg"
       />
     </v-list>
 
@@ -53,8 +52,6 @@ const navigation = [
           to="/"
           prepend-icon="mdi-arrow-left"
           title="Back to CRM"
-          color="primary"
-          rounded="lg"
         />
       </v-list>
     </template>
