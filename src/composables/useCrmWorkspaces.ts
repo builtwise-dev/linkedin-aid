@@ -1,11 +1,13 @@
 import { computed, ref, watch } from 'vue';
 import { gql, type DocumentNode } from '@apollo/client';
 import { useMutation, useQuery } from '@vue/apollo-composable';
+import { apolloClient } from '@/graphql/client';
 import workspaceListSource from '@/graphql/operations/crm-workspaces.graphql?raw';
 import invitationsSource from '@/graphql/operations/pending-workspace-invitations.graphql?raw';
 import createWorkspaceSource from '@/graphql/operations/create-crm-workspace.graphql?raw';
 import inviteSource from '@/graphql/operations/invite-to-workspace.graphql?raw';
 import acceptSource from '@/graphql/operations/accept-workspace-invitations.graphql?raw';
+import sentInvitationsSource from '@/graphql/operations/workspace-invitations.graphql?raw';
 
 export interface CrmWorkspace {
   id: string;
@@ -22,10 +24,14 @@ export interface WorkspaceInvitation {
   inviterEmail: string;
   createdAt: string;
 }
+export interface SentWorkspaceInvitation extends WorkspaceInvitation {
+  status: 'pending' | 'accepted';
+}
 
 const selectedKey = 'crm-active-workspace';
 const workspacesQuery = gql(workspaceListSource) as DocumentNode;
 const invitationsQuery = gql(invitationsSource) as DocumentNode;
+const sentInvitationsQuery = gql(sentInvitationsSource) as DocumentNode;
 
 export function useCrmWorkspaces() {
   const workspacesResult = useQuery<{ crmWorkspaces: CrmWorkspace[] }>(workspacesQuery, {
@@ -79,6 +85,16 @@ export function useCrmWorkspaces() {
     },
     inviteToWorkspace: (workspaceId: string, email: string, role: 'admin' | 'member') =>
       invite.mutate({ variables: { workspaceId, email, role } }),
+    getSentInvitations: async (workspaceId: string) => {
+      const result = await apolloClient.query<{
+        workspaceInvitations: SentWorkspaceInvitation[];
+      }>({
+        query: sentInvitationsQuery,
+        variables: { workspaceId },
+        fetchPolicy: 'network-only',
+      });
+      return result.data?.workspaceInvitations ?? [];
+    },
     acceptInvitation: async (invitationId: string) => {
       const result = await accept.mutate({ variables: { invitationId } });
       await Promise.all([workspacesResult.refetch(), invitationsResult.refetch()]);

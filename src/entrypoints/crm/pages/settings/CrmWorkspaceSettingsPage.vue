@@ -1,10 +1,17 @@
 <script lang="ts" setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
-import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
+import { useCrmWorkspaces, type SentWorkspaceInvitation } from '@/composables/useCrmWorkspaces';
 
-const { workspaces, invitations, activeWorkspaceId, inviteToWorkspace, acceptInvitation } =
-  useCrmWorkspaces();
+const {
+  workspaces,
+  invitations,
+  activeWorkspaceId,
+  loading,
+  inviteToWorkspace,
+  acceptInvitation,
+  getSentInvitations,
+} = useCrmWorkspaces();
 const activeWorkspace = computed(() =>
   workspaces.value.find((workspace) => workspace.id === activeWorkspaceId.value),
 );
@@ -14,6 +21,41 @@ const inviteError = ref('');
 const inviteSuccess = ref('');
 const inviting = ref(false);
 const acceptingInvitationId = ref('');
+const sentInvitations = ref<SentWorkspaceInvitation[]>([]);
+const loadingSentInvitations = ref(false);
+const sentInvitationsError = ref('');
+let invitationLoadVersion = 0;
+
+const loadSentInvitations = async (workspaceId: string) => {
+  const version = ++invitationLoadVersion;
+  loadingSentInvitations.value = true;
+  sentInvitationsError.value = '';
+  try {
+    const result = await getSentInvitations(workspaceId);
+    if (version === invitationLoadVersion) sentInvitations.value = result;
+  } catch (error) {
+    if (version === invitationLoadVersion) {
+      sentInvitationsError.value =
+        error instanceof Error ? error.message : 'Could not load workspace invitations.';
+      sentInvitations.value = [];
+    }
+  } finally {
+    if (version === invitationLoadVersion) loadingSentInvitations.value = false;
+  }
+};
+
+watch(
+  [activeWorkspaceId, activeWorkspace],
+  ([workspaceId, workspace]) => {
+    if (workspaceId && workspace?.role === 'admin') void loadSentInvitations(workspaceId);
+    else {
+      invitationLoadVersion++;
+      sentInvitations.value = [];
+      loadingSentInvitations.value = false;
+    }
+  },
+  { immediate: true },
+);
 
 const submitInvite = async () => {
   if (!activeWorkspaceId.value || !inviteEmail.value.trim()) return;
@@ -25,6 +67,7 @@ const submitInvite = async () => {
     await inviteToWorkspace(activeWorkspaceId.value, inviteEmail.value.trim(), inviteRole.value);
     inviteSuccess.value = `Invitation sent to ${inviteEmail.value.trim()}.`;
     inviteEmail.value = '';
+    await loadSentInvitations(activeWorkspaceId.value);
   } catch (error) {
     inviteError.value = error instanceof Error ? error.message : 'Could not send invitation.';
   } finally {
@@ -49,6 +92,8 @@ const acceptPending = async (invitationId: string) => {
       title="Workspace members"
       description="Invite teammates to your active workspace and review invitations sent to you."
     />
+
+    <v-progress-linear v-if="loading" indeterminate color="primary" class="mb-4" />
 
     <v-row>
       <v-col cols="12" lg="6">
@@ -149,6 +194,63 @@ const acceptPending = async (invitationId: string) => {
       </v-col>
 
       <v-col cols="12">
+        <v-card
+          v-if="activeWorkspace?.role === 'admin'"
+          rounded="xl"
+          elevation="0"
+          border
+          class="mb-6"
+        >
+          <v-card-item>
+            <template #prepend>
+              <v-avatar color="primary" variant="tonal" rounded="lg">
+                <v-icon icon="mdi-email-fast-outline" />
+              </v-avatar>
+            </template>
+            <v-card-title>Invitations sent</v-card-title>
+            <v-card-subtitle>People invited to {{ activeWorkspace.name }}</v-card-subtitle>
+            <template #append>
+              <v-btn
+                icon="mdi-refresh"
+                variant="text"
+                aria-label="Refresh sent invitations"
+                :loading="loadingSentInvitations"
+                @click="loadSentInvitations(activeWorkspaceId)"
+              />
+            </template>
+          </v-card-item>
+          <v-progress-linear v-if="loadingSentInvitations" indeterminate color="primary" />
+          <v-alert
+            v-if="sentInvitationsError"
+            type="error"
+            variant="tonal"
+            density="compact"
+            class="mx-4 mb-4"
+          >
+            {{ sentInvitationsError }}
+          </v-alert>
+          <v-list v-else-if="sentInvitations.length" lines="two">
+            <v-list-item v-for="invitation in sentInvitations" :key="invitation.id">
+              <v-list-item-title>{{ invitation.email }}</v-list-item-title>
+              <v-list-item-subtitle>
+                Invited as {{ invitation.role }} by {{ invitation.inviterName }}
+              </v-list-item-subtitle>
+              <template #append>
+                <v-chip
+                  :color="invitation.status === 'accepted' ? 'success' : 'warning'"
+                  variant="tonal"
+                  class="text-capitalize"
+                >
+                  {{ invitation.status }}
+                </v-chip>
+              </template>
+            </v-list-item>
+          </v-list>
+          <v-card-text v-else-if="!loadingSentInvitations" class="text-body-2 text-medium-emphasis">
+            No invitations have been sent from this workspace.
+          </v-card-text>
+        </v-card>
+
         <v-card rounded="xl" elevation="0" border>
           <v-card-item>
             <template #prepend>

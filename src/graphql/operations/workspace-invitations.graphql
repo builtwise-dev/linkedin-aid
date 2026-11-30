@@ -1,0 +1,5 @@
+query WorkspaceInvitations($workspaceId: String!) {
+  workspaceInvitations(workspaceId: $workspaceId) {
+    id workspaceId workspaceName email role inviterName inviterEmail createdAt status
+  }
+}
