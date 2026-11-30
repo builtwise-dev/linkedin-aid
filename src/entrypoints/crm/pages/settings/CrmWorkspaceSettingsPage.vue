@@ -6,12 +6,10 @@ import { useCrmWorkspaces, type SentWorkspaceInvitation } from '@/composables/us
 
 const {
   workspaces,
-  invitations,
   activeWorkspaceId,
   loading,
   inviteToWorkspace,
   withdrawWorkspaceInvitation,
-  acceptInvitation,
   getSentInvitations,
 } = useCrmWorkspaces();
 const route = useRoute();
@@ -24,7 +22,6 @@ const inviteRole = ref<'admin' | 'member'>('member');
 const inviteError = ref('');
 const inviteSuccess = ref('');
 const inviting = ref(false);
-const acceptingInvitationId = ref('');
 const sentInvitations = ref<SentWorkspaceInvitation[]>([]);
 const loadingSentInvitations = ref(false);
 const sentInvitationsError = ref('');
@@ -82,15 +79,6 @@ const submitInvite = async () => {
   }
 };
 
-const acceptPending = async (invitationId: string) => {
-  acceptingInvitationId.value = invitationId;
-  try {
-    await acceptInvitation(invitationId);
-  } finally {
-    acceptingInvitationId.value = '';
-  }
-};
-
 const withdrawPending = async (invitationId: string) => {
   withdrawingInvitationId.value = invitationId;
   withdrawError.value = '';
@@ -111,7 +99,7 @@ const withdrawPending = async (invitationId: string) => {
     <CrmPageHeading
       eyebrow="CRM SETTINGS"
       title="Workspace members"
-      description="Invite teammates to your active workspace and review invitations sent to you."
+      :description="`Manage access to ${activeWorkspace?.name || 'this workspace'} and review invitations sent from it.`"
     />
 
     <v-progress-linear v-if="loading" indeterminate color="primary" class="mb-4" />
@@ -291,40 +279,6 @@ const withdrawPending = async (invitationId: string) => {
           </v-list>
           <v-card-text v-else-if="!loadingSentInvitations" class="text-body-2 text-medium-emphasis">
             No invitations have been sent from this workspace.
-          </v-card-text>
-        </v-card>
-
-        <v-card rounded="xl" elevation="0" border>
-          <v-card-item>
-            <template #prepend>
-              <v-avatar color="secondary" variant="tonal" rounded="lg">
-                <v-icon icon="mdi-email-outline" />
-              </v-avatar>
-            </template>
-            <v-card-title>Pending invitations</v-card-title>
-            <v-card-subtitle>Invitations sent to your account</v-card-subtitle>
-          </v-card-item>
-          <v-list v-if="invitations.length" lines="two">
-            <v-list-item v-for="invitation in invitations" :key="invitation.id">
-              <v-list-item-title>{{ invitation.workspaceName }}</v-list-item-title>
-              <v-list-item-subtitle>
-                Invited as {{ invitation.role }} by {{ invitation.inviterName }}
-                <span v-if="invitation.inviterEmail">({{ invitation.inviterEmail }})</span>
-              </v-list-item-subtitle>
-              <template #append>
-                <v-btn
-                  color="primary"
-                  variant="tonal"
-                  :loading="acceptingInvitationId === invitation.id"
-                  @click="acceptPending(invitation.id)"
-                >
-                  Accept
-                </v-btn>
-              </template>
-            </v-list-item>
-          </v-list>
-          <v-card-text v-else class="text-body-2 text-medium-emphasis">
-            You have no pending invitations.
           </v-card-text>
         </v-card>
       </v-col>

@@ -4,7 +4,10 @@ const CrmSettingsView = () => import('../views/CrmSettingsView.vue');
 const CrmSettingsGeneralPage = () => import('../pages/settings/CrmSettingsGeneralPage.vue');
 const CrmWorkspacesSettingsPage = () => import('../pages/settings/CrmWorkspacesSettingsPage.vue');
 const CrmWorkspaceSettingsPage = () => import('../pages/settings/CrmWorkspaceSettingsPage.vue');
-const CrmWorkspaceSettingsWelcomePage = () => import('../pages/settings/CrmWorkspaceSettingsWelcomePage.vue');
+const CrmWorkspaceInvitationsPage = () =>
+  import('../pages/settings/CrmWorkspaceInvitationsPage.vue');
+const CrmWorkspaceSettingsWelcomePage = () =>
+  import('../pages/settings/CrmWorkspaceSettingsWelcomePage.vue');
 const CrmAiPage = () => import('../pages/CrmAiPage.vue');
 const CrmIntegrationsPage = () => import('../pages/CrmIntegrationsPage.vue');
 const CrmPluginsPage = () => import('../pages/CrmPluginsPage.vue');
@@ -31,6 +34,12 @@ export const settingsRoutes: RouteRecordRaw[] = [
             name: 'crm-settings-workspaces',
             component: CrmWorkspaceSettingsWelcomePage,
             meta: { title: 'Workspaces' },
+          },
+          {
+            path: 'invitations',
+            name: 'crm-settings-workspace-invitations',
+            component: CrmWorkspaceInvitationsPage,
+            meta: { title: 'Pending invitations' },
           },
           {
             path: ':id',
