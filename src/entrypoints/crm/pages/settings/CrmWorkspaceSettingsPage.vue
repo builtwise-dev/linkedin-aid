@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
 import { useCrmWorkspaces, type SentWorkspaceInvitation } from '@/composables/useCrmWorkspaces';
 
@@ -13,8 +14,10 @@ const {
   acceptInvitation,
   getSentInvitations,
 } = useCrmWorkspaces();
+const route = useRoute();
+const workspaceId = computed(() => (typeof route.params.id === 'string' ? route.params.id : ''));
 const activeWorkspace = computed(() =>
-  workspaces.value.find((workspace) => workspace.id === activeWorkspaceId.value),
+  workspaces.value.find((workspace) => workspace.id === workspaceId.value),
 );
 const inviteEmail = ref('');
 const inviteRole = ref<'admin' | 'member'>('member');
@@ -48,9 +51,10 @@ const loadSentInvitations = async (workspaceId: string) => {
 };
 
 watch(
-  [activeWorkspaceId, activeWorkspace],
-  ([workspaceId, workspace]) => {
-    if (workspaceId && workspace?.role === 'admin') void loadSentInvitations(workspaceId);
+  [workspaceId, activeWorkspace],
+  ([id, workspace]) => {
+    if (id) activeWorkspaceId.value = id;
+    if (id && workspace?.role === 'admin') void loadSentInvitations(id);
     else {
       invitationLoadVersion++;
       sentInvitations.value = [];
@@ -61,16 +65,16 @@ watch(
 );
 
 const submitInvite = async () => {
-  if (!activeWorkspaceId.value || !inviteEmail.value.trim()) return;
+  if (!workspaceId.value || !inviteEmail.value.trim()) return;
 
   inviting.value = true;
   inviteError.value = '';
   inviteSuccess.value = '';
   try {
-    await inviteToWorkspace(activeWorkspaceId.value, inviteEmail.value.trim(), inviteRole.value);
+    await inviteToWorkspace(workspaceId.value, inviteEmail.value.trim(), inviteRole.value);
     inviteSuccess.value = `Invitation sent to ${inviteEmail.value.trim()}.`;
     inviteEmail.value = '';
-    await loadSentInvitations(activeWorkspaceId.value);
+    await loadSentInvitations(workspaceId.value);
   } catch (error) {
     inviteError.value = error instanceof Error ? error.message : 'Could not send invitation.';
   } finally {
@@ -93,7 +97,7 @@ const withdrawPending = async (invitationId: string) => {
   try {
     const withdrawn = await withdrawWorkspaceInvitation(invitationId);
     if (!withdrawn) throw new Error('Invitation could not be withdrawn.');
-    await loadSentInvitations(activeWorkspaceId.value);
+    await loadSentInvitations(workspaceId.value);
   } catch (error) {
     withdrawError.value = error instanceof Error ? error.message : 'Could not withdraw invitation.';
   } finally {
@@ -232,7 +236,7 @@ const withdrawPending = async (invitationId: string) => {
                 variant="text"
                 aria-label="Refresh sent invitations"
                 :loading="loadingSentInvitations"
-                @click="loadSentInvitations(activeWorkspaceId)"
+                @click="loadSentInvitations(workspaceId)"
               />
             </template>
           </v-card-item>

@@ -1,0 +1,42 @@
+<script setup lang="ts">
+import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
+import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
+
+const { workspaces, loading } = useCrmWorkspaces();
+</script>
+
+<template>
+  <v-container>
+    <CrmPageHeading
+      eyebrow="CRM SETTINGS"
+      title="Workspaces"
+      description="Choose a workspace to manage its members and invitations, or create a new workspace."
+    />
+
+    <v-progress-linear v-if="loading" indeterminate color="primary" class="mb-4" />
+
+    <v-card rounded="xl" elevation="0" border>
+      <v-list v-if="workspaces.length" lines="two" nav>
+        <v-list-subheader>Your workspaces</v-list-subheader>
+        <v-list-item
+          v-for="workspace in workspaces"
+          :key="workspace.id"
+          :to="`/settings/workspaces/${workspace.id}`"
+          prepend-icon="mdi-domain"
+          :title="workspace.name"
+          :subtitle="`Your role: ${workspace.role}`"
+          append-icon="mdi-chevron-right"
+        />
+      </v-list>
+      <v-card-text v-else class="py-10 text-center">
+        <v-avatar color="primary" variant="tonal" size="56" class="mb-4">
+          <v-icon icon="mdi-account-group-outline" size="28" />
+        </v-avatar>
+        <div class="text-h6 mb-2">No workspaces yet</div>
+        <p class="text-body-2 text-medium-emphasis">
+          Create a workspace to organize CRM data and invite teammates.
+        </p>
+      </v-card-text>
+    </v-card>
+  </v-container>
+</template>

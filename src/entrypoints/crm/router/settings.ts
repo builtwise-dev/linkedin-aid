@@ -2,7 +2,9 @@ import type { RouteRecordRaw } from 'vue-router';
 
 const CrmSettingsView = () => import('../views/CrmSettingsView.vue');
 const CrmSettingsGeneralPage = () => import('../pages/settings/CrmSettingsGeneralPage.vue');
+const CrmWorkspacesSettingsPage = () => import('../pages/settings/CrmWorkspacesSettingsPage.vue');
 const CrmWorkspaceSettingsPage = () => import('../pages/settings/CrmWorkspaceSettingsPage.vue');
+const CrmWorkspaceSettingsWelcomePage = () => import('../pages/settings/CrmWorkspaceSettingsWelcomePage.vue');
 const CrmAiPage = () => import('../pages/CrmAiPage.vue');
 const CrmIntegrationsPage = () => import('../pages/CrmIntegrationsPage.vue');
 const CrmPluginsPage = () => import('../pages/CrmPluginsPage.vue');
@@ -21,10 +23,22 @@ export const settingsRoutes: RouteRecordRaw[] = [
         meta: { title: 'General' },
       },
       {
-        path: 'workspace',
-        name: 'crm-settings-workspace',
-        component: CrmWorkspaceSettingsPage,
-        meta: { title: 'Workspace' },
+        path: 'workspaces',
+        component: CrmWorkspacesSettingsPage,
+        children: [
+          {
+            path: '',
+            name: 'crm-settings-workspaces',
+            component: CrmWorkspaceSettingsWelcomePage,
+            meta: { title: 'Workspaces' },
+          },
+          {
+            path: ':id',
+            name: 'crm-settings-workspace-detail',
+            component: CrmWorkspaceSettingsPage,
+            meta: { title: 'Workspace' },
+          },
+        ],
       },
       {
         path: 'tools/ai',
