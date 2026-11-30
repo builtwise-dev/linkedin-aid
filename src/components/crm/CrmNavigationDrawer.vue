@@ -109,7 +109,7 @@ const navigation = [
           </template>
         </v-btn>
       </div>
-      <div class="px-3 pb-3">
+      <div class="pa-3">
         <v-select
           v-if="workspaces.length"
           v-model="activeWorkspaceId"
@@ -122,16 +122,21 @@ const navigation = [
           variant="outlined"
           hide-details
           :disabled="switching"
-        />
-        <v-btn
-          block
-          class="mt-2"
-          variant="text"
-          prepend-icon="mdi-plus"
-          @click="createDialog = true"
         >
-          Create workspace
-        </v-btn>
+          <template #append-item>
+            <v-divider />
+            <div class="pt-2 px-2">
+              <v-btn
+                block
+                variant="tonal"
+                prepend-icon="mdi-plus"
+                @click="createDialog = true"
+              >
+                Create workspace
+              </v-btn>
+            </div>
+          </template>
+        </v-select>
       </div>
       <v-divider />
     </template>
