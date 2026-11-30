@@ -23,7 +23,7 @@ import AccountMenu from '@/components/common/layout/AccountMenu.vue';
       <v-list-item
         prepend-icon="mdi-cog-outline"
         append-icon="mdi-open-in-new"
-        title="Settings"
+        title="Extension settings"
         href="settings.html"
       />
       <v-divider class="mt-1" />

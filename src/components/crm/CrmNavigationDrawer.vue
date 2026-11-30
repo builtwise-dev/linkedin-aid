@@ -223,6 +223,14 @@ const navigation = [
     <template #append>
       <v-divider />
       <v-list nav>
+        <v-list-item
+          to="/settings"
+          prepend-icon="mdi-cog-outline"
+          title="CRM settings"
+          :lines="false"
+          density="comfortable"
+          color="primary"
+        />
         <CrmAccountMenu />
       </v-list>
     </template>
