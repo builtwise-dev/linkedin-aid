@@ -181,7 +181,7 @@ defineExpose({ openPalette });
     placeholder="Search pages, people, and companies…"
     no-data-text="No matching pages or records."
     max-width="640"
-    scrim="rgba(10, 18, 32, 0.48)"
+    :scrim="$vuetify.theme.current.dark ? undefined : 'rgba(10, 18, 32, 0.48)'"
     class="command-palette"
     :list-props="{ maxHeight: 440 }"
   >
