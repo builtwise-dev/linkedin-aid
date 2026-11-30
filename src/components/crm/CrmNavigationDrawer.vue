@@ -7,7 +7,7 @@ import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
 const emit = defineEmits<{ openCommandPalette: [] }>();
 const route = useRoute();
 const router = useRouter();
-const { workspaces, activeWorkspaceId, createWorkspace } = useCrmWorkspaces();
+const { workspaces, activeWorkspaceId, loading, createWorkspace } = useCrmWorkspaces();
 const createDialog = ref(false);
 const newWorkspaceName = ref('');
 const creating = ref(false);
@@ -17,7 +17,7 @@ watch(activeWorkspaceId, async (id) => {
   if (!id || id === route.params.workspaceId) return;
   switching.value = true;
   const suffix = route.path.replace(/^\/[^/]+/, '') || '';
-  await router.replace(`/${id}${suffix}`);
+  await router.push(`/${id}${suffix}`);
   switching.value = false;
 });
 
@@ -103,7 +103,7 @@ const navigation = [
       </div>
       <div class="pa-3">
         <v-select
-          v-if="workspaces.length"
+          v-if="loading || workspaces.length"
           v-model="activeWorkspaceId"
           :items="workspaces"
           item-title="name"
@@ -113,7 +113,8 @@ const navigation = [
           density="comfortable"
           variant="outlined"
           hide-details
-          :disabled="switching"
+          :loading="loading"
+          :disabled="loading || switching"
         >
           <template #append-item>
             <v-divider />
