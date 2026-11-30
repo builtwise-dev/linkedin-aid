@@ -8,6 +8,7 @@ import createWorkspaceSource from '@/graphql/operations/create-crm-workspace.gra
 import inviteSource from '@/graphql/operations/invite-to-workspace.graphql?raw';
 import acceptSource from '@/graphql/operations/accept-workspace-invitations.graphql?raw';
 import sentInvitationsSource from '@/graphql/operations/workspace-invitations.graphql?raw';
+import withdrawInvitationSource from '@/graphql/operations/withdraw-workspace-invitation.graphql?raw';
 
 export interface CrmWorkspace {
   id: string;
@@ -68,6 +69,9 @@ export function useCrmWorkspaces() {
     gql(createWorkspaceSource) as DocumentNode,
   );
   const invite = useMutation(gql(inviteSource) as DocumentNode);
+  const withdraw = useMutation<{ withdrawWorkspaceInvitation: boolean }, { invitationId: string }>(
+    gql(withdrawInvitationSource) as DocumentNode,
+  );
   const accept = useMutation<{ acceptWorkspaceInvitation: CrmWorkspace }, { invitationId: string }>(
     gql(acceptSource) as DocumentNode,
   );
@@ -94,6 +98,10 @@ export function useCrmWorkspaces() {
         fetchPolicy: 'network-only',
       });
       return result.data?.workspaceInvitations ?? [];
+    },
+    withdrawWorkspaceInvitation: async (invitationId: string) => {
+      const result = await withdraw.mutate({ variables: { invitationId } });
+      return result?.data?.withdrawWorkspaceInvitation ?? false;
     },
     acceptInvitation: async (invitationId: string) => {
       const result = await accept.mutate({ variables: { invitationId } });

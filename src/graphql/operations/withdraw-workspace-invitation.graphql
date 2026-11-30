@@ -1,0 +1,3 @@
+mutation WithdrawWorkspaceInvitation($invitationId: String!) {
+  withdrawWorkspaceInvitation(invitationId: $invitationId)
+}

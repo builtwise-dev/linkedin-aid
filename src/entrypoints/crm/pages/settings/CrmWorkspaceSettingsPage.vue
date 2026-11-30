@@ -9,6 +9,7 @@ const {
   activeWorkspaceId,
   loading,
   inviteToWorkspace,
+  withdrawWorkspaceInvitation,
   acceptInvitation,
   getSentInvitations,
 } = useCrmWorkspaces();
@@ -24,6 +25,8 @@ const acceptingInvitationId = ref('');
 const sentInvitations = ref<SentWorkspaceInvitation[]>([]);
 const loadingSentInvitations = ref(false);
 const sentInvitationsError = ref('');
+const withdrawingInvitationId = ref('');
+const withdrawError = ref('');
 let invitationLoadVersion = 0;
 
 const loadSentInvitations = async (workspaceId: string) => {
@@ -81,6 +84,20 @@ const acceptPending = async (invitationId: string) => {
     await acceptInvitation(invitationId);
   } finally {
     acceptingInvitationId.value = '';
+  }
+};
+
+const withdrawPending = async (invitationId: string) => {
+  withdrawingInvitationId.value = invitationId;
+  withdrawError.value = '';
+  try {
+    const withdrawn = await withdrawWorkspaceInvitation(invitationId);
+    if (!withdrawn) throw new Error('Invitation could not be withdrawn.');
+    await loadSentInvitations(activeWorkspaceId.value);
+  } catch (error) {
+    withdrawError.value = error instanceof Error ? error.message : 'Could not withdraw invitation.';
+  } finally {
+    withdrawingInvitationId.value = '';
   }
 };
 </script>
@@ -229,6 +246,15 @@ const acceptPending = async (invitationId: string) => {
           >
             {{ sentInvitationsError }}
           </v-alert>
+          <v-alert
+            v-if="withdrawError"
+            type="error"
+            variant="tonal"
+            density="compact"
+            class="mx-4 mb-4"
+          >
+            {{ withdrawError }}
+          </v-alert>
           <v-list v-else-if="sentInvitations.length" lines="two">
             <v-list-item v-for="invitation in sentInvitations" :key="invitation.id">
               <v-list-item-title>{{ invitation.email }}</v-list-item-title>
@@ -236,13 +262,26 @@ const acceptPending = async (invitationId: string) => {
                 Invited as {{ invitation.role }} by {{ invitation.inviterName }}
               </v-list-item-subtitle>
               <template #append>
-                <v-chip
-                  :color="invitation.status === 'accepted' ? 'success' : 'warning'"
-                  variant="tonal"
-                  class="text-capitalize"
-                >
-                  {{ invitation.status }}
-                </v-chip>
+                <div class="d-flex align-center ga-2">
+                  <v-chip
+                    :color="invitation.status === 'accepted' ? 'success' : 'warning'"
+                    variant="tonal"
+                    class="text-capitalize"
+                  >
+                    {{ invitation.status }}
+                  </v-chip>
+                  <v-btn
+                    v-if="invitation.status === 'pending'"
+                    variant="text"
+                    color="error"
+                    size="small"
+                    :loading="withdrawingInvitationId === invitation.id"
+                    :disabled="!!withdrawingInvitationId"
+                    @click="withdrawPending(invitation.id)"
+                  >
+                    Withdraw
+                  </v-btn>
+                </div>
               </template>
             </v-list-item>
           </v-list>
