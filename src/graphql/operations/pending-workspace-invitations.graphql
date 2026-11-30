@@ -1,0 +1,5 @@
+query PendingWorkspaceInvitations {
+  pendingWorkspaceInvitations {
+    id workspaceId workspaceName email role inviterName inviterEmail createdAt
+  }
+}

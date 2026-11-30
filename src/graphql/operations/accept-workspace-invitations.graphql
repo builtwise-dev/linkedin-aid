@@ -1,0 +1,3 @@
+mutation AcceptWorkspaceInvitation($invitationId: String!) {
+  acceptWorkspaceInvitation(invitationId: $invitationId) { id name role }
+}

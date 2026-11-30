@@ -147,7 +147,7 @@ function selectResult(to: string) {
   void router.push(to);
 }
 
-const pageShortcuts = pages.filter(p => p.hotkey).map(p => [p.hotkey, p.to]);
+const pageShortcuts = pages.filter((p) => p.hotkey).map((p) => [p.hotkey, p.to]);
 for (const [shortcut, destination] of pageShortcuts) {
   useHotkey(shortcut, () => {
     void router.push(destination as string);
@@ -156,6 +156,11 @@ for (const [shortcut, destination] of pageShortcuts) {
 
 function openPalette() {
   open.value = true;
+}
+
+function getItemHotkey(item: unknown): string | undefined {
+  if (!item || typeof item !== 'object' || !('hotkey' in item)) return undefined;
+  return typeof item.hotkey === 'string' ? item.hotkey : undefined;
 }
 
 defineExpose({ openPalette });
@@ -176,14 +181,16 @@ defineExpose({ openPalette });
   >
     <template #item="{ props, item }">
       <v-list-item v-bind="props" class="command-palette-item">
-        <template v-if="item.hotkey" #append>
-          <v-hotkey :keys="item.hotkey" display-mode="icon" platform="auto" />
+        <template v-if="getItemHotkey(item)" #append>
+          <v-hotkey :keys="getItemHotkey(item) || ''" display-mode="icon" platform="auto" />
         </template>
       </v-list-item>
     </template>
     <template #append>
       <v-divider />
-      <div class="d-flex justify-end justify-items-center ga-4 px-5 py-3 text-caption text-medium-emphasis">
+      <div
+        class="d-flex justify-end justify-items-center ga-4 px-5 py-3 text-caption text-medium-emphasis"
+      >
         <span>
           <v-hotkey keys="arrowup" display-mode="symbol" platform="auto" />
           <v-hotkey keys="arrowdown" display-mode="symbol" platform="auto" />

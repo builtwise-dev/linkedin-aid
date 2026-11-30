@@ -1,0 +1,89 @@
+import { computed, ref, watch } from 'vue';
+import { gql, type DocumentNode } from '@apollo/client';
+import { useMutation, useQuery } from '@vue/apollo-composable';
+import workspaceListSource from '@/graphql/operations/crm-workspaces.graphql?raw';
+import invitationsSource from '@/graphql/operations/pending-workspace-invitations.graphql?raw';
+import createWorkspaceSource from '@/graphql/operations/create-crm-workspace.graphql?raw';
+import inviteSource from '@/graphql/operations/invite-to-workspace.graphql?raw';
+import acceptSource from '@/graphql/operations/accept-workspace-invitations.graphql?raw';
+
+export interface CrmWorkspace {
+  id: string;
+  name: string;
+  role: 'admin' | 'member';
+}
+export interface WorkspaceInvitation {
+  id: string;
+  workspaceId: string;
+  workspaceName: string;
+  email: string;
+  role: 'admin' | 'member';
+  inviterName: string;
+  inviterEmail: string;
+  createdAt: string;
+}
+
+const selectedKey = 'crm-active-workspace';
+const workspacesQuery = gql(workspaceListSource) as DocumentNode;
+const invitationsQuery = gql(invitationsSource) as DocumentNode;
+
+export function useCrmWorkspaces() {
+  const workspacesResult = useQuery<{ crmWorkspaces: CrmWorkspace[] }>(workspacesQuery, {
+    fetchPolicy: 'network-only',
+  });
+  const invitationsResult = useQuery<{ pendingWorkspaceInvitations: WorkspaceInvitation[] }>(
+    invitationsQuery,
+    {
+      fetchPolicy: 'network-only',
+    },
+  );
+  const workspaces = computed(() => workspacesResult.result.value?.crmWorkspaces ?? []);
+  const invitations = computed(
+    () => invitationsResult.result.value?.pendingWorkspaceInvitations ?? [],
+  );
+  const activeWorkspaceId = ref(localStorage.getItem(selectedKey) ?? '');
+
+  watch(
+    [workspaces, activeWorkspaceId],
+    ([items, id]) => {
+      if (!items.some((item) => item.id === id)) activeWorkspaceId.value = items[0]?.id ?? '';
+    },
+    { immediate: true },
+  );
+  watch(
+    activeWorkspaceId,
+    (id) => {
+      if (id) localStorage.setItem(selectedKey, id);
+    },
+    { immediate: true },
+  );
+
+  const create = useMutation<{ createCrmWorkspace: CrmWorkspace }, { name: string }>(
+    gql(createWorkspaceSource) as DocumentNode,
+  );
+  const invite = useMutation(gql(inviteSource) as DocumentNode);
+  const accept = useMutation<{ acceptWorkspaceInvitation: CrmWorkspace }, { invitationId: string }>(
+    gql(acceptSource) as DocumentNode,
+  );
+
+  return {
+    workspaces,
+    invitations,
+    activeWorkspaceId,
+    loading: computed(() => workspacesResult.loading.value || invitationsResult.loading.value),
+    refresh: async () => Promise.all([workspacesResult.refetch(), invitationsResult.refetch()]),
+    createWorkspace: async (name: string) => {
+      const result = await create.mutate({ variables: { name } });
+      await workspacesResult.refetch();
+      return result?.data?.createCrmWorkspace;
+    },
+    inviteToWorkspace: (workspaceId: string, email: string, role: 'admin' | 'member') =>
+      invite.mutate({ variables: { workspaceId, email, role } }),
+    acceptInvitation: async (invitationId: string) => {
+      const result = await accept.mutate({ variables: { invitationId } });
+      await Promise.all([workspacesResult.refetch(), invitationsResult.refetch()]);
+      const acceptedWorkspaceId = result?.data?.acceptWorkspaceInvitation.id;
+      if (acceptedWorkspaceId) activeWorkspaceId.value = acceptedWorkspaceId;
+    },
+  };
+}

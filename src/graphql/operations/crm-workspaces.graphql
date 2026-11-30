@@ -1,0 +1,3 @@
+query CrmWorkspaces {
+  crmWorkspaces { id name role }
+}

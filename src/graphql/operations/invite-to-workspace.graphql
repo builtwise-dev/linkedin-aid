@@ -1,0 +1,5 @@
+mutation InviteToWorkspace($workspaceId: String!, $email: String!, $role: String!) {
+  inviteToWorkspace(workspaceId: $workspaceId, email: $email, role: $role) {
+    id workspaceId workspaceName email role inviterName inviterEmail createdAt
+  }
+}

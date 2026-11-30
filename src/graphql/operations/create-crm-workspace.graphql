@@ -1,0 +1,3 @@
+mutation CreateCrmWorkspace($name: String!) {
+  createCrmWorkspace(name: $name) { id name role }
+}
