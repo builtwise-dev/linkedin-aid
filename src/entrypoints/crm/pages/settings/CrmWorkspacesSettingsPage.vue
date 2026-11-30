@@ -3,7 +3,7 @@ import { useRoute } from 'vue-router';
 import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
 
 const route = useRoute();
-const { workspaces } = useCrmWorkspaces();
+const { workspaces, invitations } = useCrmWorkspaces();
 </script>
 
 <template>
@@ -22,7 +22,11 @@ const { workspaces } = useCrmWorkspaces();
         title="Invitations"
         color="primary"
         :active="route.name === 'crm-settings-workspace-invitations'"
-      />
+      >
+        <template #append>
+          <v-badge v-if="invitations.length" :content="invitations.length" color="error" inline />
+        </template>
+      </v-list-item>
     </v-list>
 
     <v-divider />
