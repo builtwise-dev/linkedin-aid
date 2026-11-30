@@ -16,7 +16,7 @@ import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
           <v-card-item>
             <template #prepend>
               <v-avatar color="secondary" variant="tonal" rounded="lg">
-                <v-icon icon="mdi-puzzle-cog-outline" />
+                <v-icon icon="mdi-puzzle-outline" />
               </v-avatar>
             </template>
             <v-card-title>Extension settings</v-card-title>

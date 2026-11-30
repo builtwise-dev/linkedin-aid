@@ -15,7 +15,8 @@ const integrations = [
   {
     name: 'LinkedIn',
     category: 'Data capture',
-    description: 'Capture leads, companies, and search results while you work in LinkedIn Sales Navigator.',
+    description:
+      'Capture leads, companies, and search results while you work in LinkedIn Sales Navigator.',
     icon: 'mdi-linkedin',
     iconColor: '#0a66c2',
     status: 'Connected',
@@ -162,17 +163,33 @@ const integrations = [
 <template>
   <v-container>
     <CrmPageHeading
-      eyebrow="WORKSPACE TOOLS"
+      eyebrow="CRM TOOLS"
       title="Integrations"
       description="Connect your CRM workflow with the tools you use every day."
     />
 
     <div class="integration-grid">
-      <v-card v-for="integration in integrations" :key="integration.name" class="integration-card" rounded="xl" elevation="0">
+      <v-card
+        v-for="integration in integrations"
+        :key="integration.name"
+        class="integration-card"
+        rounded="xl"
+        elevation="0"
+      >
         <v-card-text class="integration-card-content">
           <div class="d-flex align-start justify-space-between ga-3 mb-4">
-            <v-avatar size="38" rounded="lg" class="integration-icon" :style="{ color: integration.iconColor }">
-              <v-img v-if="'logo' in integration" :src="integration.logo" :alt="`${integration.name} logo`" class="brand-logo" />
+            <v-avatar
+              size="38"
+              rounded="lg"
+              class="integration-icon"
+              :style="{ color: integration.iconColor }"
+            >
+              <v-img
+                v-if="'logo' in integration"
+                :src="integration.logo"
+                :alt="`${integration.name} logo`"
+                class="brand-logo"
+              />
               <v-icon v-else :icon="integration.icon" size="21" />
             </v-avatar>
             <v-chip
@@ -186,7 +203,9 @@ const integrations = [
             </v-chip>
           </div>
 
-          <div class="text-caption text-medium-emphasis text-uppercase font-weight-medium mb-1">{{ integration.category }}</div>
+          <div class="text-caption text-medium-emphasis text-uppercase font-weight-medium mb-1">
+            {{ integration.category }}
+          </div>
           <h2 class="text-subtitle-1 font-weight-bold mb-1">{{ integration.name }}</h2>
           <p class="integration-description">{{ integration.description }}</p>
         </v-card-text>
@@ -199,8 +218,8 @@ const integrations = [
         <div>
           <div class="font-weight-bold mb-1">How LinkedIn connects</div>
           <div class="text-body-2 text-medium-emphasis">
-            LinkedIn data is captured by the browser extension when you use Sales Navigator. Sign in with your account and
-            open LinkedIn to start saving records to this CRM.
+            LinkedIn data is captured by the browser extension when you use Sales Navigator. Sign in
+            with your account and open LinkedIn to start saving records to this CRM.
           </div>
         </div>
       </v-card-text>

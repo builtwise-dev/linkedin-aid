@@ -1,7 +1,20 @@
 <script setup lang="ts">
 const navigation = [
-  { title: 'General', icon: 'mdi-cog-outline', to: '/settings/general' },
-  { title: 'Workspace', icon: 'mdi-domain-cog-outline', to: '/settings/workspace' },
+  {
+    groupName: 'Settings',
+    items: [
+      { title: 'General', icon: 'mdi-cog-outline', to: '/settings/general' },
+      { title: 'Workspace', icon: 'mdi-account-group-outline', to: '/settings/workspace' },
+    ],
+  },
+  {
+    groupName: 'Tools',
+    items: [
+      { title: 'AI', icon: 'mdi-auto-fix', to: '/settings/tools/ai' },
+      { title: 'Plugins', icon: 'mdi-puzzle-outline', to: '/settings/tools/plugins' },
+      { title: 'Integrations', icon: 'mdi-connection', to: '/settings/tools/integrations' },
+    ],
+  },
 ];
 </script>
 
@@ -20,9 +33,10 @@ const navigation = [
       <v-divider />
     </template>
 
-    <v-list nav>
+    <v-list v-for="group in navigation" :key="group.groupName" nav>
+      <v-list-subheader>{{ group.groupName }}</v-list-subheader>
       <v-list-item
-        v-for="item in navigation"
+        v-for="item in group.items"
         :key="item.to"
         :to="item.to"
         :prepend-icon="item.icon"

@@ -1,16 +1,23 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { useRoute } from 'vue-router';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
 
 defineProps<{ id: string }>();
 
+const route = useRoute();
+const pluginsPath = route.path.startsWith('/settings/') ? '/settings/tools/plugins' : '/plugins';
 const enabled = ref(false);
 const domains = ref(['chatgpt.com', 'claude.ai', 'gemini.google.com']);
 const domainInput = ref('');
 const domainError = ref('');
 
 function addDomain() {
-  const value = domainInput.value.trim().replace(/^https?:\/\//, '').replace(/\/$/, '').toLowerCase();
+  const value = domainInput.value
+    .trim()
+    .replace(/^https?:\/\//, '')
+    .replace(/\/$/, '')
+    .toLowerCase();
   if (!value) return;
   if (!/^(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(value)) {
     domainError.value = 'Enter a valid domain, such as example.com.';
@@ -22,23 +29,29 @@ function addDomain() {
 }
 
 function removeDomain(domain: string) {
-  domains.value = domains.value.filter(item => item !== domain);
+  domains.value = domains.value.filter((item) => item !== domain);
 }
 </script>
 
 <template>
   <v-container v-if="id === 'attach-ai-chat-link'">
     <CrmPageHeading
-      eyebrow="WORKSPACE TOOLS"
+      eyebrow="CRM TOOLS"
       title="Attach AI chat link"
       description="Keep useful AI conversations connected to the people in your CRM."
     >
       <template #actions>
-        <v-btn to="/plugins" variant="text" prepend-icon="mdi-arrow-left">All plugins</v-btn>
+        <v-btn :to="pluginsPath" variant="text" prepend-icon="mdi-arrow-left">All plugins</v-btn>
       </template>
     </CrmPageHeading>
 
-    <v-alert class="prototype-note mb-6" type="info" variant="tonal" rounded="lg" density="comfortable">
+    <v-alert
+      class="prototype-note mb-6"
+      type="info"
+      variant="tonal"
+      rounded="lg"
+      density="comfortable"
+    >
       Plugin settings are a preview. Your changes are not saved yet.
     </v-alert>
 
@@ -81,7 +94,9 @@ function removeDomain(domain: string) {
             </div>
             <div class="feature-row">
               <v-icon icon="mdi-link-plus" color="primary" size="20" />
-              <span>On supported sites, attach the current chat or page link to a recent lead.</span>
+              <span>
+                On supported sites, attach the current chat or page link to a recent lead.
+              </span>
             </div>
             <div class="feature-row">
               <v-icon icon="mdi-form-textbox" color="primary" size="20" />
@@ -112,7 +127,9 @@ function removeDomain(domain: string) {
                 >
                   {{ domain }}
                 </v-chip>
-                <span v-if="domains.length === 0" class="text-body-2 text-medium-emphasis">No domains added yet.</span>
+                <span v-if="domains.length === 0" class="text-body-2 text-medium-emphasis">
+                  No domains added yet.
+                </span>
               </div>
 
               <v-form class="add-domain-form mt-4" @submit.prevent="addDomain">
@@ -126,7 +143,13 @@ function removeDomain(domain: string) {
                   hide-details="auto"
                   :error-messages="domainError"
                 />
-                <v-btn type="submit" color="primary" variant="tonal" height="48" prepend-icon="mdi-plus">
+                <v-btn
+                  type="submit"
+                  color="primary"
+                  variant="tonal"
+                  height="48"
+                  prepend-icon="mdi-plus"
+                >
                   Add domain
                 </v-btn>
               </v-form>
@@ -134,8 +157,12 @@ function removeDomain(domain: string) {
           </v-card>
 
           <div class="fields-preview mt-6">
-            <div class="text-subtitle-2 font-weight-bold mb-1">Lead fields added by this plugin</div>
-            <p class="text-body-2 text-medium-emphasis mb-3">These fields will appear on a lead when the plugin is installed.</p>
+            <div class="text-subtitle-2 font-weight-bold mb-1">
+              Lead fields added by this plugin
+            </div>
+            <p class="text-body-2 text-medium-emphasis mb-3">
+              These fields will appear on a lead when the plugin is installed.
+            </p>
             <div class="field-row">
               <span class="text-body-2">AI chat links</span>
               <v-chip size="x-small" variant="tonal">Link list</v-chip>
@@ -146,12 +173,17 @@ function removeDomain(domain: string) {
     </v-card>
 
     <div class="text-caption text-medium-emphasis">
-      The plugin controls are a UI prototype; enabling and domain changes currently stay in this page session.
+      The plugin controls are a UI prototype; enabling and domain changes currently stay in this
+      page session.
     </div>
   </v-container>
   <v-container v-else>
-    <CrmPageHeading eyebrow="WORKSPACE TOOLS" title="Plugin not found" description="This plugin is not available." />
-    <v-btn to="/plugins" variant="text" prepend-icon="mdi-arrow-left">All plugins</v-btn>
+    <CrmPageHeading
+      eyebrow="WORKSPACE TOOLS"
+      title="Plugin not found"
+      description="This plugin is not available."
+    />
+    <v-btn :to="pluginsPath" variant="text" prepend-icon="mdi-arrow-left">All plugins</v-btn>
   </v-container>
 </template>
 

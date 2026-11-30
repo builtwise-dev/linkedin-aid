@@ -82,16 +82,22 @@ const pages: Page[] = [
     hotkey: 'g-o',
   },
   {
+    title: 'AI',
+    subtitle: 'Configure CRM AI tools',
+    prependIcon: 'mdi-auto-fix',
+    to: '/settings/tools/ai',
+  },
+  {
     title: 'Integrations',
     subtitle: 'Connected tools',
     prependIcon: 'mdi-connection',
-    to: '/integrations',
+    to: '/settings/tools/integrations',
   },
   {
     title: 'Plugins',
     subtitle: 'CRM extensions',
     prependIcon: 'mdi-puzzle-outline',
-    to: '/plugins',
+    to: '/settings/tools/plugins',
   },
 ].map((item) => ({ ...item, value: `page:${item.to}` }));
 

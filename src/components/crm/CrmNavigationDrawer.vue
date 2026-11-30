@@ -72,14 +72,6 @@ const navigation = [
       { title: 'Organize', icon: 'mdi-tag-multiple-outline', to: '/organize' },
     ],
   },
-  {
-    groupName: 'Tools',
-    items: [
-      { title: 'AI', icon: 'mdi-auto-fix', to: '/ai' },
-      { title: 'Plugins', icon: 'mdi-puzzle-outline', to: '/plugins' },
-      { title: 'Integrations', icon: 'mdi-connection', to: '/integrations' },
-    ],
-  },
 ];
 </script>
 
@@ -126,12 +118,7 @@ const navigation = [
           <template #append-item>
             <v-divider />
             <div class="pt-2 px-2">
-              <v-btn
-                block
-                variant="tonal"
-                prepend-icon="mdi-plus"
-                @click="createDialog = true"
-              >
+              <v-btn block variant="tonal" prepend-icon="mdi-plus" @click="createDialog = true">
                 Create workspace
               </v-btn>
             </div>

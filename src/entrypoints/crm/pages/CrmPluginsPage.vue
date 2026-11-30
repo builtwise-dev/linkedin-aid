@@ -1,11 +1,17 @@
 <script setup lang="ts">
+import { useRoute } from 'vue-router';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
+
+const route = useRoute();
+const pluginPath = (id: string) =>
+  route.path.startsWith('/settings/') ? `/settings/tools/plugins/${id}` : `/plugins/${id}`;
 
 const plugins = [
   {
     id: 'attach-ai-chat-link',
     name: 'Attach AI chat link',
-    description: 'Attach useful AI conversations and web pages to recent leads from the popup CRM tab.',
+    description:
+      'Attach useful AI conversations and web pages to recent leads from the popup CRM tab.',
     icon: 'mdi-link-variant-plus',
     status: 'Preview',
   },
@@ -15,7 +21,7 @@ const plugins = [
 <template>
   <v-container>
     <CrmPageHeading
-      eyebrow="WORKSPACE TOOLS"
+      eyebrow="CRM TOOLS"
       title="Plugins"
       description="Extend your CRM with focused tools for your daily workflow."
     />
@@ -24,7 +30,7 @@ const plugins = [
       <v-card
         v-for="plugin in plugins"
         :key="plugin.id"
-        :to="`/plugins/${plugin.id}`"
+        :to="pluginPath(plugin.id)"
         class="plugin-card"
         rounded="xl"
         elevation="0"
@@ -40,7 +46,8 @@ const plugins = [
           <h2 class="text-subtitle-1 font-weight-bold mb-1">{{ plugin.name }}</h2>
           <p class="plugin-description">{{ plugin.description }}</p>
           <div class="d-flex align-center text-primary text-body-2 font-weight-medium mt-5">
-            View plugin <v-icon icon="mdi-arrow-right" size="16" class="ml-1" />
+            View plugin
+            <v-icon icon="mdi-arrow-right" size="16" class="ml-1" />
           </div>
         </v-card-text>
       </v-card>
