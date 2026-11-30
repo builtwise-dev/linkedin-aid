@@ -5,6 +5,7 @@ import { apolloClient } from '@/graphql/client';
 import workspaceListSource from '@/graphql/operations/crm-workspaces.graphql?raw';
 import invitationsSource from '@/graphql/operations/pending-workspace-invitations.graphql?raw';
 import createWorkspaceSource from '@/graphql/operations/create-crm-workspace.graphql?raw';
+import updateWorkspaceSource from '@/graphql/operations/update-crm-workspace.graphql?raw';
 import inviteSource from '@/graphql/operations/invite-to-workspace.graphql?raw';
 import acceptSource from '@/graphql/operations/accept-workspace-invitations.graphql?raw';
 import sentInvitationsSource from '@/graphql/operations/workspace-invitations.graphql?raw';
@@ -68,6 +69,10 @@ export function useCrmWorkspaces() {
   const create = useMutation<{ createCrmWorkspace: CrmWorkspace }, { name: string }>(
     gql(createWorkspaceSource) as DocumentNode,
   );
+  const update = useMutation<
+    { updateCrmWorkspace: CrmWorkspace },
+    { workspaceId: string; name: string }
+  >(gql(updateWorkspaceSource) as DocumentNode);
   const invite = useMutation(gql(inviteSource) as DocumentNode);
   const withdraw = useMutation<{ withdrawWorkspaceInvitation: boolean }, { invitationId: string }>(
     gql(withdrawInvitationSource) as DocumentNode,
@@ -86,6 +91,11 @@ export function useCrmWorkspaces() {
       const result = await create.mutate({ variables: { name } });
       await workspacesResult.refetch();
       return result?.data?.createCrmWorkspace;
+    },
+    updateWorkspaceName: async (workspaceId: string, name: string) => {
+      const result = await update.mutate({ variables: { workspaceId, name } });
+      await workspacesResult.refetch();
+      return result?.data?.updateCrmWorkspace;
     },
     inviteToWorkspace: (workspaceId: string, email: string, role: 'admin' | 'member') =>
       invite.mutate({ variables: { workspaceId, email, role } }),

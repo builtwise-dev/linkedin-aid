@@ -1,0 +1,3 @@
+mutation UpdateCrmWorkspace($workspaceId: String!, $name: String!) {
+  updateCrmWorkspace(workspaceId: $workspaceId, name: $name) { id name role }
+}

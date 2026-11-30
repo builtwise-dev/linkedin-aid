@@ -11,12 +11,17 @@ const {
   inviteToWorkspace,
   withdrawWorkspaceInvitation,
   getSentInvitations,
+  updateWorkspaceName,
 } = useCrmWorkspaces();
 const route = useRoute();
 const workspaceId = computed(() => (typeof route.params.id === 'string' ? route.params.id : ''));
 const activeWorkspace = computed(() =>
   workspaces.value.find((workspace) => workspace.id === workspaceId.value),
 );
+const workspaceName = ref('');
+const savingWorkspaceName = ref(false);
+const workspaceNameError = ref('');
+const workspaceNameSavedVisible = ref(false);
 const inviteEmail = ref('');
 const inviteRole = ref<'admin' | 'member'>('member');
 const inviteDialog = ref(false);
@@ -34,6 +39,14 @@ const openInviteDialog = () => {
   inviteDialog.value = true;
 };
 let invitationLoadVersion = 0;
+
+watch(
+  activeWorkspace,
+  (workspace) => {
+    workspaceName.value = workspace?.name ?? '';
+  },
+  { immediate: true },
+);
 
 const loadSentInvitations = async (workspaceId: string) => {
   const version = ++invitationLoadVersion;
@@ -87,6 +100,25 @@ const submitInvite = async () => {
   }
 };
 
+const saveWorkspaceName = async () => {
+  const name = workspaceName.value.trim();
+  if (!workspaceId.value || !name || savingWorkspaceName.value) return;
+
+  savingWorkspaceName.value = true;
+  workspaceNameError.value = '';
+  try {
+    const updatedWorkspace = await updateWorkspaceName(workspaceId.value, name);
+    if (!updatedWorkspace) throw new Error('Workspace name could not be updated.');
+    workspaceName.value = updatedWorkspace.name;
+    workspaceNameSavedVisible.value = true;
+  } catch (error) {
+    workspaceNameError.value =
+      error instanceof Error ? error.message : 'Could not update workspace name.';
+  } finally {
+    savingWorkspaceName.value = false;
+  }
+};
+
 const withdrawPending = async (invitationId: string) => {
   withdrawingInvitationId.value = invitationId;
   withdrawError.value = '';
@@ -105,9 +137,9 @@ const withdrawPending = async (invitationId: string) => {
 <template>
   <v-container>
     <CrmPageHeading
+      :title="activeWorkspace?.name || 'Workspace'"
       eyebrow="CRM SETTINGS"
-      title="Workspace members"
-      :description="`Manage access to ${activeWorkspace?.name || 'this workspace'} and review invitations sent from it.`"
+      description="Manage workspace settings, its members, and invitations."
     >
       <template #actions>
         <v-btn
@@ -132,21 +164,61 @@ const withdrawPending = async (invitationId: string) => {
                 <v-icon icon="mdi-account-multiple-outline" />
               </v-avatar>
             </template>
-            <v-card-title>Active workspace</v-card-title>
-            <v-card-subtitle>Member access and invitations</v-card-subtitle>
+            <v-card-title>Workspace details</v-card-title>
+            <v-card-subtitle>Update the name shown to workspace members</v-card-subtitle>
           </v-card-item>
           <v-card-text>
-            <div v-if="activeWorkspace" class="d-flex align-center justify-space-between ga-4">
-              <div>
-                <div class="text-body-1 font-weight-medium">{{ activeWorkspace.name }}</div>
-                <div class="text-body-2 text-medium-emphasis">
-                  Your role: {{ activeWorkspace.role }}
-                </div>
+            <template v-if="activeWorkspace">
+              <div class="d-flex flex-column flex-sm-row align-start ga-3">
+                <v-text-field
+                  v-model="workspaceName"
+                  label="Workspace name"
+                  variant="outlined"
+                  maxlength="80"
+                  counter="80"
+                  hide-details="auto"
+                  class="flex-grow-1 w-100"
+                  :disabled="activeWorkspace.role !== 'admin' || savingWorkspaceName"
+                  @keydown.enter="saveWorkspaceName"
+                />
+                <v-btn
+                  color="primary"
+                  variant="tonal"
+                  prepend-icon="mdi-content-save-outline"
+                  :loading="savingWorkspaceName"
+                  :disabled="
+                    activeWorkspace.role !== 'admin' ||
+                    !workspaceName.trim() ||
+                    workspaceName.trim() === activeWorkspace.name
+                  "
+                  class="mt-sm-1"
+                  @click="saveWorkspaceName"
+                >
+                  Save name
+                </v-btn>
               </div>
-              <v-chip color="primary" variant="tonal" class="text-capitalize">
-                {{ activeWorkspace.role }}
-              </v-chip>
-            </div>
+              <v-alert
+                v-if="workspaceNameError"
+                type="error"
+                variant="tonal"
+                density="compact"
+                class="mt-3"
+              >
+                {{ workspaceNameError }}
+              </v-alert>
+              <div class="d-flex align-center ga-2 mt-4">
+                <span class="text-body-2 text-medium-emphasis">Your role:</span>
+                <v-chip color="primary" variant="tonal" size="small" class="text-capitalize">
+                  {{ activeWorkspace.role }}
+                </v-chip>
+                <span
+                  v-if="activeWorkspace.role !== 'admin'"
+                  class="text-body-2 text-medium-emphasis"
+                >
+                  Only workspace admins can change its name.
+                </span>
+              </div>
+            </template>
             <div v-else class="text-body-2 text-medium-emphasis">
               Choose a workspace in the CRM navigation to manage its members.
             </div>
@@ -282,5 +354,9 @@ const withdrawPending = async (invitationId: string) => {
 
   <v-snackbar v-model="inviteSuccessVisible" color="success" timeout="5000">
     {{ inviteSuccess }}
+  </v-snackbar>
+
+  <v-snackbar v-model="workspaceNameSavedVisible" color="success" timeout="5000">
+    Workspace name updated.
   </v-snackbar>
 </template>
