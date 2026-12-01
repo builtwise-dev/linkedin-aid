@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { workspaceInviteEmailSchema } from '@/schemas/workspace';
+import { useAuth } from '@/composables/useAuth';
+import type { CrmWorkspaceMember, SentWorkspaceInvitation } from '@/composables/useCrmWorkspaces';
+import { emailComparisonKey, workspaceInviteEmailSchema } from '@/schemas/workspace';
 
 const props = defineProps<{
   modelValue: boolean;
   workspaceId: string;
   workspaceName: string;
+  members: CrmWorkspaceMember[];
+  pendingInvitations: SentWorkspaceInvitation[];
   inviteToWorkspace: (
     workspaceId: string,
     email: string,
@@ -16,6 +20,7 @@ const emit = defineEmits<{
   'update:modelValue': [value: boolean];
   sent: [];
 }>();
+const { user } = useAuth();
 const open = computed({
   get: () => props.modelValue,
   set: (value: boolean) => emit('update:modelValue', value),
@@ -26,15 +31,38 @@ const error = ref('');
 const success = ref(false);
 const sending = ref(false);
 const parsedEmail = computed(() => workspaceInviteEmailSchema.safeParse(email.value));
-const emailRules = [
-  (value: string) => {
-    const result = workspaceInviteEmailSchema.safeParse(value);
-    return result.success || result.error.issues[0]?.message || 'Enter a valid email address.';
-  },
-];
+
+function getInviteError(value: string) {
+  if (!value.trim()) return '';
+  const result = workspaceInviteEmailSchema.safeParse(value);
+  if (!result.success) return result.error.issues[0]?.message || 'Enter a valid email address.';
+
+  const emailKey = emailComparisonKey(result.data);
+  if (user.value?.email && emailComparisonKey(user.value.email) === emailKey) {
+    return 'You cannot invite yourself to this workspace.';
+  }
+  if (
+    props.members.some((member) => member.email && emailComparisonKey(member.email) === emailKey)
+  ) {
+    return 'This person is already a member of this workspace.';
+  }
+  if (
+    props.pendingInvitations.some((invitation) => emailComparisonKey(invitation.email) === emailKey)
+  ) {
+    return 'An invitation is already pending for this email address.';
+  }
+  return '';
+}
+
+const emailErrorMessage = computed(() => getInviteError(email.value));
 
 const sendInvite = async () => {
   if (sending.value) return;
+  const inviteError = getInviteError(email.value);
+  if (inviteError) {
+    error.value = inviteError;
+    return;
+  }
   const result = workspaceInviteEmailSchema.safeParse(email.value);
   if (!result.success) {
     error.value = result.error.issues[0]?.message || 'Enter a valid email address.';
@@ -69,8 +97,7 @@ const sendInvite = async () => {
           type="email"
           autocomplete="email"
           autofocus
-          :rules="emailRules"
-          validate-on="blur"
+          :error-messages="emailErrorMessage ? [emailErrorMessage] : []"
           @update:model-value="error = ''"
           @keydown.enter="sendInvite"
         />
@@ -93,7 +120,7 @@ const sendInvite = async () => {
         <v-btn
           color="primary"
           :loading="sending"
-          :disabled="!parsedEmail.success || sending"
+          :disabled="!parsedEmail.success || !!emailErrorMessage || sending"
           prepend-icon="mdi-send-outline"
           @click="sendInvite"
         >

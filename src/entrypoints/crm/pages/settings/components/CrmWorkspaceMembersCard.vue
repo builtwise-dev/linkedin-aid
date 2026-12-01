@@ -6,16 +6,20 @@ import {
   type CrmWorkspaceMember,
   type SentWorkspaceInvitation,
 } from '@/composables/useCrmWorkspaces';
+import CrmWorkspaceInviteDialog from './CrmWorkspaceInviteDialog.vue';
 
 const memberLimit = 100;
 const props = defineProps<{
   workspace: CrmWorkspace;
-  refreshKey: number;
   getWorkspaceMembers: (workspaceId: string) => Promise<CrmWorkspaceMember[]>;
   getSentInvitations: (workspaceId: string) => Promise<SentWorkspaceInvitation[]>;
   withdrawWorkspaceInvitation: (invitationId: string) => Promise<boolean>;
+  inviteToWorkspace: (
+    workspaceId: string,
+    email: string,
+    role: 'admin' | 'member',
+  ) => Promise<unknown>;
 }>();
-const emit = defineEmits<{ invite: [] }>();
 const members = ref<CrmWorkspaceMember[]>([]);
 const invitations = ref<SentWorkspaceInvitation[]>([]);
 const loadingMembers = ref(false);
@@ -24,6 +28,7 @@ const membersError = ref('');
 const invitationsError = ref('');
 const withdrawError = ref('');
 const withdrawingId = ref('');
+const inviteDialogOpen = ref(false);
 const pendingInvitations = computed(() =>
   invitations.value.filter((invitation) => invitation.status === 'pending'),
 );
@@ -71,7 +76,7 @@ const refresh = async () => {
 };
 
 watch(
-  () => [props.workspace.id, props.workspace.role, props.refreshKey],
+  () => [props.workspace.id, props.workspace.role],
   ([workspaceId, role], previousValues) => {
     if (!previousValues || workspaceId !== previousValues[0]) {
       members.value = [];
@@ -125,7 +130,7 @@ const withdraw = async (invitationId: string) => {
               !!invitationsError ||
               usedSlots >= memberLimit
             "
-            @click="emit('invite')"
+            @click="inviteDialogOpen = true"
           >
             Invite member
           </v-btn>
@@ -239,4 +244,14 @@ const withdraw = async (invitationId: string) => {
       Workspace admins can view and manage pending invitations.
     </v-card-text>
   </v-card>
+
+  <CrmWorkspaceInviteDialog
+    v-model="inviteDialogOpen"
+    :workspace-id="workspace.id"
+    :workspace-name="workspace.name"
+    :members="members"
+    :pending-invitations="pendingInvitations"
+    :invite-to-workspace="inviteToWorkspace"
+    @sent="refresh"
+  />
 </template>
