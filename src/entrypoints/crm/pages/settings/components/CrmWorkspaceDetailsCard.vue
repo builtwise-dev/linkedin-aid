@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import type { CrmWorkspace } from '@/composables/useCrmWorkspaces';
+import { hasWorkspaceAdminAccess, type CrmWorkspace } from '@/composables/useCrmWorkspaces';
 
 const props = defineProps<{
   workspace: CrmWorkspace;
@@ -59,7 +59,7 @@ const saveName = async () => {
           counter="80"
           hide-details="auto"
           class="flex-grow-1 w-100"
-          :disabled="workspace.role !== 'admin' || saving"
+          :disabled="!hasWorkspaceAdminAccess(workspace.role) || saving"
           @keydown.enter="saveName"
         />
         <v-btn
@@ -67,7 +67,11 @@ const saveName = async () => {
           variant="tonal"
           prepend-icon="mdi-content-save-outline"
           :loading="saving"
-          :disabled="workspace.role !== 'admin' || !name.trim() || name.trim() === workspace.name"
+          :disabled="
+            !hasWorkspaceAdminAccess(workspace.role) ||
+            !name.trim() ||
+            name.trim() === workspace.name
+          "
           class="mt-sm-1"
           @click="saveName"
         >
@@ -82,8 +86,11 @@ const saveName = async () => {
         <v-chip color="primary" variant="tonal" size="small" class="text-capitalize">
           {{ workspace.role }}
         </v-chip>
-        <span v-if="workspace.role !== 'admin'" class="text-body-2 text-medium-emphasis">
-          Only workspace admins can change its name.
+        <span
+          v-if="!hasWorkspaceAdminAccess(workspace.role)"
+          class="text-body-2 text-medium-emphasis"
+        >
+          Only the owner or a workspace admin can change its name.
         </span>
       </div>
     </v-card-text>

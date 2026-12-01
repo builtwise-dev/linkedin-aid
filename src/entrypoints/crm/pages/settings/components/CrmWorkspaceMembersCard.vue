@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import {
+  hasWorkspaceAdminAccess,
   type CrmWorkspace,
   type CrmWorkspaceMember,
   type SentWorkspaceInvitation,
@@ -47,7 +48,7 @@ const refresh = async () => {
 
   if (version !== loadVersion) return;
 
-  if (props.workspace.role !== 'admin') {
+  if (!hasWorkspaceAdminAccess(props.workspace.role)) {
     invitations.value = [];
     loadingInvitations.value = false;
     return;
@@ -78,7 +79,7 @@ watch(
       membersError.value = '';
       invitationsError.value = '';
     }
-    if (role !== 'admin') invitations.value = [];
+    if (role === 'member') invitations.value = [];
     void refresh();
   },
   { immediate: true },
@@ -114,7 +115,7 @@ const withdraw = async (invitationId: string) => {
       <template #append>
         <div class="d-flex align-center ga-2">
           <v-btn
-            v-if="workspace.role === 'admin'"
+            v-if="hasWorkspaceAdminAccess(workspace.role)"
             color="primary"
             prepend-icon="mdi-account-plus-outline"
             :disabled="
@@ -178,7 +179,7 @@ const withdraw = async (invitationId: string) => {
       Pending invitations reserve a member slot.
     </div>
 
-    <template v-if="workspace.role === 'admin'">
+    <template v-if="hasWorkspaceAdminAccess(workspace.role)">
       <v-alert
         v-if="usedSlots >= memberLimit"
         type="warning"

@@ -15,8 +15,11 @@ import withdrawInvitationSource from '@/graphql/operations/withdraw-workspace-in
 export interface CrmWorkspace {
   id: string;
   name: string;
-  role: 'admin' | 'member';
+  role: WorkspaceRole;
 }
+export type WorkspaceRole = 'owner' | 'admin' | 'member';
+export const hasWorkspaceAdminAccess = (role: WorkspaceRole) =>
+  role === 'owner' || role === 'admin';
 export interface WorkspaceInvitation {
   id: string;
   workspaceId: string;
@@ -34,7 +37,7 @@ export interface CrmWorkspaceMember {
   userId: string;
   displayName: string;
   email: string;
-  role: 'admin' | 'member';
+  role: WorkspaceRole;
   joinedAt: string;
 }
 
