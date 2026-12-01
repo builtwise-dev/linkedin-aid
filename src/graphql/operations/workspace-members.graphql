@@ -1,0 +1,5 @@
+query WorkspaceMembers($workspaceId: String!) {
+  workspaceMembers(workspaceId: $workspaceId) {
+    userId displayName email role joinedAt
+  }
+}

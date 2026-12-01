@@ -9,6 +9,7 @@ import updateWorkspaceSource from '@/graphql/operations/update-crm-workspace.gra
 import inviteSource from '@/graphql/operations/invite-to-workspace.graphql?raw';
 import acceptSource from '@/graphql/operations/accept-workspace-invitations.graphql?raw';
 import sentInvitationsSource from '@/graphql/operations/workspace-invitations.graphql?raw';
+import workspaceMembersSource from '@/graphql/operations/workspace-members.graphql?raw';
 import withdrawInvitationSource from '@/graphql/operations/withdraw-workspace-invitation.graphql?raw';
 
 export interface CrmWorkspace {
@@ -29,11 +30,19 @@ export interface WorkspaceInvitation {
 export interface SentWorkspaceInvitation extends WorkspaceInvitation {
   status: 'pending' | 'accepted';
 }
+export interface CrmWorkspaceMember {
+  userId: string;
+  displayName: string;
+  email: string;
+  role: 'admin' | 'member';
+  joinedAt: string;
+}
 
 const selectedKey = 'crm-active-workspace';
 const workspacesQuery = gql(workspaceListSource) as DocumentNode;
 const invitationsQuery = gql(invitationsSource) as DocumentNode;
 const sentInvitationsQuery = gql(sentInvitationsSource) as DocumentNode;
+const workspaceMembersQuery = gql(workspaceMembersSource) as DocumentNode;
 
 export function useCrmWorkspaces() {
   const workspacesResult = useQuery<{ crmWorkspaces: CrmWorkspace[] }>(workspacesQuery, {
@@ -108,6 +117,16 @@ export function useCrmWorkspaces() {
         fetchPolicy: 'network-only',
       });
       return result.data?.workspaceInvitations ?? [];
+    },
+    getWorkspaceMembers: async (workspaceId: string) => {
+      const result = await apolloClient.query<{
+        workspaceMembers: CrmWorkspaceMember[];
+      }>({
+        query: workspaceMembersQuery,
+        variables: { workspaceId },
+        fetchPolicy: 'network-only',
+      });
+      return result.data?.workspaceMembers ?? [];
     },
     withdrawWorkspaceInvitation: async (invitationId: string) => {
       const result = await withdraw.mutate({ variables: { invitationId } });

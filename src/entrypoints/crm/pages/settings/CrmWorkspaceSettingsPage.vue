@@ -2,7 +2,11 @@
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
-import { useCrmWorkspaces, type SentWorkspaceInvitation } from '@/composables/useCrmWorkspaces';
+import {
+  useCrmWorkspaces,
+  type CrmWorkspaceMember,
+  type SentWorkspaceInvitation,
+} from '@/composables/useCrmWorkspaces';
 
 const {
   workspaces,
@@ -12,6 +16,7 @@ const {
   withdrawWorkspaceInvitation,
   getSentInvitations,
   updateWorkspaceName,
+  getWorkspaceMembers,
 } = useCrmWorkspaces();
 const route = useRoute();
 const workspaceId = computed(() => (typeof route.params.id === 'string' ? route.params.id : ''));
@@ -39,6 +44,12 @@ const inviting = ref(false);
 const sentInvitations = ref<SentWorkspaceInvitation[]>([]);
 const loadingSentInvitations = ref(false);
 const sentInvitationsError = ref('');
+const members = ref<CrmWorkspaceMember[]>([]);
+const loadingMembers = ref(false);
+const membersError = ref('');
+const pendingSentInvitations = computed(() =>
+  sentInvitations.value.filter((invitation) => invitation.status === 'pending'),
+);
 const withdrawingInvitationId = ref('');
 const withdrawError = ref('');
 const openInviteDialog = () => {
@@ -46,6 +57,7 @@ const openInviteDialog = () => {
   inviteDialog.value = true;
 };
 let invitationLoadVersion = 0;
+let memberLoadVersion = 0;
 
 watch(
   activeWorkspace,
@@ -73,15 +85,47 @@ const loadSentInvitations = async (workspaceId: string) => {
   }
 };
 
+const loadMembers = async (workspaceId: string) => {
+  const version = ++memberLoadVersion;
+  loadingMembers.value = true;
+  membersError.value = '';
+  try {
+    const result = await getWorkspaceMembers(workspaceId);
+    if (version === memberLoadVersion) members.value = result;
+  } catch (error) {
+    if (version === memberLoadVersion) {
+      membersError.value = error instanceof Error ? error.message : 'Could not load members.';
+      members.value = [];
+    }
+  } finally {
+    if (version === memberLoadVersion) loadingMembers.value = false;
+  }
+};
+
+const refreshWorkspacePeople = (id: string) => {
+  void loadMembers(id);
+  if (activeWorkspace.value?.role === 'admin') void loadSentInvitations(id);
+};
+
 watch(
   [workspaceId, activeWorkspace],
   ([id, workspace]) => {
     if (id) activeWorkspaceId.value = id;
-    if (id && workspace?.role === 'admin') void loadSentInvitations(id);
-    else {
+    if (id) {
+      void loadMembers(id);
+      if (workspace?.role === 'admin') void loadSentInvitations(id);
+      else {
+        invitationLoadVersion++;
+        sentInvitations.value = [];
+        loadingSentInvitations.value = false;
+      }
+    } else {
       invitationLoadVersion++;
+      memberLoadVersion++;
       sentInvitations.value = [];
+      members.value = [];
       loadingSentInvitations.value = false;
+      loadingMembers.value = false;
     }
   },
   { immediate: true },
@@ -240,82 +284,128 @@ const withdrawPending = async (invitationId: string) => {
       </v-col>
 
       <v-col cols="12">
-        <v-card
-          v-if="activeWorkspace?.role === 'admin'"
-          rounded="xl"
-          elevation="0"
-          border
-          class="mb-6"
-        >
+        <v-card v-if="activeWorkspace" rounded="xl" elevation="0" border>
           <v-card-item>
             <template #prepend>
               <v-avatar color="primary" variant="tonal" rounded="lg">
-                <v-icon icon="mdi-email-fast-outline" />
+                <v-icon icon="mdi-account-group-outline" />
               </v-avatar>
             </template>
-            <v-card-title>Invitations sent</v-card-title>
-            <v-card-subtitle>People invited to {{ activeWorkspace.name }}</v-card-subtitle>
+            <v-card-title>Members</v-card-title>
+            <v-card-subtitle>People with access to {{ activeWorkspace.name }}</v-card-subtitle>
             <template #append>
               <v-btn
                 icon="mdi-refresh"
                 variant="text"
-                aria-label="Refresh sent invitations"
-                :loading="loadingSentInvitations"
-                @click="loadSentInvitations(workspaceId)"
+                aria-label="Refresh workspace members and pending invitations"
+                :loading="loadingMembers || loadingSentInvitations"
+                @click="refreshWorkspacePeople(workspaceId)"
               />
             </template>
           </v-card-item>
-          <v-progress-linear v-if="loadingSentInvitations" indeterminate color="primary" />
+          <v-progress-linear
+            v-if="loadingMembers || (activeWorkspace.role === 'admin' && loadingSentInvitations)"
+            indeterminate
+            color="primary"
+          />
           <v-alert
-            v-if="sentInvitationsError"
+            v-if="membersError"
             type="error"
             variant="tonal"
             density="compact"
             class="mx-4 mb-4"
           >
-            {{ sentInvitationsError }}
+            {{ membersError }}
           </v-alert>
-          <v-alert
-            v-if="withdrawError"
-            type="error"
-            variant="tonal"
-            density="compact"
-            class="mx-4 mb-4"
-          >
-            {{ withdrawError }}
-          </v-alert>
-          <v-list v-else-if="sentInvitations.length" lines="two">
-            <v-list-item v-for="invitation in sentInvitations" :key="invitation.id">
-              <v-list-item-title>{{ invitation.email }}</v-list-item-title>
+          <v-list v-if="members.length" lines="two">
+            <v-list-item v-for="member in members" :key="member.userId">
+              <template #prepend>
+                <v-avatar color="primary" variant="tonal">
+                  {{ member.displayName.slice(0, 1).toUpperCase() }}
+                </v-avatar>
+              </template>
+              <v-list-item-title>{{ member.displayName }}</v-list-item-title>
               <v-list-item-subtitle>
-                Invited as {{ invitation.role }} by {{ invitation.inviterName }}
+                {{ member.email || 'Workspace member' }}
               </v-list-item-subtitle>
               <template #append>
-                <div class="d-flex align-center ga-2">
-                  <v-chip
-                    :color="invitation.status === 'accepted' ? 'success' : 'warning'"
-                    variant="tonal"
-                    class="text-capitalize"
-                  >
-                    {{ invitation.status }}
-                  </v-chip>
-                  <v-btn
-                    v-if="invitation.status === 'pending'"
-                    variant="text"
-                    color="error"
-                    size="small"
-                    :loading="withdrawingInvitationId === invitation.id"
-                    :disabled="!!withdrawingInvitationId"
-                    @click="withdrawPending(invitation.id)"
-                  >
-                    Withdraw
-                  </v-btn>
-                </div>
+                <v-chip color="primary" variant="tonal" size="small" class="text-capitalize">
+                  {{ member.role }}
+                </v-chip>
               </template>
             </v-list-item>
           </v-list>
-          <v-card-text v-else-if="!loadingSentInvitations" class="text-body-2 text-medium-emphasis">
-            No invitations have been sent from this workspace.
+          <v-card-text
+            v-else-if="!loadingMembers && !membersError"
+            class="text-body-2 text-medium-emphasis"
+          >
+            No members found.
+          </v-card-text>
+
+          <v-divider />
+
+          <div class="d-flex align-center ga-3 px-4 pt-4">
+            <div class="text-subtitle-1 font-weight-medium">Pending invitations</div>
+            <v-chip
+              v-if="pendingSentInvitations.length"
+              color="warning"
+              variant="tonal"
+              size="small"
+            >
+              {{ pendingSentInvitations.length }}
+            </v-chip>
+          </div>
+
+          <template v-if="activeWorkspace.role === 'admin'">
+            <v-alert
+              v-if="sentInvitationsError"
+              type="error"
+              variant="tonal"
+              density="compact"
+              class="mx-4 mb-4"
+            >
+              {{ sentInvitationsError }}
+            </v-alert>
+            <v-alert
+              v-if="withdrawError"
+              type="error"
+              variant="tonal"
+              density="compact"
+              class="mx-4 mb-4"
+            >
+              {{ withdrawError }}
+            </v-alert>
+            <v-list v-if="pendingSentInvitations.length" lines="two">
+              <v-list-item v-for="invitation in pendingSentInvitations" :key="invitation.id">
+                <v-list-item-title>{{ invitation.email }}</v-list-item-title>
+                <v-list-item-subtitle>
+                  Invited as {{ invitation.role }} by {{ invitation.inviterName }}
+                </v-list-item-subtitle>
+                <template #append>
+                  <div class="d-flex align-center ga-2">
+                    <v-btn
+                      variant="text"
+                      color="error"
+                      size="small"
+                      :loading="withdrawingInvitationId === invitation.id"
+                      :disabled="!!withdrawingInvitationId"
+                      @click="withdrawPending(invitation.id)"
+                    >
+                      Withdraw
+                    </v-btn>
+                  </div>
+                </template>
+              </v-list-item>
+            </v-list>
+            <v-card-text
+              v-else-if="!loadingSentInvitations && !sentInvitationsError"
+              class="text-body-2 text-medium-emphasis"
+            >
+              No pending invitations.
+            </v-card-text>
+          </template>
+          <v-card-text v-else class="text-body-2 text-medium-emphasis">
+            Workspace admins can view and manage pending invitations.
           </v-card-text>
         </v-card>
       </v-col>
