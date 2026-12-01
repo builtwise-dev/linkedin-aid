@@ -52,14 +52,6 @@ const resetLocalSettings = async () => {
       </v-card-text>
     </v-card>
 
-    <v-card title="Subscription" class="mb-4">
-      <v-card-text>
-        <div class="placeholder-content">
-          Subscription management will be available here soon.
-        </div>
-      </v-card-text>
-    </v-card>
-
     <v-card title="Maintenance">
       <v-card-text>
         <v-btn

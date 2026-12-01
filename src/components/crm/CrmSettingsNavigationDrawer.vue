@@ -4,6 +4,7 @@ const navigation = [
     groupName: 'Settings',
     items: [
       { title: 'General', icon: 'mdi-cog-outline', to: '/settings/general' },
+      { title: 'Subscription', icon: 'mdi-credit-card-outline', to: '/settings/subscription' },
       { title: 'Workspaces', icon: 'mdi-account-group-outline', to: '/settings/workspaces' },
     ],
   },
