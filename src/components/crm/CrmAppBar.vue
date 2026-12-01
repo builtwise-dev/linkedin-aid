@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
 import CrmAccountMenu from '@/components/crm/CrmAccountMenu.vue';
+import CrmWorkspaceAvatar from '@/components/crm/CrmWorkspaceAvatar.vue';
 
 const emit = defineEmits<{ toggleNotifications: [] }>();
 
@@ -59,7 +60,6 @@ const submitWorkspace = async () => {
       item-title="name"
       item-value="id"
       label="Workspace"
-      prepend-inner-icon="mdi-account-group-outline"
       density="compact"
       variant="solo-filled"
       single-line
@@ -69,6 +69,19 @@ const submitWorkspace = async () => {
       :disabled="loading || switching"
       class="workspace-select"
     >
+      <template #selection="{ item }">
+        <div class="d-flex align-center ga-4">
+          <CrmWorkspaceAvatar :seed="item.id" :name="item.name" :size="28" />
+          <span>{{ item.name }}</span>
+        </div>
+      </template>
+      <template #item="{ props, item }">
+        <v-list-item v-bind="props" :title="item.name">
+          <template #prepend>
+            <CrmWorkspaceAvatar :seed="item.id" :name="item.name" :size="28" />
+          </template>
+        </v-list-item>
+      </template>
       <template #append-item>
         <v-divider />
         <div class="pt-2 px-2">

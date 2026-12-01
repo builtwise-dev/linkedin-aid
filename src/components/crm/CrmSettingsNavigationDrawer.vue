@@ -5,8 +5,8 @@ const navigation = [
     items: [
       { title: 'General', icon: 'mdi-cog-outline', to: '/settings/general' },
       { title: 'Profile', icon: 'mdi-account-outline', to: '/settings/profile' },
-      { title: 'Subscription', icon: 'mdi-credit-card-outline', to: '/settings/subscription' },
       { title: 'Workspaces', icon: 'mdi-account-group-outline', to: '/settings/workspaces' },
+      { title: 'Subscription', icon: 'mdi-credit-card-outline', to: '/settings/subscription' },
     ],
   },
   {

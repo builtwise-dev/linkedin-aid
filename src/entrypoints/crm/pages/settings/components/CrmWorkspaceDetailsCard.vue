@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { hasWorkspaceAdminAccess, type CrmWorkspace } from '@/composables/useCrmWorkspaces';
+import CrmWorkspaceAvatar from '@/components/crm/CrmWorkspaceAvatar.vue';
 
 const props = defineProps<{
   workspace: CrmWorkspace;
@@ -66,15 +67,13 @@ const removeWorkspace = async () => {
   <v-card rounded="xl" elevation="0" border>
     <v-card-item>
       <template #prepend>
-        <v-avatar color="primary" variant="tonal" rounded="lg">
-          <v-icon icon="mdi-domain" />
-        </v-avatar>
+        <CrmWorkspaceAvatar :seed="workspace.id" :name="workspace.name" :size="40" tile />
       </template>
       <v-card-title>Workspace details</v-card-title>
       <v-card-subtitle>Update the name shown to workspace members</v-card-subtitle>
     </v-card-item>
     <v-card-text>
-      <div class="d-flex flex-column flex-sm-row align-start ga-3">
+      <div class="d-flex flex-column flex-sm-row align-start ga-3 pt-4">
         <v-text-field
           v-model="name"
           label="Workspace name"

@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
 import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
+import CrmWorkspaceAvatar from '@/components/crm/CrmWorkspaceAvatar.vue';
 
 const router = useRouter();
 const { workspaces, loading, createWorkspace } = useCrmWorkspaces();
@@ -59,11 +60,14 @@ const submitWorkspace = async () => {
           v-for="workspace in workspaces"
           :key="workspace.id"
           :to="`/settings/workspaces/${workspace.id}`"
-          prepend-icon="mdi-domain"
           :title="workspace.name"
           :subtitle="`Your role: ${workspace.role}`"
           append-icon="mdi-chevron-right"
-        />
+        >
+          <template #prepend>
+            <CrmWorkspaceAvatar :seed="workspace.id" :name="workspace.name" :size="36" />
+          </template>
+        </v-list-item>
       </v-list>
       <v-card-text v-else-if="!loading" class="py-10 text-center">
         <v-avatar color="primary" variant="tonal" size="56" class="mb-4">

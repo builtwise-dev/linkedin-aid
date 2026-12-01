@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
 import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
+import CrmWorkspaceAvatar from '@/components/crm/CrmWorkspaceAvatar.vue';
 
 const { invitations, loading, acceptInvitation, declineInvitation } = useCrmWorkspaces();
 const processingInvitationId = ref('');
@@ -42,9 +43,11 @@ const respondToInvitation = async (invitationId: string, response: 'accept' | 'd
       <v-list v-if="invitations.length" lines="two">
         <v-list-item v-for="invitation in invitations" :key="invitation.id">
           <template #prepend>
-            <v-avatar color="primary" variant="tonal" rounded="lg">
-              <v-icon icon="mdi-domain" />
-            </v-avatar>
+            <CrmWorkspaceAvatar
+              :seed="invitation.workspaceId"
+              :name="invitation.workspaceName"
+              :size="40"
+            />
           </template>
           <v-list-item-title>{{ invitation.workspaceName }}</v-list-item-title>
           <v-list-item-subtitle>

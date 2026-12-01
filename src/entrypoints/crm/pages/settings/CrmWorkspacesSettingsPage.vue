@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router';
 import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
+import CrmWorkspaceAvatar from '@/components/crm/CrmWorkspaceAvatar.vue';
 
 const route = useRoute();
 const { workspaces, invitations } = useCrmWorkspaces();
@@ -37,11 +38,14 @@ const { workspaces, invitations } = useCrmWorkspaces();
         v-for="workspace in workspaces"
         :key="workspace.id"
         :to="`/settings/workspaces/${workspace.id}`"
-        prepend-icon="mdi-domain"
         :title="workspace.name"
         :active="route.params.id === workspace.id"
         color="primary"
-      />
+      >
+        <template #prepend>
+          <CrmWorkspaceAvatar :seed="workspace.id" :name="workspace.name" :size="32" />
+        </template>
+      </v-list-item>
       <v-list-item
         v-if="!workspaces.length"
         title="No workspaces yet"
