@@ -70,7 +70,7 @@ const submitWorkspace = async () => {
       class="workspace-select"
     >
       <template #selection="{ item }">
-        <div class="d-flex align-center ga-4">
+        <div v-if="item" class="d-flex align-center ga-4">
           <CrmWorkspaceAvatar :seed="item.id" :name="item.name" :size="28" />
           <span>{{ item.name }}</span>
         </div>
