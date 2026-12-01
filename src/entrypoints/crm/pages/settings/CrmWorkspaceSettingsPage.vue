@@ -8,6 +8,7 @@ import {
   type SentWorkspaceInvitation,
 } from '@/composables/useCrmWorkspaces';
 
+const workspaceMemberLimit = 100;
 const {
   workspaces,
   activeWorkspaceId,
@@ -49,6 +50,9 @@ const loadingMembers = ref(false);
 const membersError = ref('');
 const pendingSentInvitations = computed(() =>
   sentInvitations.value.filter((invitation) => invitation.status === 'pending'),
+);
+const workspaceSlotsUsed = computed(
+  () => members.value.length + pendingSentInvitations.value.length,
 );
 const withdrawingInvitationId = ref('');
 const withdrawError = ref('');
@@ -203,6 +207,9 @@ const withdrawPending = async (invitationId: string) => {
           v-if="activeWorkspace?.role === 'admin'"
           color="primary"
           prepend-icon="mdi-account-plus-outline"
+          :disabled="
+            loadingMembers || loadingSentInvitations || workspaceSlotsUsed >= workspaceMemberLimit
+          "
           @click="openInviteDialog"
         >
           Invite member
@@ -292,7 +299,10 @@ const withdrawPending = async (invitationId: string) => {
               </v-avatar>
             </template>
             <v-card-title>Members</v-card-title>
-            <v-card-subtitle>People with access to {{ activeWorkspace.name }}</v-card-subtitle>
+            <v-card-subtitle>
+              {{ members.length }} members · {{ workspaceSlotsUsed }}/{{ workspaceMemberLimit }}
+              member slots used
+            </v-card-subtitle>
             <template #append>
               <v-btn
                 icon="mdi-refresh"
@@ -355,8 +365,21 @@ const withdrawPending = async (invitationId: string) => {
               {{ pendingSentInvitations.length }}
             </v-chip>
           </div>
+          <div class="px-4 pt-1 text-body-2 text-medium-emphasis">
+            Pending invitations reserve a member slot.
+          </div>
 
           <template v-if="activeWorkspace.role === 'admin'">
+            <v-alert
+              v-if="workspaceSlotsUsed >= workspaceMemberLimit"
+              type="warning"
+              variant="tonal"
+              density="compact"
+              class="mx-4 mt-4"
+            >
+              This workspace has reached its {{ workspaceMemberLimit }}-member limit. Withdraw a
+              pending invitation to free a slot.
+            </v-alert>
             <v-alert
               v-if="sentInvitationsError"
               type="error"
