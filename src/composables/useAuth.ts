@@ -1,7 +1,6 @@
 import { browser } from 'wxt/browser';
 import {
   GoogleAuthProvider,
-  deleteUser,
   signInWithCredential,
   signOut as firebaseSignOut,
   onAuthStateChanged,
@@ -9,6 +8,11 @@ import {
 } from 'firebase/auth/web-extension';
 import { ref, readonly } from 'vue';
 import { auth } from '@/utils/firebase';
+import { apolloClient } from '@/graphql/client';
+import { gql, type DocumentNode } from '@apollo/client';
+import deleteMyAccountSource from '@/graphql/operations/delete-my-account.graphql?raw';
+
+const deleteMyAccountMutation = gql(deleteMyAccountSource) as DocumentNode;
 
 const user = ref<User | null>(auth.currentUser);
 const loading = ref(true);
@@ -73,8 +77,15 @@ export function useAuth() {
     const currentUser = auth.currentUser;
     if (!currentUser) throw new Error('No signed-in account is available to delete.');
 
-    await deleteUser(currentUser);
+    const result = await apolloClient.mutate<{ deleteMyAccount: boolean }>({
+      mutation: deleteMyAccountMutation,
+    });
+    if (!result.data?.deleteMyAccount) {
+      throw new Error('The account could not be deleted.');
+    }
+    await firebaseSignOut(auth);
     recentEmail.value = null;
+    localStorage.removeItem('crm-active-workspace');
     await Promise.allSettled([
       browser.storage.local.remove(RECENT_EMAIL_KEY),
       browser.identity.clearAllCachedAuthTokens(),

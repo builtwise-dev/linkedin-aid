@@ -27,7 +27,8 @@ const handleDelete = async () => {
   } catch (error) {
     const authError = error as { code?: string; message?: string };
     if (authError.code === 'auth/requires-recent-login') {
-      errorMessage.value = 'For your security, sign out and sign in again before deleting your account.';
+      errorMessage.value =
+        'For your security, sign out and sign in again before deleting your account.';
     } else {
       errorMessage.value = authError.message || 'Could not delete your account. Please try again.';
     }
@@ -47,9 +48,14 @@ const handleDelete = async () => {
       <v-card-title class="text-h6">Delete account?</v-card-title>
       <v-card-text>
         <p class="mb-3">
-          This permanently deletes your LinkedIn AID sign-in account. Your locally stored captured data and settings will remain on this device.
+          This permanently deletes your sign-in account, workspaces, and CRM data. Locally stored
+          captured data and settings will remain on this device.
         </p>
-        <p class="mb-4">Type <strong>DELETE</strong> to confirm.</p>
+        <p class="mb-4">
+          Type
+          <strong>DELETE</strong>
+          to confirm.
+        </p>
         <v-text-field
           v-model="confirmation"
           label="Type DELETE"
