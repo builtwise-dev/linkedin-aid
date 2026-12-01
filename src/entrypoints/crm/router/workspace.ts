@@ -43,7 +43,7 @@ export const workspaceRoutes: RouteRecordRaw[] = [
         path: 'organize',
         component: CrmOrganizePage,
         children: [
-          { path: '', redirect: (to) => `/${to.params.workspaceId}/organize/segments` },
+          { path: '', redirect: 'segments' },
           {
             path: 'segments',
             name: 'crm-segments',
@@ -61,12 +61,6 @@ export const workspaceRoutes: RouteRecordRaw[] = [
           { path: 'tags', name: 'crm-tags', component: CrmTagsPage, meta: { title: 'Tags' } },
         ],
       },
-      { path: 'segments', redirect: (to) => `/${to.params.workspaceId}/organize/segments` },
-      {
-        path: 'initiatives',
-        redirect: (to) => `/${to.params.workspaceId}/organize/initiatives`,
-      },
-      { path: 'tags', redirect: (to) => `/${to.params.workspaceId}/organize/tags` },
       {
         path: 'tasks',
         name: 'crm-tasks',
