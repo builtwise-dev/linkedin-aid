@@ -4,6 +4,8 @@ import { useRoute, useRouter } from 'vue-router';
 import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
 import CrmAccountMenu from '@/components/crm/CrmAccountMenu.vue';
 
+const emit = defineEmits<{ toggleNotifications: [] }>();
+
 const route = useRoute();
 const router = useRouter();
 const { workspaces, activeWorkspaceId, loading, createWorkspace } = useCrmWorkspaces();
@@ -80,7 +82,7 @@ const submitWorkspace = async () => {
     <v-spacer />
     <CrmAccountMenu>
       <template #activator="{ props, user }">
-        <v-btn v-bind="props" rounded="lg" :ripple="false" class="py-5 mr-4">
+        <v-btn v-bind="props" rounded="lg" :ripple="false" class="py-5 mr-2">
           <template #prepend>
             <v-avatar size="32" color="primary" variant="tonal">
               <v-img v-if="user.photoURL" :src="user.photoURL" :alt="user.displayName || 'User'" />
@@ -93,6 +95,12 @@ const submitWorkspace = async () => {
         </v-btn>
       </template>
     </CrmAccountMenu>
+    <v-btn
+      icon="mdi-bell-outline"
+      aria-label="Notifications"
+      class="mr-4"
+      @click="emit('toggleNotifications')"
+    />
   </v-app-bar>
 
   <v-dialog v-model="createDialog" max-width="420">
