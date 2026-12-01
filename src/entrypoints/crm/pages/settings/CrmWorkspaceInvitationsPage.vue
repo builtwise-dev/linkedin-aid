@@ -3,19 +3,24 @@ import { ref } from 'vue';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
 import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
 
-const { invitations, loading, acceptInvitation } = useCrmWorkspaces();
-const acceptingInvitationId = ref('');
-const acceptError = ref('');
+const { invitations, loading, acceptInvitation, declineInvitation } = useCrmWorkspaces();
+const processingInvitationId = ref('');
+const processingResponse = ref<'accept' | 'decline' | ''>('');
+const invitationError = ref('');
 
-const acceptPending = async (invitationId: string) => {
-  acceptingInvitationId.value = invitationId;
-  acceptError.value = '';
+const respondToInvitation = async (invitationId: string, response: 'accept' | 'decline') => {
+  processingInvitationId.value = invitationId;
+  processingResponse.value = response;
+  invitationError.value = '';
   try {
-    await acceptInvitation(invitationId);
+    if (response === 'accept') await acceptInvitation(invitationId);
+    else await declineInvitation(invitationId);
   } catch (error) {
-    acceptError.value = error instanceof Error ? error.message : 'Could not accept invitation.';
+    invitationError.value =
+      error instanceof Error ? error.message : `Could not ${response} invitation.`;
   } finally {
-    acceptingInvitationId.value = '';
+    processingInvitationId.value = '';
+    processingResponse.value = '';
   }
 };
 </script>
@@ -29,8 +34,8 @@ const acceptPending = async (invitationId: string) => {
     />
 
     <v-progress-linear v-if="loading" indeterminate color="primary" class="mb-4" />
-    <v-alert v-if="acceptError" type="error" variant="tonal" class="mb-4">
-      {{ acceptError }}
+    <v-alert v-if="invitationError" type="error" variant="tonal" class="mb-4">
+      {{ invitationError }}
     </v-alert>
 
     <v-card rounded="xl" elevation="0" border>
@@ -50,11 +55,22 @@ const acceptPending = async (invitationId: string) => {
             <v-btn
               color="primary"
               variant="tonal"
-              :loading="acceptingInvitationId === invitation.id"
-              :disabled="!!acceptingInvitationId"
-              @click="acceptPending(invitation.id)"
+              :loading="processingInvitationId === invitation.id && processingResponse === 'accept'"
+              :disabled="!!processingInvitationId"
+              @click="respondToInvitation(invitation.id, 'accept')"
             >
               Accept
+            </v-btn>
+            <v-btn
+              class="ml-2"
+              variant="text"
+              :loading="
+                processingInvitationId === invitation.id && processingResponse === 'decline'
+              "
+              :disabled="!!processingInvitationId"
+              @click="respondToInvitation(invitation.id, 'decline')"
+            >
+              Decline
             </v-btn>
           </template>
         </v-list-item>

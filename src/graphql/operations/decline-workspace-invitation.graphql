@@ -1,0 +1,3 @@
+mutation DeclineWorkspaceInvitation($invitationId: String!) {
+  declineWorkspaceInvitation(invitationId: $invitationId)
+}

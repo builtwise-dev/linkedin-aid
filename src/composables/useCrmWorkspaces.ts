@@ -9,6 +9,7 @@ import updateWorkspaceSource from '@/graphql/operations/update-crm-workspace.gra
 import deleteWorkspaceSource from '@/graphql/operations/delete-crm-workspace.graphql?raw';
 import inviteSource from '@/graphql/operations/invite-to-workspace.graphql?raw';
 import acceptSource from '@/graphql/operations/accept-workspace-invitations.graphql?raw';
+import declineSource from '@/graphql/operations/decline-workspace-invitation.graphql?raw';
 import sentInvitationsSource from '@/graphql/operations/workspace-invitations.graphql?raw';
 import workspaceMembersSource from '@/graphql/operations/workspace-members.graphql?raw';
 import withdrawInvitationSource from '@/graphql/operations/withdraw-workspace-invitation.graphql?raw';
@@ -96,6 +97,9 @@ export function useCrmWorkspaces() {
   const accept = useMutation<{ acceptWorkspaceInvitation: CrmWorkspace }, { invitationId: string }>(
     gql(acceptSource) as DocumentNode,
   );
+  const decline = useMutation<{ declineWorkspaceInvitation: boolean }, { invitationId: string }>(
+    gql(declineSource) as DocumentNode,
+  );
 
   return {
     workspaces,
@@ -149,6 +153,11 @@ export function useCrmWorkspaces() {
       await Promise.all([workspacesResult.refetch(), invitationsResult.refetch()]);
       const acceptedWorkspaceId = result?.data?.acceptWorkspaceInvitation.id;
       if (acceptedWorkspaceId) activeWorkspaceId.value = acceptedWorkspaceId;
+    },
+    declineInvitation: async (invitationId: string) => {
+      const result = await decline.mutate({ variables: { invitationId } });
+      await invitationsResult.refetch();
+      return result?.data?.declineWorkspaceInvitation ?? false;
     },
   };
 }
