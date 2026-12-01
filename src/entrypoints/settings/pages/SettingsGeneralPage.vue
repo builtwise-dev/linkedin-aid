@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { browser } from 'wxt/browser';
 import { useAuth } from '@/composables/useAuth';
-import DeleteAccountDialog from '@/components/settings/dialogs/DeleteAccountDialog.vue';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useSnackbar } from '@/composables/useSnackbar';
 
@@ -10,8 +9,19 @@ const { confirmAction } = useConfirmDialog();
 const { notifySuccess } = useSnackbar();
 
 const resetLocalSettings = async () => {
-  if (await confirmAction({ title: 'Reset all settings?', message: 'Copy, retention, and theme settings will return to their defaults.', confirmText: 'Reset' })) {
-    await browser.storage.local.remove(['copyLeadSettings', 'bulkCopyLeadSettings', 'capturedEntitiesTTL', 'theme']);
+  if (
+    await confirmAction({
+      title: 'Reset all settings?',
+      message: 'Copy, retention, and theme settings will return to their defaults.',
+      confirmText: 'Reset',
+    })
+  ) {
+    await browser.storage.local.remove([
+      'copyLeadSettings',
+      'bulkCopyLeadSettings',
+      'capturedEntitiesTTL',
+      'theme',
+    ]);
     notifySuccess('Settings reset.');
   }
 };
@@ -19,7 +29,7 @@ const resetLocalSettings = async () => {
 
 <template>
   <div>
-    <v-card title="Profile" class="mb-4">
+    <v-card title="Profile" subtitle="Manage your CRM profile and account details." class="mb-4">
       <v-card-text>
         <template v-if="user">
           <div class="d-flex align-center justify-space-between flex-wrap ga-4">
@@ -37,13 +47,14 @@ const resetLocalSettings = async () => {
                 </div>
               </div>
             </div>
-            <DeleteAccountDialog>
-              <template #activator="{ props }">
-                <v-btn v-bind="props" variant="outlined" color="error" prepend-icon="mdi-account-remove">
-                  Delete account
-                </v-btn>
-              </template>
-            </DeleteAccountDialog>
+            <v-btn
+              href="crm.html#/settings/profile"
+              color="primary"
+              variant="tonal"
+              append-icon="mdi-open-in-new"
+            >
+              Manage CRM profile
+            </v-btn>
           </div>
         </template>
         <div v-else class="placeholder-content">
@@ -54,12 +65,7 @@ const resetLocalSettings = async () => {
 
     <v-card title="Maintenance">
       <v-card-text>
-        <v-btn
-          color="error"
-          @click="resetLocalSettings"
-        >
-          Reset All Local Preferences
-        </v-btn>
+        <v-btn color="error" @click="resetLocalSettings">Reset All Local Preferences</v-btn>
       </v-card-text>
     </v-card>
   </div>

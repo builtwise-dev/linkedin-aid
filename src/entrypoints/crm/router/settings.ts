@@ -2,6 +2,7 @@ import type { RouteRecordRaw } from 'vue-router';
 
 const CrmSettingsView = () => import('../views/CrmSettingsView.vue');
 const CrmSettingsGeneralPage = () => import('../pages/settings/CrmSettingsGeneralPage.vue');
+const CrmSettingsProfilePage = () => import('../pages/settings/CrmSettingsProfilePage.vue');
 const CrmSettingsSubscriptionPage = () =>
   import('../pages/settings/CrmSettingsSubscriptionPage.vue');
 const CrmWorkspacesSettingsPage = () => import('../pages/settings/CrmWorkspacesSettingsPage.vue');
@@ -26,6 +27,12 @@ export const settingsRoutes: RouteRecordRaw[] = [
         name: 'crm-settings-general',
         component: CrmSettingsGeneralPage,
         meta: { title: 'General' },
+      },
+      {
+        path: 'profile',
+        name: 'crm-settings-profile',
+        component: CrmSettingsProfilePage,
+        meta: { title: 'Profile' },
       },
       {
         path: 'subscription',

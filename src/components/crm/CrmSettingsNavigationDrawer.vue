@@ -4,6 +4,7 @@ const navigation = [
     groupName: 'Settings',
     items: [
       { title: 'General', icon: 'mdi-cog-outline', to: '/settings/general' },
+      { title: 'Profile', icon: 'mdi-account-outline', to: '/settings/profile' },
       { title: 'Subscription', icon: 'mdi-credit-card-outline', to: '/settings/subscription' },
       { title: 'Workspaces', icon: 'mdi-account-group-outline', to: '/settings/workspaces' },
     ],
@@ -49,11 +50,7 @@ const navigation = [
     <template #append>
       <v-divider />
       <v-list nav>
-        <v-list-item
-          to="/"
-          prepend-icon="mdi-arrow-left"
-          title="Back to CRM"
-        />
+        <v-list-item to="/" prepend-icon="mdi-arrow-left" title="Back to CRM" />
       </v-list>
     </template>
   </v-navigation-drawer>
