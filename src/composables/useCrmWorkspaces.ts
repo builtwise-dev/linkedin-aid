@@ -13,6 +13,9 @@ import declineSource from '@/graphql/operations/decline-workspace-invitation.gra
 import sentInvitationsSource from '@/graphql/operations/workspace-invitations.graphql?raw';
 import workspaceMembersSource from '@/graphql/operations/workspace-members.graphql?raw';
 import withdrawInvitationSource from '@/graphql/operations/withdraw-workspace-invitation.graphql?raw';
+import updateMemberRoleSource from '@/graphql/operations/update-workspace-member-role.graphql?raw';
+import removeMemberSource from '@/graphql/operations/remove-workspace-member.graphql?raw';
+import leaveWorkspaceSource from '@/graphql/operations/leave-workspace.graphql?raw';
 
 export interface CrmWorkspace {
   id: string;
@@ -100,6 +103,17 @@ export function useCrmWorkspaces() {
   const decline = useMutation<{ declineWorkspaceInvitation: boolean }, { invitationId: string }>(
     gql(declineSource) as DocumentNode,
   );
+  const updateMemberRole = useMutation<
+    { updateWorkspaceMemberRole: boolean },
+    { workspaceId: string; memberUserId: string; role: 'admin' | 'member' }
+  >(gql(updateMemberRoleSource) as DocumentNode);
+  const removeMember = useMutation<
+    { removeWorkspaceMember: boolean },
+    { workspaceId: string; memberUserId: string }
+  >(gql(removeMemberSource) as DocumentNode);
+  const leave = useMutation<{ leaveWorkspace: boolean }, { workspaceId: string }>(
+    gql(leaveWorkspaceSource) as DocumentNode,
+  );
 
   return {
     workspaces,
@@ -158,6 +172,25 @@ export function useCrmWorkspaces() {
       const result = await decline.mutate({ variables: { invitationId } });
       await invitationsResult.refetch();
       return result?.data?.declineWorkspaceInvitation ?? false;
+    },
+    updateWorkspaceMemberRole: async (
+      workspaceId: string,
+      memberUserId: string,
+      role: 'admin' | 'member',
+    ) => {
+      const result = await updateMemberRole.mutate({
+        variables: { workspaceId, memberUserId, role },
+      });
+      return result?.data?.updateWorkspaceMemberRole ?? false;
+    },
+    removeWorkspaceMember: async (workspaceId: string, memberUserId: string) => {
+      const result = await removeMember.mutate({ variables: { workspaceId, memberUserId } });
+      return result?.data?.removeWorkspaceMember ?? false;
+    },
+    leaveWorkspace: async (workspaceId: string) => {
+      const result = await leave.mutate({ variables: { workspaceId } });
+      await workspacesResult.refetch();
+      return result?.data?.leaveWorkspace ?? false;
     },
   };
 }

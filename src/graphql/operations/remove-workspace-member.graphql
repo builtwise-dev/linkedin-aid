@@ -1,0 +1,3 @@
+mutation RemoveWorkspaceMember($workspaceId: String!, $memberUserId: String!) {
+  removeWorkspaceMember(workspaceId: $workspaceId, memberUserId: $memberUserId)
+}

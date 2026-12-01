@@ -15,6 +15,9 @@ const {
   getWorkspaceMembers,
   getSentInvitations,
   withdrawWorkspaceInvitation,
+  updateWorkspaceMemberRole,
+  removeWorkspaceMember,
+  leaveWorkspace,
   inviteToWorkspace,
 } = useCrmWorkspaces();
 const workspaceId = computed(() => (typeof route.params.id === 'string' ? route.params.id : ''));
@@ -46,6 +49,9 @@ const workspace = computed(() => workspaces.value.find((item) => item.id === wor
           :get-workspace-members="getWorkspaceMembers"
           :get-sent-invitations="getSentInvitations"
           :withdraw-workspace-invitation="withdrawWorkspaceInvitation"
+          :update-workspace-member-role="updateWorkspaceMemberRole"
+          :remove-workspace-member="removeWorkspaceMember"
+          :leave-workspace="leaveWorkspace"
           :invite-to-workspace="inviteToWorkspace"
         />
       </v-col>

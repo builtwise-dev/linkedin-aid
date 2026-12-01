@@ -1,0 +1,3 @@
+mutation LeaveWorkspace($workspaceId: String!) {
+  leaveWorkspace(workspaceId: $workspaceId)
+}

@@ -1,0 +1,3 @@
+mutation UpdateWorkspaceMemberRole($workspaceId: String!, $memberUserId: String!, $role: String!) {
+  updateWorkspaceMemberRole(workspaceId: $workspaceId, memberUserId: $memberUserId, role: $role)
+}
