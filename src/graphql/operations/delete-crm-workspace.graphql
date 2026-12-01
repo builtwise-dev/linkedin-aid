@@ -1,0 +1,3 @@
+mutation DeleteCrmWorkspace($workspaceId: String!) {
+  deleteCrmWorkspace(workspaceId: $workspaceId)
+}

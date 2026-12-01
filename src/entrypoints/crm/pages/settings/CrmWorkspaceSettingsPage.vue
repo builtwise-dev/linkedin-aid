@@ -11,6 +11,7 @@ const {
   workspaces,
   loading,
   updateWorkspaceName,
+  deleteWorkspace,
   getWorkspaceMembers,
   getSentInvitations,
   withdrawWorkspaceInvitation,
@@ -35,6 +36,8 @@ const workspace = computed(() => workspaces.value.find((item) => item.id === wor
         <CrmWorkspaceDetailsCard
           :workspace="workspace"
           :update-workspace-name="updateWorkspaceName"
+          :delete-workspace="deleteWorkspace"
+          :owned-workspace-count="workspaces.filter((item) => item.role === 'owner').length"
         />
       </v-col>
       <v-col cols="12">

@@ -1,15 +1,21 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import { hasWorkspaceAdminAccess, type CrmWorkspace } from '@/composables/useCrmWorkspaces';
 
 const props = defineProps<{
   workspace: CrmWorkspace;
   updateWorkspaceName: (workspaceId: string, name: string) => Promise<CrmWorkspace | undefined>;
+  deleteWorkspace: (workspaceId: string) => Promise<boolean>;
+  ownedWorkspaceCount: number;
 }>();
+const router = useRouter();
 const name = ref(props.workspace.name);
 const saving = ref(false);
 const error = ref('');
 const saved = ref(false);
+const deleteDialog = ref(false);
+const deleting = ref(false);
 
 watch(
   () => props.workspace.name,
@@ -34,6 +40,24 @@ const saveName = async () => {
       saveError instanceof Error ? saveError.message : 'Could not update workspace name.';
   } finally {
     saving.value = false;
+  }
+};
+
+const removeWorkspace = async () => {
+  if (deleting.value) return;
+  deleting.value = true;
+  error.value = '';
+  try {
+    if (!(await props.deleteWorkspace(props.workspace.id))) {
+      throw new Error('Workspace could not be deleted.');
+    }
+    deleteDialog.value = false;
+    await router.push('/settings/workspaces');
+  } catch (deleteError) {
+    error.value =
+      deleteError instanceof Error ? deleteError.message : 'Could not delete workspace.';
+  } finally {
+    deleting.value = false;
   }
 };
 </script>
@@ -93,8 +117,45 @@ const saveName = async () => {
           Only the owner or a workspace admin can change its name.
         </span>
       </div>
+      <v-divider class="my-5" />
+      <div class="d-flex flex-column flex-sm-row align-sm-center justify-space-between ga-3">
+        <div>
+          <div class="text-subtitle-2">Delete workspace</div>
+          <div class="text-body-2 text-medium-emphasis">
+            Deleting a workspace permanently removes its data.
+            <template v-if="workspace.role === 'owner' && ownedWorkspaceCount <= 1">
+              Your last self-owned workspace cannot be deleted.
+            </template>
+          </div>
+        </div>
+        <v-btn
+          color="error"
+          variant="tonal"
+          prepend-icon="mdi-delete-outline"
+          :disabled="workspace.role !== 'owner' || ownedWorkspaceCount <= 1 || deleting"
+          @click="deleteDialog = true"
+        >
+          Delete workspace
+        </v-btn>
+      </div>
     </v-card-text>
   </v-card>
+
+  <v-dialog v-model="deleteDialog" max-width="480" :persistent="deleting">
+    <v-card title="Delete workspace?" rounded="xl">
+      <v-card-text>
+        This permanently deletes {{ workspace.name }} and all data stored in it. This action cannot
+        be undone.
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn variant="text" :disabled="deleting" @click="deleteDialog = false">Cancel</v-btn>
+        <v-btn color="error" variant="flat" :loading="deleting" @click="removeWorkspace">
+          Delete workspace
+        </v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 
   <v-snackbar v-model="saved" color="success" timeout="5000">Workspace name updated.</v-snackbar>
 </template>
