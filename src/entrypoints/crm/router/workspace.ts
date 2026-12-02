@@ -112,5 +112,5 @@ export const workspaceRoutes: RouteRecordRaw[] = [
       },
     ],
   },
-  { path: '/:pathMatch(.*)*', component: CrmWorkspaceEntryPage },
+  { path: '/:pathMatch(.*)*', name: 'crm-entry', component: CrmWorkspaceEntryPage },
 ];

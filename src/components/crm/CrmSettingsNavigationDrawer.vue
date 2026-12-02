@@ -1,4 +1,13 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
+
+const { workspaces } = useCrmWorkspaces();
+const crmBackRoute = computed(() => {
+  const workspaceId = workspaces.value[0]?.id;
+  return workspaceId ? { name: 'crm-home', params: { workspaceId } } : { name: 'crm-entry' };
+});
+
 const navigation = [
   {
     groupName: 'Settings',
@@ -59,8 +68,8 @@ const navigation = [
       <v-divider />
       <v-list nav>
         <v-list-item
-          :to="crmHomeRoute"
-          :disabled="!crmHomeRoute"
+          :to="crmBackRoute"
+          :disabled="!crmBackRoute"
           prepend-icon="mdi-arrow-left"
           title="Back to CRM"
         />
