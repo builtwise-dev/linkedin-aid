@@ -11,10 +11,10 @@ const CrmWorkspaceInvitationsPage = () =>
   import('../pages/settings/CrmWorkspaceInvitationsPage.vue');
 const CrmWorkspaceSettingsWelcomePage = () =>
   import('../pages/settings/CrmWorkspaceSettingsWelcomePage.vue');
-const CrmAiPage = () => import('../pages/CrmAiPage.vue');
-const CrmIntegrationsPage = () => import('../pages/CrmIntegrationsPage.vue');
-const CrmPluginsPage = () => import('../pages/CrmPluginsPage.vue');
-const CrmPluginDetailPage = () => import('../pages/CrmPluginDetailPage.vue');
+const CrmAiPage = () => import('../pages/settings/CrmSettingsAiPage.vue');
+const CrmIntegrationsPage = () => import('../pages/settings/CrmSettingsIntegrationsPage.vue');
+const CrmPluginsPage = () => import('../pages/settings/CrmSettingsPluginsPage.vue');
+const CrmPluginDetailPage = () => import('../pages/settings/CrmSettingsPluginDetailPage.vue');
 
 export const settingsRoutes: RouteRecordRaw[] = [
   {
