@@ -153,7 +153,7 @@ function selectResult(to: RouteLocationRaw) {
   void router.push(to);
 }
 
-const pageShortcuts = pages.filter((p) => p.hotkey).map((p) => [p.hotkey, p.to]);
+const pageShortcuts = pages.filter((p) => p.hotkey).map((p) => [p.hotkey, p.to]) as [string, RouteLocationRaw][];
 for (const [shortcut, destination] of pageShortcuts) {
   useHotkey(shortcut, () => {
     void router.push(destination as RouteLocationRaw);
