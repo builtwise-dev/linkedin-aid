@@ -39,7 +39,7 @@ export const workspaceRoutes: RouteRecordRaw[] = [
         path: 'organize',
         component: CrmOrganizePage,
         children: [
-          { path: '', name: 'crm-organize', redirect: 'segments' },
+          { path: '', name: 'crm-organize', redirect: { name: 'crm-segments' } },
           {
             path: 'segments',
             name: 'crm-segments',
