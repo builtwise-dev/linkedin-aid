@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useCrmWorkspaces, type CrmWorkspace } from '@/composables/useCrmWorkspaces';
 import CrmAccountMenu from '@/components/crm/CrmAccountMenu.vue';
@@ -14,12 +14,20 @@ const createDialog = ref(false);
 const newWorkspaceName = ref('');
 const creating = ref(false);
 const switching = ref(false);
-const selectedWorkspace = computed<CrmWorkspace | null>({
-  get: () => {
-    const id = typeof route.params.workspaceId === 'string' ? route.params.workspaceId : '';
-    return workspaces.value.find((workspace) => workspace.id === id) ?? null;
+const selectedWorkspaceValue = ref<CrmWorkspace | null>(null);
+watch(
+  [() => route.params.workspaceId, workspaces],
+  ([workspaceId, items]) => {
+    if (typeof workspaceId !== 'string') return;
+    const workspace = items.find((item) => item.id === workspaceId);
+    if (workspace) selectedWorkspaceValue.value = workspace;
   },
+  { immediate: true },
+);
+const selectedWorkspace = computed<CrmWorkspace | null>({
+  get: () => selectedWorkspaceValue.value,
   set: (workspace: CrmWorkspace | null) => {
+    selectedWorkspaceValue.value = workspace;
     if (workspace) void switchWorkspace(workspace.id);
   },
 });
@@ -61,7 +69,7 @@ const submitWorkspace = async () => {
       item-title="name"
       item-value="id"
       return-object
-      label="Workspace"
+      label="Loading..."
       density="compact"
       variant="solo-filled"
       single-line
