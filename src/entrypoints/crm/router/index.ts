@@ -19,36 +19,3 @@ router.afterEach((to, from) => {
     void apolloClient.resetStore();
   }
 });
-
-const legacyCrmPaths = new Set([
-  'people',
-  'companies',
-  'organize',
-  'segments',
-  'initiatives',
-  'tags',
-  'tasks',
-  'calendar',
-  'messaging',
-  'sequences',
-  'workflows',
-  'actions',
-  'deals',
-  'activity',
-  'ai',
-  'integrations',
-  'plugins',
-]);
-
-router.beforeEach((to) => {
-  const firstSegment = to.path.split('/').filter(Boolean)[0];
-  const selectedWorkspaceId = localStorage.getItem('crm-active-workspace');
-  if (selectedWorkspaceId && firstSegment && legacyCrmPaths.has(firstSegment)) {
-    return `/${selectedWorkspaceId}${to.fullPath}`;
-  }
-  if (!selectedWorkspaceId && firstSegment && legacyCrmPaths.has(firstSegment)) {
-    return '/';
-  }
-  if (selectedWorkspaceId && to.path === '/') return `/${selectedWorkspaceId}`;
-  return true;
-});
