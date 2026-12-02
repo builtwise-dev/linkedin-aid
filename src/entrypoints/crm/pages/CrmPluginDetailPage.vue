@@ -1,14 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { useRoute } from 'vue-router';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
 
 defineProps<{ id: string }>();
 
-const route = useRoute();
-const pluginsPath = route.path.startsWith('/settings/')
-  ? { name: 'crm-settings-plugins' }
-  : { name: 'crm-plugins' };
 const enabled = ref(false);
 const domains = ref(['chatgpt.com', 'claude.ai', 'gemini.google.com']);
 const domainInput = ref('');
@@ -43,7 +38,9 @@ function removeDomain(domain: string) {
       description="Keep useful AI conversations connected to the people in your CRM."
     >
       <template #actions>
-        <v-btn :to="pluginsPath" variant="text" prepend-icon="mdi-arrow-left">All plugins</v-btn>
+        <v-btn :to="{ name: 'crm-settings-plugins' }" variant="text" prepend-icon="mdi-arrow-left">
+          All plugins
+        </v-btn>
       </template>
     </CrmPageHeading>
 
@@ -185,7 +182,9 @@ function removeDomain(domain: string) {
       title="Plugin not found"
       description="This plugin is not available."
     />
-    <v-btn :to="pluginsPath" variant="text" prepend-icon="mdi-arrow-left">All plugins</v-btn>
+    <v-btn :to="{ name: 'crm-settings-plugins' }" variant="text" prepend-icon="mdi-arrow-left">
+      All plugins
+    </v-btn>
   </v-container>
 </template>
 

@@ -1,12 +1,5 @@
 <script setup lang="ts">
-import { useRoute } from 'vue-router';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
-
-const route = useRoute();
-const pluginPath = (id: string) =>
-  route.path.startsWith('/settings/')
-    ? { name: 'crm-settings-plugin-detail', params: { id } }
-    : { name: 'crm-plugin-detail', params: { id } };
 
 const plugins = [
   {
@@ -32,7 +25,7 @@ const plugins = [
       <v-card
         v-for="plugin in plugins"
         :key="plugin.id"
-        :to="pluginPath(plugin.id)"
+        :to="{ name: 'crm-settings-plugin-detail', params: { id: plugin.id } }"
         class="plugin-card"
         rounded="xl"
         elevation="0"
