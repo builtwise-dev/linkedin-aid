@@ -85,7 +85,6 @@ export function useAuth() {
     }
     await firebaseSignOut(auth);
     recentEmail.value = null;
-    localStorage.removeItem('crm-active-workspace');
     await Promise.allSettled([
       browser.storage.local.remove(RECENT_EMAIL_KEY),
       browser.identity.clearAllCachedAuthTokens(),

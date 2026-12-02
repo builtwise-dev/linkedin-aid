@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
 import CrmAccountMenu from '@/components/crm/CrmAccountMenu.vue';
@@ -9,40 +9,39 @@ const emit = defineEmits<{ toggleNotifications: [] }>();
 
 const route = useRoute();
 const router = useRouter();
-const { workspaces, activeWorkspaceId, loading, createWorkspace } = useCrmWorkspaces();
+const { workspaces, loading, createWorkspace } = useCrmWorkspaces();
 const createDialog = ref(false);
 const newWorkspaceName = ref('');
 const creating = ref(false);
 const switching = ref(false);
+const selectedWorkspaceId = computed({
+  get: () => (typeof route.params.workspaceId === 'string' ? route.params.workspaceId : ''),
+  set: (id: string) => {
+    void switchWorkspace(id);
+  },
+});
 const breadcrumbs = computed(() => [
   { title: 'Workspace' },
   { title: String(route.meta.title || 'CRM'), disabled: true },
 ]);
 
-watch(activeWorkspaceId, async (id) => {
+async function switchWorkspace(id: string) {
   if (!id || id === route.params.workspaceId) return;
   switching.value = true;
   const suffix = route.path.replace(/^\/[^/]+/, '') || '';
-  await router.push(`/${id}${suffix}`);
-  switching.value = false;
-});
-
-watch(
-  [() => route.params.workspaceId, workspaces],
-  ([id]) => {
-    if (typeof id === 'string' && workspaces.value.some((workspace) => workspace.id === id)) {
-      activeWorkspaceId.value = id;
-    }
-  },
-  { immediate: true },
-);
+  try {
+    await router.push(`/${id}${suffix}`);
+  } finally {
+    switching.value = false;
+  }
+}
 
 const submitWorkspace = async () => {
   if (!newWorkspaceName.value.trim()) return;
   creating.value = true;
   try {
     const workspace = await createWorkspace(newWorkspaceName.value);
-    if (workspace) activeWorkspaceId.value = workspace.id;
+    if (workspace) await switchWorkspace(workspace.id);
     newWorkspaceName.value = '';
     createDialog.value = false;
   } finally {
@@ -55,7 +54,7 @@ const submitWorkspace = async () => {
   <v-app-bar density="compact" flat class="border-b">
     <v-select
       v-if="loading || workspaces.length"
-      v-model="activeWorkspaceId"
+      v-model="selectedWorkspaceId"
       :items="workspaces"
       item-title="name"
       item-value="id"

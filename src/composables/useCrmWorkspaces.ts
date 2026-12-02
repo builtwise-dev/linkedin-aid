@@ -1,4 +1,4 @@
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import { gql, type DocumentNode } from '@apollo/client';
 import { useMutation, useQuery } from '@vue/apollo-composable';
 import { apolloClient } from '@/graphql/client';
@@ -46,7 +46,6 @@ export interface CrmWorkspaceMember {
   joinedAt: string;
 }
 
-const selectedKey = 'crm-active-workspace';
 const workspacesQuery = gql(workspaceListSource) as DocumentNode;
 const invitationsQuery = gql(invitationsSource) as DocumentNode;
 const sentInvitationsQuery = gql(sentInvitationsSource) as DocumentNode;
@@ -66,23 +65,6 @@ export function useCrmWorkspaces() {
   const invitations = computed(
     () => invitationsResult.result.value?.pendingWorkspaceInvitations ?? [],
   );
-  const activeWorkspaceId = ref(localStorage.getItem(selectedKey) ?? '');
-
-  watch(
-    [workspaces, activeWorkspaceId],
-    ([items, id]) => {
-      if (!items.some((item) => item.id === id)) activeWorkspaceId.value = items[0]?.id ?? '';
-    },
-    { immediate: true },
-  );
-  watch(
-    activeWorkspaceId,
-    (id) => {
-      if (id) localStorage.setItem(selectedKey, id);
-    },
-    { immediate: true },
-  );
-
   const create = useMutation<{ createCrmWorkspace: CrmWorkspace }, { name: string }>(
     gql(createWorkspaceSource) as DocumentNode,
   );
@@ -118,7 +100,6 @@ export function useCrmWorkspaces() {
   return {
     workspaces,
     invitations,
-    activeWorkspaceId,
     loading: computed(() => workspacesResult.loading.value || invitationsResult.loading.value),
     refresh: async () => Promise.all([workspacesResult.refetch(), invitationsResult.refetch()]),
     createWorkspace: async (name: string) => {
@@ -165,8 +146,7 @@ export function useCrmWorkspaces() {
     acceptInvitation: async (invitationId: string) => {
       const result = await accept.mutate({ variables: { invitationId } });
       await Promise.all([workspacesResult.refetch(), invitationsResult.refetch()]);
-      const acceptedWorkspaceId = result?.data?.acceptWorkspaceInvitation.id;
-      if (acceptedWorkspaceId) activeWorkspaceId.value = acceptedWorkspaceId;
+      return result?.data?.acceptWorkspaceInvitation;
     },
     declineInvitation: async (invitationId: string) => {
       const result = await decline.mutate({ variables: { invitationId } });

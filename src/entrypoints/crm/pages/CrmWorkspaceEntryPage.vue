@@ -4,13 +4,13 @@ import { useRouter } from 'vue-router';
 import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
 
 const router = useRouter();
-const { workspaces, activeWorkspaceId, loading } = useCrmWorkspaces();
+const { workspaces, loading } = useCrmWorkspaces();
 
 watch(
   [loading, workspaces],
   ([isLoading, items]) => {
     if (isLoading) return;
-    const workspaceId = activeWorkspaceId.value || items[0]?.id;
+    const workspaceId = items[0]?.id;
     if (workspaceId) void router.replace(`/${workspaceId}`);
   },
   { immediate: true },
