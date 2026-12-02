@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { useAuth } from '@/composables/useAuth';
 import type { CrmWorkspaceMember, SentWorkspaceInvitation } from '@/composables/useCrmWorkspaces';
 import { emailComparisonKey, workspaceInviteEmailSchema } from '@/schemas/workspace';
+import { useSnackbar } from '@/composables/useSnackbar';
 
 const props = defineProps<{
   modelValue: boolean;
@@ -21,6 +22,7 @@ const emit = defineEmits<{
   sent: [];
 }>();
 const { user } = useAuth();
+const { notifyError, notifySuccess, errorText } = useSnackbar();
 const open = computed({
   get: () => props.modelValue,
   set: (value: boolean) => emit('update:modelValue', value),
@@ -28,7 +30,6 @@ const open = computed({
 const email = ref('');
 const role = ref<'admin' | 'member'>('member');
 const error = ref('');
-const success = ref(false);
 const sending = ref(false);
 const parsedEmail = computed(() => workspaceInviteEmailSchema.safeParse(email.value));
 
@@ -75,10 +76,10 @@ const sendInvite = async () => {
     await props.inviteToWorkspace(props.workspaceId, result.data, role.value);
     email.value = '';
     open.value = false;
-    success.value = true;
+    notifySuccess('Invitation sent.');
     emit('sent');
   } catch (sendError) {
-    error.value = sendError instanceof Error ? sendError.message : 'Could not send invitation.';
+    notifyError(errorText(sendError, 'Could not send invitation.'));
   } finally {
     sending.value = false;
   }
@@ -129,6 +130,4 @@ const sendInvite = async () => {
       </v-card-actions>
     </v-card>
   </v-dialog>
-
-  <v-snackbar v-model="success" color="success" timeout="5000">Invitation sent.</v-snackbar>
 </template>

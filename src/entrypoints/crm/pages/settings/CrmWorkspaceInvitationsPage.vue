@@ -3,22 +3,22 @@ import { ref } from 'vue';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
 import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
 import CrmWorkspaceAvatar from '@/components/crm/CrmWorkspaceAvatar.vue';
+import { useSnackbar } from '@/composables/useSnackbar';
 
 const { invitations, loading, acceptInvitation, declineInvitation } = useCrmWorkspaces();
+const { notifyError, notifySuccess, errorText } = useSnackbar();
 const processingInvitationId = ref('');
 const processingResponse = ref<'accept' | 'decline' | ''>('');
-const invitationError = ref('');
 
 const respondToInvitation = async (invitationId: string, response: 'accept' | 'decline') => {
   processingInvitationId.value = invitationId;
   processingResponse.value = response;
-  invitationError.value = '';
   try {
     if (response === 'accept') await acceptInvitation(invitationId);
     else await declineInvitation(invitationId);
+    notifySuccess(response === 'accept' ? 'Invitation accepted.' : 'Invitation declined.');
   } catch (error) {
-    invitationError.value =
-      error instanceof Error ? error.message : `Could not ${response} invitation.`;
+    notifyError(errorText(error, `Could not ${response} invitation.`));
   } finally {
     processingInvitationId.value = '';
     processingResponse.value = '';
@@ -35,10 +35,6 @@ const respondToInvitation = async (invitationId: string, response: 'accept' | 'd
     />
 
     <v-progress-linear v-if="loading" indeterminate color="primary" class="mb-4" />
-    <v-alert v-if="invitationError" type="error" variant="tonal" class="mb-4">
-      {{ invitationError }}
-    </v-alert>
-
     <v-card rounded="xl" elevation="0" border>
       <v-list v-if="invitations.length" lines="two">
         <v-list-item v-for="invitation in invitations" :key="invitation.id">

@@ -9,6 +9,7 @@ import {
   type SentWorkspaceInvitation,
 } from '@/composables/useCrmWorkspaces';
 import CrmWorkspaceInviteDialog from './CrmWorkspaceInviteDialog.vue';
+import { useSnackbar } from '@/composables/useSnackbar';
 
 const memberLimit = 100;
 const props = defineProps<{
@@ -32,14 +33,13 @@ const props = defineProps<{
 const members = ref<CrmWorkspaceMember[]>([]);
 const router = useRouter();
 const { user } = useAuth();
+const { notifyError, notifySuccess, errorText } = useSnackbar();
 const invitations = ref<SentWorkspaceInvitation[]>([]);
 const loadingMembers = ref(false);
 const loadingInvitations = ref(false);
 const membersError = ref('');
 const invitationsError = ref('');
-const withdrawError = ref('');
 const withdrawingId = ref('');
-const memberActionError = ref('');
 const processingMemberId = ref('');
 const memberToRemove = ref<CrmWorkspaceMember | null>(null);
 const removeDialog = ref(false);
@@ -109,13 +109,13 @@ watch(
 
 const withdraw = async (invitationId: string) => {
   withdrawingId.value = invitationId;
-  withdrawError.value = '';
   try {
     const withdrawn = await props.withdrawWorkspaceInvitation(invitationId);
     if (!withdrawn) throw new Error('Invitation could not be withdrawn.');
     await refresh();
+    notifySuccess('Invitation withdrawn.');
   } catch (error) {
-    withdrawError.value = error instanceof Error ? error.message : 'Could not withdraw invitation.';
+    notifyError(errorText(error, 'Could not withdraw invitation.'));
   } finally {
     withdrawingId.value = '';
   }
@@ -124,15 +124,14 @@ const withdraw = async (invitationId: string) => {
 const changeRole = async (member: CrmWorkspaceMember, role: 'admin' | 'member') => {
   if (member.role === role) return;
   processingMemberId.value = member.userId;
-  memberActionError.value = '';
   try {
     if (!(await props.updateWorkspaceMemberRole(props.workspace.id, member.userId, role))) {
       throw new Error('Member permissions could not be updated.');
     }
     await refresh();
+    notifySuccess('Member permissions updated.');
   } catch (error) {
-    memberActionError.value =
-      error instanceof Error ? error.message : 'Could not update member permissions.';
+    notifyError(errorText(error, 'Could not update member permissions.'));
   } finally {
     processingMemberId.value = '';
   }
@@ -142,7 +141,6 @@ const removeMember = async () => {
   if (!memberToRemove.value) return;
   const member = memberToRemove.value;
   processingMemberId.value = member.userId;
-  memberActionError.value = '';
   try {
     if (!(await props.removeWorkspaceMember(props.workspace.id, member.userId))) {
       throw new Error('Member could not be removed.');
@@ -150,8 +148,9 @@ const removeMember = async () => {
     removeDialog.value = false;
     memberToRemove.value = null;
     await refresh();
+    notifySuccess('Member removed.');
   } catch (error) {
-    memberActionError.value = error instanceof Error ? error.message : 'Could not remove member.';
+    notifyError(errorText(error, 'Could not remove member.'));
   } finally {
     processingMemberId.value = '';
   }
@@ -159,15 +158,15 @@ const removeMember = async () => {
 
 const leaveWorkspace = async () => {
   leaving.value = true;
-  memberActionError.value = '';
   try {
     if (!(await props.leaveWorkspace(props.workspace.id))) {
       throw new Error('Could not leave workspace.');
     }
     leaveDialog.value = false;
+    notifySuccess('You left the workspace.');
     await router.push({ name: 'crm-settings-workspaces' });
   } catch (error) {
-    memberActionError.value = error instanceof Error ? error.message : 'Could not leave workspace.';
+    notifyError(errorText(error, 'Could not leave workspace.'));
   } finally {
     leaving.value = false;
   }
@@ -217,15 +216,6 @@ const leaveWorkspace = async () => {
 
     <v-alert v-if="membersError" type="error" variant="tonal" density="compact" class="mx-4 mb-4">
       {{ membersError }}
-    </v-alert>
-    <v-alert
-      v-if="memberActionError"
-      type="error"
-      variant="tonal"
-      density="compact"
-      class="mx-4 mb-4"
-    >
-      {{ memberActionError }}
     </v-alert>
     <v-list v-if="members.length" lines="two">
       <v-list-item v-for="member in members" :key="member.userId">
@@ -329,15 +319,6 @@ const leaveWorkspace = async () => {
         class="mx-4 mb-4"
       >
         {{ invitationsError }}
-      </v-alert>
-      <v-alert
-        v-if="withdrawError"
-        type="error"
-        variant="tonal"
-        density="compact"
-        class="mx-4 mb-4"
-      >
-        {{ withdrawError }}
       </v-alert>
       <v-list v-if="pendingInvitations.length" lines="two">
         <v-list-item v-for="invitation in pendingInvitations" :key="invitation.id">

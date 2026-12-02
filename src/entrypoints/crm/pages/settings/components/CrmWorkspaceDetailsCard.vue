@@ -3,6 +3,7 @@ import { ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { hasWorkspaceAdminAccess, type CrmWorkspace } from '@/composables/useCrmWorkspaces';
 import CrmWorkspaceAvatar from '@/components/crm/CrmWorkspaceAvatar.vue';
+import { useSnackbar } from '@/composables/useSnackbar';
 
 const props = defineProps<{
   workspace: CrmWorkspace;
@@ -11,10 +12,9 @@ const props = defineProps<{
   ownedWorkspaceCount: number;
 }>();
 const router = useRouter();
+const { notifyError, notifySuccess, errorText } = useSnackbar();
 const name = ref(props.workspace.name);
 const saving = ref(false);
-const error = ref('');
-const saved = ref(false);
 const deleteDialog = ref(false);
 const deleting = ref(false);
 
@@ -30,15 +30,13 @@ const saveName = async () => {
   if (!normalizedName || normalizedName === props.workspace.name || saving.value) return;
 
   saving.value = true;
-  error.value = '';
   try {
     const updated = await props.updateWorkspaceName(props.workspace.id, normalizedName);
     if (!updated) throw new Error('Workspace name could not be updated.');
     name.value = updated.name;
-    saved.value = true;
+    notifySuccess('Workspace name updated.');
   } catch (saveError) {
-    error.value =
-      saveError instanceof Error ? saveError.message : 'Could not update workspace name.';
+    notifyError(errorText(saveError, 'Could not update workspace name.'));
   } finally {
     saving.value = false;
   }
@@ -47,16 +45,15 @@ const saveName = async () => {
 const removeWorkspace = async () => {
   if (deleting.value) return;
   deleting.value = true;
-  error.value = '';
   try {
     if (!(await props.deleteWorkspace(props.workspace.id))) {
       throw new Error('Workspace could not be deleted.');
     }
     deleteDialog.value = false;
+    notifySuccess('Workspace deleted.');
     await router.push({ name: 'crm-settings-workspaces' });
   } catch (deleteError) {
-    error.value =
-      deleteError instanceof Error ? deleteError.message : 'Could not delete workspace.';
+    notifyError(errorText(deleteError, 'Could not delete workspace.'));
   } finally {
     deleting.value = false;
   }
@@ -101,9 +98,6 @@ const removeWorkspace = async () => {
           Save name
         </v-btn>
       </div>
-      <v-alert v-if="error" type="error" variant="tonal" density="compact" class="mt-3">
-        {{ error }}
-      </v-alert>
       <div class="d-flex align-center ga-2 mt-4">
         <span class="text-body-2 text-medium-emphasis">Your role:</span>
         <v-chip color="primary" variant="tonal" size="small" class="text-capitalize">
@@ -155,6 +149,4 @@ const removeWorkspace = async () => {
       </v-card-actions>
     </v-card>
   </v-dialog>
-
-  <v-snackbar v-model="saved" color="success" timeout="5000">Workspace name updated.</v-snackbar>
 </template>

@@ -4,28 +4,29 @@ import { useRouter } from 'vue-router';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
 import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
 import CrmWorkspaceAvatar from '@/components/crm/CrmWorkspaceAvatar.vue';
+import { useSnackbar } from '@/composables/useSnackbar';
 
 const router = useRouter();
 const { workspaces, loading, createWorkspace } = useCrmWorkspaces();
+const { notifyError, notifySuccess, errorText } = useSnackbar();
 const createDialog = ref(false);
 const newWorkspaceName = ref('');
 const creating = ref(false);
-const createError = ref('');
 
 const submitWorkspace = async () => {
   const name = newWorkspaceName.value.trim();
   if (!name || creating.value) return;
 
   creating.value = true;
-  createError.value = '';
   try {
     const workspace = await createWorkspace(name);
     if (!workspace) throw new Error('Workspace could not be created.');
+    notifySuccess('Workspace created.');
     createDialog.value = false;
     newWorkspaceName.value = '';
     await router.push({ name: 'crm-settings-workspace-detail', params: { id: workspace.id } });
   } catch (error) {
-    createError.value = error instanceof Error ? error.message : 'Could not create workspace.';
+    notifyError(errorText(error, 'Could not create workspace.'));
   } finally {
     creating.value = false;
   }
@@ -103,9 +104,6 @@ const submitWorkspace = async () => {
           maxlength="80"
           @keydown.enter="submitWorkspace"
         />
-        <v-alert v-if="createError" type="error" variant="tonal" density="compact">
-          {{ createError }}
-        </v-alert>
       </v-card-text>
       <v-card-actions class="px-6 pb-5">
         <v-spacer />
