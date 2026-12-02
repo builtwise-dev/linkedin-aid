@@ -3,18 +3,26 @@ const navigation = [
   {
     groupName: 'Settings',
     items: [
-      { title: 'General', icon: 'mdi-cog-outline', to: '/settings/general' },
-      { title: 'Profile', icon: 'mdi-account-outline', to: '/settings/profile' },
-      { title: 'Workspaces', icon: 'mdi-account-group-outline', to: '/settings/workspaces' },
-      { title: 'Subscription', icon: 'mdi-credit-card-outline', to: '/settings/subscription' },
+      { title: 'General', icon: 'mdi-cog-outline', to: { name: 'crm-settings-general' } },
+      { title: 'Profile', icon: 'mdi-account-outline', to: { name: 'crm-settings-profile' } },
+      {
+        title: 'Workspaces',
+        icon: 'mdi-account-group-outline',
+        to: { name: 'crm-settings-workspaces' },
+      },
+      {
+        title: 'Subscription',
+        icon: 'mdi-credit-card-outline',
+        to: { name: 'crm-settings-subscription' },
+      },
     ],
   },
   {
     groupName: 'Tools',
     items: [
-      { title: 'AI', icon: 'mdi-auto-fix', to: '/settings/tools/ai' },
-      { title: 'Plugins', icon: 'mdi-puzzle-outline', to: '/settings/tools/plugins' },
-      { title: 'Integrations', icon: 'mdi-connection', to: '/settings/tools/integrations' },
+      { title: 'AI', icon: 'mdi-auto-fix', to: { name: 'crm-settings-ai' } },
+      { title: 'Plugins', icon: 'mdi-puzzle-outline', to: { name: 'crm-settings-plugins' } },
+      { title: 'Integrations', icon: 'mdi-connection', to: { name: 'crm-settings-integrations' } },
     ],
   },
 ];
@@ -39,7 +47,7 @@ const navigation = [
       <v-list-subheader>{{ group.groupName }}</v-list-subheader>
       <v-list-item
         v-for="item in group.items"
-        :key="item.to"
+        :key="item.to.name"
         :to="item.to"
         :prepend-icon="item.icon"
         :title="item.title"
@@ -50,7 +58,12 @@ const navigation = [
     <template #append>
       <v-divider />
       <v-list nav>
-        <v-list-item to="/" prepend-icon="mdi-arrow-left" title="Back to CRM" />
+        <v-list-item
+          :to="crmHomeRoute"
+          :disabled="!crmHomeRoute"
+          prepend-icon="mdi-arrow-left"
+          title="Back to CRM"
+        />
       </v-list>
     </template>
   </v-navigation-drawer>

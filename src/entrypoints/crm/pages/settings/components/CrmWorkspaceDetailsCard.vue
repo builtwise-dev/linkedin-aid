@@ -53,7 +53,7 @@ const removeWorkspace = async () => {
       throw new Error('Workspace could not be deleted.');
     }
     deleteDialog.value = false;
-    await router.push('/settings/workspaces');
+    await router.push({ name: 'crm-settings-workspaces' });
   } catch (deleteError) {
     error.value =
       deleteError instanceof Error ? deleteError.message : 'Could not delete workspace.';

@@ -1,36 +1,38 @@
-import {
-  createRouter,
-  createWebHashHistory,
-} from 'vue-router';
+import { createRouter, createWebHashHistory } from 'vue-router';
 
 // Root pages
 const SettingsGeneralPage = () => import('@/entrypoints/settings/pages/SettingsGeneralPage.vue');
-const SettingsCapturedDataPage = () => import('@/entrypoints/settings/pages/captured-data/index.vue');
-const CapturedDataPermanentPage = () => import('@/entrypoints/settings/pages/captured-data/CapturedDataPermanentPage.vue');
-const CapturedDataSessionsPage = () => import('@/entrypoints/settings/pages/captured-data/CapturedDataSessionsPage.vue');
+const SettingsCapturedDataPage = () =>
+  import('@/entrypoints/settings/pages/captured-data/index.vue');
+const CapturedDataPermanentPage = () =>
+  import('@/entrypoints/settings/pages/captured-data/CapturedDataPermanentPage.vue');
+const CapturedDataSessionsPage = () =>
+  import('@/entrypoints/settings/pages/captured-data/CapturedDataSessionsPage.vue');
 const SettingsTitlesPage = () => import('@/entrypoints/settings/pages/SettingsTitlesPage.vue');
 const SettingsCopyPage = () => import('@/entrypoints/settings/pages/SettingsCopyPage.vue');
 
 export const router = createRouter({
   history: createWebHashHistory(),
   routes: [
-    { path: '/', component: SettingsGeneralPage },
+    { path: '/', name: 'settings-general', component: SettingsGeneralPage },
     {
       path: '/captured-data',
-      redirect: '/captured-data/permanent',
+      redirect: { name: 'settings-captured-data-permanent' },
       component: SettingsCapturedDataPage,
       children: [
         {
           path: 'permanent',
+          name: 'settings-captured-data-permanent',
           component: CapturedDataPermanentPage,
         },
         {
           path: 'sessions',
+          name: 'settings-captured-data-sessions',
           component: CapturedDataSessionsPage,
         },
       ],
     },
-    { path: '/titles', component: SettingsTitlesPage },
-    { path: '/copy', component: SettingsCopyPage },
+    { path: '/titles', name: 'settings-titles', component: SettingsTitlesPage },
+    { path: '/copy', name: 'settings-copy', component: SettingsCopyPage },
   ],
 });

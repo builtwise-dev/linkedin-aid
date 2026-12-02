@@ -21,7 +21,7 @@ export const settingsRoutes: RouteRecordRaw[] = [
     path: '/settings',
     component: CrmSettingsView,
     children: [
-      { path: '', redirect: '/settings/general' },
+      { path: '', redirect: { name: 'crm-settings-general' } },
       {
         path: 'general',
         name: 'crm-settings-general',

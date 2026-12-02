@@ -37,7 +37,14 @@ const totalActions = computed(() => groups.reduce((total, group) => total + grou
     description="Choose a useful next step and add it to Tasks when you are ready"
   >
     <template #append>
-      <v-btn variant="tonal" prepend-icon="mdi-radar" to="/actions/signals" class="mr-4">Configure signals</v-btn>
+      <v-btn
+        variant="tonal"
+        prepend-icon="mdi-radar"
+        :to="{ name: 'crm-action-signals' }"
+        class="mr-4"
+      >
+        Configure signals
+      </v-btn>
     </template>
   </CrmPageNavBar>
 
@@ -53,8 +60,22 @@ const totalActions = computed(() => groups.reduce((total, group) => total + grou
         </div>
 
         <div class="d-flex justify-center ga-2 mt-4">
-          <v-btn variant="tonal" color="primary" prepend-icon="mdi-radar" to="/actions/signals">Choose signals to monitor</v-btn>
-          <v-btn variant="text" color="primary" prepend-icon="mdi-check-circle-outline" to="/tasks">View tasks</v-btn>
+          <v-btn
+            variant="tonal"
+            color="primary"
+            prepend-icon="mdi-radar"
+            :to="{ name: 'crm-action-signals' }"
+          >
+            Choose signals to monitor
+          </v-btn>
+          <v-btn
+            variant="text"
+            color="primary"
+            prepend-icon="mdi-check-circle-outline"
+            :to="{ name: 'crm-tasks' }"
+          >
+            View tasks
+          </v-btn>
         </div>
       </v-card-text>
     </v-card>

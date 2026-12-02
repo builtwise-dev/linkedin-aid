@@ -6,7 +6,9 @@ import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
 defineProps<{ id: string }>();
 
 const route = useRoute();
-const pluginsPath = route.path.startsWith('/settings/') ? '/settings/tools/plugins' : '/plugins';
+const pluginsPath = route.path.startsWith('/settings/')
+  ? { name: 'crm-settings-plugins' }
+  : { name: 'crm-plugins' };
 const enabled = ref(false);
 const domains = ref(['chatgpt.com', 'claude.ai', 'gemini.google.com']);
 const domainInput = ref('');

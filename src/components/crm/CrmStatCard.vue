@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import type { RouteLocationRaw } from 'vue-router';
+
 defineProps<{
   title: string;
   value: number;
   icon: string;
   color: string;
-  to: string;
+  to: RouteLocationRaw;
 }>();
 </script>
 

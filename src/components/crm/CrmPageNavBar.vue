@@ -1,9 +1,11 @@
 <script lang="ts" setup>
+import type { RouteLocationRaw } from 'vue-router';
+
 interface Props {
   title: string;
   description?: string;
   icon?: string;
-  backTo?: string;
+  backTo?: RouteLocationRaw;
 }
 defineProps<Props>();
 </script>

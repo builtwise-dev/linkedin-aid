@@ -15,10 +15,10 @@ const { workspaces, invitations } = useCrmWorkspaces();
         title="All workspaces"
         color="primary"
         exact
-        to="/settings/workspaces"
+        :to="{ name: 'crm-settings-workspaces' }"
       />
       <v-list-item
-        to="/settings/workspaces/invitations"
+        :to="{ name: 'crm-settings-workspace-invitations' }"
         prepend-icon="mdi-email-outline"
         title="Invitations"
         color="primary"
@@ -37,7 +37,7 @@ const { workspaces, invitations } = useCrmWorkspaces();
       <v-list-item
         v-for="workspace in workspaces"
         :key="workspace.id"
-        :to="`/settings/workspaces/${workspace.id}`"
+        :to="{ name: 'crm-settings-workspace-detail', params: { id: workspace.id } }"
         :title="workspace.name"
         :active="route.params.id === workspace.id"
         color="primary"

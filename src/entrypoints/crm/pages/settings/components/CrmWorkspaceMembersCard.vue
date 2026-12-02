@@ -165,7 +165,7 @@ const leaveWorkspace = async () => {
       throw new Error('Could not leave workspace.');
     }
     leaveDialog.value = false;
-    await router.push('/settings/workspaces');
+    await router.push({ name: 'crm-settings-workspaces' });
   } catch (error) {
     memberActionError.value = error instanceof Error ? error.message : 'Could not leave workspace.';
   } finally {

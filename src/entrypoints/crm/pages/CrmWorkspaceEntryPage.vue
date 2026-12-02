@@ -11,7 +11,7 @@ watch(
   ([isLoading, items]) => {
     if (isLoading) return;
     const workspaceId = items[0]?.id;
-    if (workspaceId) void router.replace(`/${workspaceId}`);
+    if (workspaceId) void router.replace({ name: 'crm-home', params: { workspaceId } });
   },
   { immediate: true },
 );

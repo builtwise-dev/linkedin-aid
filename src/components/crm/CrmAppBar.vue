@@ -28,9 +28,8 @@ const breadcrumbs = computed(() => [
 async function switchWorkspace(id: string) {
   if (!id || id === route.params.workspaceId) return;
   switching.value = true;
-  const suffix = route.path.replace(/^\/[^/]+/, '') || '';
   try {
-    await router.push(`/${id}${suffix}`);
+    await router.push({ name: route.name!, params: { ...route.params, workspaceId: id } });
   } finally {
     switching.value = false;
   }

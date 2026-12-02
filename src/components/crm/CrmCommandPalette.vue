@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRouter, type RouteLocationRaw } from 'vue-router';
 import { useHotkey } from 'vuetify';
 import { VCommandPalette } from 'vuetify/labs/VCommandPalette';
 import { useCrmCompanies, useCrmPeople } from '@/composables/useCrmData';
@@ -15,7 +15,7 @@ interface Page {
   title: string;
   subtitle: string;
   prependIcon?: string;
-  to: string;
+  to: RouteLocationRaw;
   hotkey?: string;
 }
 
@@ -24,82 +24,82 @@ const pages: Page[] = [
     title: 'Home',
     subtitle: 'CRM overview',
     prependIcon: 'mdi-home-outline',
-    to: '/',
+    to: { name: 'crm-home' },
     hotkey: 'g-h',
   },
   {
     title: 'People',
     subtitle: 'Browse saved people',
     prependIcon: 'mdi-account-multiple-outline',
-    to: '/people',
+    to: { name: 'crm-people' },
     hotkey: 'g-p',
   },
   {
     title: 'Companies',
     subtitle: 'Browse saved companies',
     prependIcon: 'mdi-domain',
-    to: '/companies',
+    to: { name: 'crm-companies' },
     hotkey: 'g-c',
   },
   {
     title: 'Tasks',
     subtitle: 'Follow-ups and reminders',
     prependIcon: 'mdi-check-circle-outline',
-    to: '/tasks',
+    to: { name: 'crm-tasks' },
     hotkey: 'g-t',
   },
   {
     title: 'Calendar',
     subtitle: 'Workspace calendar',
     prependIcon: 'mdi-calendar-month-outline',
-    to: '/calendar',
+    to: { name: 'crm-calendar' },
   },
   {
     title: 'Actions',
     subtitle: 'CRM actions and signals',
     prependIcon: 'mdi-lightning-bolt-outline',
-    to: '/actions',
+    to: { name: 'crm-actions' },
   },
   {
     title: 'Deals',
     subtitle: 'Revenue pipeline',
     prependIcon: 'mdi-handshake-outline',
-    to: '/deals',
+    to: { name: 'crm-deals' },
     hotkey: 'g-d',
   },
   {
     title: 'Activity',
     subtitle: 'Recent CRM activity',
     prependIcon: 'mdi-timeline-text-outline',
-    to: '/activity',
+    to: { name: 'crm-activity' },
     hotkey: 'g-a',
   },
   {
     title: 'Organize',
     subtitle: 'Manage CRM tags',
     prependIcon: 'mdi-tag-multiple-outline',
-    to: '/organize',
+    to: { name: 'crm-segments' },
     hotkey: 'g-o',
   },
   {
     title: 'AI',
     subtitle: 'Configure CRM AI tools',
     prependIcon: 'mdi-auto-fix',
-    to: '/settings/tools/ai',
+    to: { name: 'crm-settings-ai' },
   },
   {
     title: 'Integrations',
     subtitle: 'Connected tools',
     prependIcon: 'mdi-connection',
-    to: '/settings/tools/integrations',
+    to: { name: 'crm-settings-integrations' },
   },
   {
     title: 'Plugins',
     subtitle: 'CRM extensions',
     prependIcon: 'mdi-puzzle-outline',
-    to: '/settings/tools/plugins',
+    to: { name: 'crm-settings-plugins' },
   },
-].map((item) => ({ ...item, value: `page:${item.to}` }));
+].map((item) => ({ ...item, value: `page:${item.to.name}` }));
 
 const items = computed(() => {
   const term = search.value.trim().toLowerCase();
@@ -126,7 +126,7 @@ const items = computed(() => {
         title,
         subtitle: `Person · ${detail}`,
         prependIcon: 'mdi-account-outline',
-        to: '/people',
+        to: { name: 'crm-people' },
         value: `person:${person.id}`,
       };
     })
@@ -138,7 +138,7 @@ const items = computed(() => {
       title: company.name,
       subtitle: `Company · ${[company.industry, company.location].filter(Boolean).join(' · ') || 'Saved company'}`,
       prependIcon: 'mdi-domain',
-      to: '/companies',
+      to: { name: 'crm-companies' },
       value: `company:${company.id}`,
     }))
     .filter((item) => matches(item.title, item.subtitle))
@@ -147,7 +147,7 @@ const items = computed(() => {
   return [...pageItems, ...personItems, ...companyItems].slice(0, 50);
 });
 
-function selectResult(to: string) {
+function selectResult(to: RouteLocationRaw) {
   open.value = false;
   search.value = '';
   void router.push(to);
@@ -156,7 +156,7 @@ function selectResult(to: string) {
 const pageShortcuts = pages.filter((p) => p.hotkey).map((p) => [p.hotkey, p.to]);
 for (const [shortcut, destination] of pageShortcuts) {
   useHotkey(shortcut, () => {
-    void router.push(destination as string);
+    void router.push(destination as RouteLocationRaw);
   });
 }
 

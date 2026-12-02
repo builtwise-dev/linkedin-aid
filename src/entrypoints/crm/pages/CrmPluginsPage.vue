@@ -4,7 +4,9 @@ import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
 
 const route = useRoute();
 const pluginPath = (id: string) =>
-  route.path.startsWith('/settings/') ? `/settings/tools/plugins/${id}` : `/plugins/${id}`;
+  route.path.startsWith('/settings/')
+    ? { name: 'crm-settings-plugin-detail', params: { id } }
+    : { name: 'crm-plugin-detail', params: { id } };
 
 const plugins = [
   {

@@ -23,7 +23,7 @@ const submitWorkspace = async () => {
     if (!workspace) throw new Error('Workspace could not be created.');
     createDialog.value = false;
     newWorkspaceName.value = '';
-    await router.push(`/settings/workspaces/${workspace.id}`);
+    await router.push({ name: 'crm-settings-workspace-detail', params: { id: workspace.id } });
   } catch (error) {
     createError.value = error instanceof Error ? error.message : 'Could not create workspace.';
   } finally {
@@ -59,7 +59,7 @@ const submitWorkspace = async () => {
         <v-list-item
           v-for="workspace in workspaces"
           :key="workspace.id"
-          :to="`/settings/workspaces/${workspace.id}`"
+          :to="{ name: 'crm-settings-workspace-detail', params: { id: workspace.id } }"
           :title="workspace.name"
           :subtitle="`Your role: ${workspace.role}`"
           append-icon="mdi-chevron-right"

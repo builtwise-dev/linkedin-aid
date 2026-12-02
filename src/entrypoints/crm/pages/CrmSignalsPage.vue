@@ -68,7 +68,7 @@ const stateColor = (state: Signal['state']) => state === 'CRM foundation' ? 'suc
     title="Signals"
     description="Choose which changes should trigger recommended actions"
     icon="mdi-radar"
-    back-to="/actions"
+    :back-to="{ name: 'crm-actions' }"
   />
 
   <v-container>
