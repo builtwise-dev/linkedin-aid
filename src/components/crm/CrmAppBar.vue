@@ -108,6 +108,7 @@ const submitWorkspace = async () => {
       </template>
     </CrmAccountMenu>
     <v-btn
+      :loading="loading"
       icon="mdi-bell-outline"
       aria-label="Notifications"
       class="mr-4"
