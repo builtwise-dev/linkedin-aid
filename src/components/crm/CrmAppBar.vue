@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
+import { useCrmWorkspaces, type CrmWorkspace } from '@/composables/useCrmWorkspaces';
 import CrmAccountMenu from '@/components/crm/CrmAccountMenu.vue';
 import CrmWorkspaceAvatar from '@/components/crm/CrmWorkspaceAvatar.vue';
 
@@ -14,10 +14,13 @@ const createDialog = ref(false);
 const newWorkspaceName = ref('');
 const creating = ref(false);
 const switching = ref(false);
-const selectedWorkspaceId = computed({
-  get: () => (typeof route.params.workspaceId === 'string' ? route.params.workspaceId : ''),
-  set: (id: string) => {
-    void switchWorkspace(id);
+const selectedWorkspace = computed<CrmWorkspace | null>({
+  get: () => {
+    const id = typeof route.params.workspaceId === 'string' ? route.params.workspaceId : '';
+    return workspaces.value.find((workspace) => workspace.id === id) ?? null;
+  },
+  set: (workspace: CrmWorkspace | null) => {
+    if (workspace) void switchWorkspace(workspace.id);
   },
 });
 const breadcrumbs = computed(() => [
@@ -53,10 +56,11 @@ const submitWorkspace = async () => {
   <v-app-bar density="compact" flat class="border-b">
     <v-select
       v-if="loading || workspaces.length"
-      v-model="selectedWorkspaceId"
+      v-model="selectedWorkspace"
       :items="workspaces"
       item-title="name"
       item-value="id"
+      return-object
       label="Workspace"
       density="compact"
       variant="solo-filled"
