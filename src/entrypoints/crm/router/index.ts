@@ -16,6 +16,9 @@ router.afterEach((to, from) => {
     typeof nextWorkspaceId === 'string' &&
     previousWorkspaceId !== nextWorkspaceId
   ) {
-    void apolloClient.resetStore();
+    void apolloClient.resetStore().catch((error: unknown) => {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      console.error('Failed to reset the CRM cache after switching workspaces.', error);
+    });
   }
 });
