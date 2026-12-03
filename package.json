@@ -20,6 +20,7 @@
     "@apollo/client": "^4.3.8",
     "@dicebear/core": "^11.1.0",
     "@dicebear/styles": "^11.1.0",
+    "@dnd-kit/vue": "^0.5.3",
     "@mdi/font": "^7.4.47",
     "@vue/apollo-composable": "^5.0.0-beta.1",
     "@vueuse/core": "^15.1.0",
