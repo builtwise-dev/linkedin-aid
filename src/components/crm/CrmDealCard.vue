@@ -2,38 +2,11 @@
 import { computed, ref } from 'vue';
 import type { ComponentPublicInstance } from 'vue';
 import { useDraggable } from '@dnd-kit/vue';
-
-interface Stage {
-  id: string;
-  name: string;
-  position: number;
-  category: string;
-}
-interface Person {
-  id: string;
-  firstName?: string | null;
-  lastName?: string | null;
-}
-interface Deal {
-  id: string;
-  title: string;
-  description?: string | null;
-  amount?: string | null;
-  currency: string;
-  expectedCloseAt?: string | null;
-  closedAt?: string | null;
-  companyId: string;
-  pipelineId: string;
-  stageId: string;
-  company: { id: string; name: string };
-  stage: Stage;
-  people: { personId: string; person: Person }[];
-  updatedAt: string;
-}
+import type { Deal, DealPerson, DealStage } from '@/types/crm/deals';
 
 const props = defineProps<{
   deal: Deal;
-  stages: Stage[];
+  stages: DealStage[];
   disabled: boolean;
 }>();
 
@@ -50,7 +23,7 @@ const { isDragging } = useDraggable({
   element: draggableElement,
 });
 
-function personName(person: Person) {
+function personName(person: DealPerson) {
   return [person.firstName, person.lastName].filter(Boolean).join(' ') || 'Unnamed person';
 }
 

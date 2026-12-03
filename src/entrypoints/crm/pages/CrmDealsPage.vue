@@ -1,10 +1,20 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { DragDropProvider, type DragEndEvent } from '@dnd-kit/vue';
+import type { DragEndEvent } from '@dnd-kit/vue';
 import { gql, type DocumentNode } from '@apollo/client';
 import { useMutation, useQuery } from '@vue/apollo-composable';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
-import CrmDealColumn from '@/components/crm/CrmDealColumn.vue';
+import CrmDealsToolbar from '@/components/crm/CrmDealsToolbar.vue';
+import CrmDealsBoard from '@/components/crm/CrmDealsBoard.vue';
+import CrmDealDialog from '@/components/crm/CrmDealDialog.vue';
+import CrmPipelineDialog from '@/components/crm/CrmPipelineDialog.vue';
+import type {
+  Deal,
+  DealFormValues,
+  DealPerson,
+  DealPipeline,
+  PipelineFormValues,
+} from '@/types/crm/deals';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useSnackbar } from '@/composables/useSnackbar';
 import dealsSource from '@/graphql/operations/crm-deals.graphql?raw';
@@ -14,44 +24,11 @@ import deleteDealSource from '@/graphql/operations/delete-crm-deal.graphql?raw';
 import createPipelineSource from '@/graphql/operations/create-crm-pipeline.graphql?raw';
 import deletePipelineSource from '@/graphql/operations/delete-crm-pipeline.graphql?raw';
 
-interface Stage {
-  id: string;
-  name: string;
-  position: number;
-  category: string;
-}
-interface Person {
-  id: string;
-  firstName?: string | null;
-  lastName?: string | null;
-}
-interface Pipeline {
-  id: string;
-  name: string;
-  isDefault: boolean;
-  stages: Stage[];
-}
-interface Deal {
-  id: string;
-  title: string;
-  description?: string | null;
-  amount?: string | null;
-  currency: string;
-  expectedCloseAt?: string | null;
-  closedAt?: string | null;
-  companyId: string;
-  pipelineId: string;
-  stageId: string;
-  company: { id: string; name: string };
-  stage: Stage;
-  people: { personId: string; person: Person }[];
-  updatedAt: string;
-}
 interface WorkspaceData {
-  salesPipelines: Pipeline[];
+  salesPipelines: DealPipeline[];
   dealsList: Deal[];
   companies: { id: string; name: string }[];
-  people: Person[];
+  people: DealPerson[];
 }
 
 const selectedPipelineId = ref('');
@@ -105,7 +82,7 @@ const deleteMutation = useMutation<{ deleteDeal: boolean }, { dealId: string }>(
   gql(deleteDealSource) as DocumentNode,
 );
 const pipelineMutation = useMutation<
-  { createSalesPipeline: Pipeline },
+  { createSalesPipeline: DealPipeline },
   { name: string; stages: string[] }
 >(gql(createPipelineSource) as DocumentNode);
 const pipelineDeleteMutation = useMutation<
@@ -115,18 +92,6 @@ const pipelineDeleteMutation = useMutation<
 const dealDialog = ref(false);
 const pipelineDialog = ref(false);
 const editingDeal = ref<Deal | null>(null);
-const title = ref('');
-const companyId = ref('');
-const stageId = ref('');
-const description = ref('');
-const amount = ref('');
-const currency = ref('USD');
-const expectedCloseAt = ref('');
-const personIds = ref<string[]>([]);
-const pipelineName = ref('');
-const pipelineStagesText = ref(
-  'New Opportunity\nQualified\nDiscovery\nProposal\nNegotiation\nWon\nLost',
-);
 const { notifySuccess, notifyError, errorText } = useSnackbar();
 const busy = computed(
   () => saveMutation.loading.value || moveMutation.loading.value || deleteMutation.loading.value,
@@ -134,39 +99,28 @@ const busy = computed(
 
 function openDeal(deal?: Deal) {
   editingDeal.value = deal ?? null;
-  title.value = deal?.title ?? '';
-  companyId.value = deal?.companyId ?? '';
-  stageId.value =
-    deal?.stageId ??
-    activePipeline.value?.stages.find((stage) => stage.category === 'open')?.id ??
-    '';
-  description.value = deal?.description ?? '';
-  amount.value = deal?.amount ?? '';
-  currency.value = deal?.currency ?? 'USD';
-  expectedCloseAt.value = deal?.expectedCloseAt?.slice(0, 10) ?? '';
-  personIds.value = deal?.people.map((entry) => entry.personId) ?? [];
   dealDialog.value = true;
 }
 
-async function saveDeal() {
-  if (!title.value.trim() || !companyId.value || !stageId.value || !activePipeline.value) return;
+async function saveDeal(values: DealFormValues) {
+  if (!values.title.trim() || !values.companyId || !values.stageId || !activePipeline.value) return;
   const isEdit = !!editingDeal.value;
   try {
     await saveMutation.mutate({
       variables: {
         input: {
           ...(editingDeal.value ? { id: editingDeal.value.id } : {}),
-          title: title.value.trim(),
-          companyId: companyId.value,
+          title: values.title.trim(),
+          companyId: values.companyId,
           pipelineId: activePipeline.value.id,
-          stageId: stageId.value,
-          description: description.value || undefined,
-          amount: amount.value || undefined,
-          currency: currency.value.trim().toUpperCase(),
-          expectedCloseAt: expectedCloseAt.value
-            ? new Date(`${expectedCloseAt.value}T12:00:00.000Z`).toISOString()
+          stageId: values.stageId,
+          description: values.description || undefined,
+          amount: values.amount || undefined,
+          currency: values.currency.trim().toUpperCase(),
+          expectedCloseAt: values.expectedCloseAt
+            ? new Date(`${values.expectedCloseAt}T12:00:00.000Z`).toISOString()
             : undefined,
-          personIds: personIds.value,
+          personIds: values.personIds,
         },
       },
     });
@@ -217,20 +171,15 @@ async function removeDeal(deal: Deal) {
   }
 }
 
-async function createPipeline() {
-  const stages = pipelineStagesText.value
-    .split('\n')
-    .map((stage) => stage.trim())
-    .filter(Boolean);
+async function createPipeline(values: PipelineFormValues) {
   try {
     const result = await pipelineMutation.mutate({
-      variables: { name: pipelineName.value.trim(), stages },
+      variables: values,
     });
     const created = result?.data?.createSalesPipeline;
     await query.refetch();
     if (created) selectedPipelineId.value = created.id;
     pipelineDialog.value = false;
-    pipelineName.value = '';
     notifySuccess('Pipeline created.');
   } catch (error) {
     notifyError(errorText(error, 'Could not create pipeline.'));
@@ -262,10 +211,6 @@ async function deletePipeline() {
   }
 }
 
-function personName(person: Person) {
-  return [person.firstName, person.lastName].filter(Boolean).join(' ') || 'Unnamed person';
-}
-
 async function handleDragEnd(event: DragEndEvent) {
   if (event.canceled) return;
   const dealId = event.operation.source?.data.dealId;
@@ -289,186 +234,48 @@ async function handleDragEnd(event: DragEndEvent) {
     </v-alert>
     <v-skeleton-loader v-else-if="query.loading.value" type="card, card, card" />
     <template v-else>
-      <div class="d-flex align-center ga-3 mb-5 flex-wrap">
-        <v-select
-          v-model="selectedPipelineId"
-          :items="pipelines"
-          item-title="name"
-          item-value="id"
-          label="Pipeline"
-          density="compact"
-          variant="outlined"
-          hide-details
-          class="pipeline-select"
-        />
-        <v-btn prepend-icon="mdi-plus" variant="outlined" @click="pipelineDialog = true">
-          New pipeline
-        </v-btn>
-        <v-tooltip
-          v-if="activePipeline && !activePipeline.isDefault"
-          text="Move or delete all deals in this pipeline to enable deletion."
-          :disabled="deals.length === 0"
-        >
-          <template #activator="{ props }">
-            <span v-bind="props" class="d-inline-flex">
-              <v-btn
-                prepend-icon="mdi-delete-outline"
-                variant="text"
-                color="error"
-                :disabled="deals.length > 0"
-                :loading="pipelineDeleteMutation.loading.value"
-                @click="deletePipeline"
-              >
-                Delete pipeline
-              </v-btn>
-            </span>
-          </template>
-        </v-tooltip>
-        <v-spacer />
-        <v-btn
-          color="primary"
-          prepend-icon="mdi-plus"
-          :disabled="!activePipeline || !companies.length"
-          @click="openDeal()"
-        >
-          New deal
-        </v-btn>
-      </div>
+      <CrmDealsToolbar
+        v-model="selectedPipelineId"
+        :pipelines="pipelines"
+        :active-pipeline="activePipeline"
+        :deal-count="deals.length"
+        :company-count="companies.length"
+        :deleting-pipeline="pipelineDeleteMutation.loading.value"
+        @create-pipeline="pipelineDialog = true"
+        @delete-pipeline="deletePipeline"
+        @create-deal="openDeal()"
+      />
       <v-alert v-if="!companies.length" type="info" variant="tonal" class="mb-4">
         Save a company from LinkedIn before creating a deal.
       </v-alert>
-      <DragDropProvider v-if="activePipeline" @drag-end="handleDragEnd">
-        <div class="deal-board">
-          <CrmDealColumn
-            v-for="stage in activePipeline.stages"
-            :key="stage.id"
-            :stage="stage"
-            :deals="deals.filter((deal) => deal.stageId === stage.id)"
-            :stages="activePipeline.stages"
-            :disabled="busy"
-            @edit="openDeal"
-            @delete="removeDeal"
-            @move="moveDeal"
-          />
-        </div>
-      </DragDropProvider>
+      <CrmDealsBoard
+        v-if="activePipeline"
+        :stages="activePipeline.stages"
+        :deals="deals"
+        :busy="busy"
+        @drag-end="handleDragEnd"
+        @edit-deal="openDeal"
+        @delete-deal="removeDeal"
+        @move-deal="moveDeal"
+      />
     </template>
 
-    <v-dialog v-model="dealDialog" max-width="680">
-      <v-card :title="editingDeal ? 'Edit deal' : 'New deal'">
-        <v-card-text>
-          <v-text-field v-model="title" label="Deal name" variant="outlined" class="mb-2" />
-          <v-select
-            v-model="companyId"
-            :items="companies"
-            item-title="name"
-            item-value="id"
-            label="Company"
-            variant="outlined"
-            class="mb-2"
-          />
-          <v-select
-            v-model="personIds"
-            :items="people"
-            :item-title="personName"
-            item-value="id"
-            label="People involved"
-            multiple
-            chips
-            closable-chips
-            variant="outlined"
-            class="mb-2"
-          />
-          <v-select
-            v-model="stageId"
-            :items="activePipeline?.stages"
-            item-title="name"
-            item-value="id"
-            label="Pipeline stage"
-            variant="outlined"
-            class="mb-2"
-          />
-          <div class="d-flex ga-3">
-            <v-text-field
-              v-model="amount"
-              label="Amount"
-              type="number"
-              min="0"
-              step="0.01"
-              variant="outlined"
-            />
-            <v-text-field v-model="currency" label="Currency" maxlength="3" variant="outlined" />
-            <v-text-field
-              v-model="expectedCloseAt"
-              label="Expected close"
-              type="date"
-              variant="outlined"
-            />
-          </div>
-          <v-textarea v-model="description" label="Notes" rows="3" variant="outlined" />
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" @click="dealDialog = false">Cancel</v-btn>
-          <v-btn
-            color="primary"
-            :loading="saveMutation.loading.value"
-            :disabled="!title.trim() || !companyId || !stageId"
-            @click="saveDeal"
-          >
-            Save deal
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
-
-    <v-dialog v-model="pipelineDialog" max-width="560">
-      <v-card title="Create pipeline">
-        <v-card-text>
-          <v-text-field
-            v-model="pipelineName"
-            label="Pipeline name"
-            variant="outlined"
-            class="mb-2"
-          />
-          <v-textarea
-            v-model="pipelineStagesText"
-            label="Stages, one per line"
-            rows="8"
-            hint="Include stages named Won and Lost for terminal outcomes."
-            persistent-hint
-            variant="outlined"
-          />
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" @click="pipelineDialog = false">Cancel</v-btn>
-          <v-btn
-            color="primary"
-            :loading="pipelineMutation.loading.value"
-            :disabled="!pipelineName.trim()"
-            @click="createPipeline"
-          >
-            Create pipeline
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <CrmDealDialog
+      v-model:open="dealDialog"
+      :deal="editingDeal"
+      :companies="companies"
+      :people="people"
+      :stages="activePipeline?.stages ?? []"
+      :default-stage-id="
+        activePipeline?.stages.find((stage) => stage.category === 'open')?.id ?? ''
+      "
+      :saving="saveMutation.loading.value"
+      @save="saveDeal"
+    />
+    <CrmPipelineDialog
+      v-model:open="pipelineDialog"
+      :creating="pipelineMutation.loading.value"
+      @create="createPipeline"
+    />
   </v-container>
 </template>
-
-<style scoped>
-.pipeline-select {
-  max-width: 280px;
-}
-.deal-board {
-  display: grid;
-  grid-auto-columns: minmax(255px, 1fr);
-  grid-auto-flow: column;
-  gap: 14px;
-  overflow-x: auto;
-  align-items: start;
-  padding-bottom: 12px;
-  flex-grow: 1;
-}
-</style>

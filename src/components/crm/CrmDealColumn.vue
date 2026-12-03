@@ -2,39 +2,12 @@
 import { computed, ref } from 'vue';
 import { useDroppable } from '@dnd-kit/vue';
 import CrmDealCard from '@/components/crm/CrmDealCard.vue';
-
-interface Stage {
-  id: string;
-  name: string;
-  position: number;
-  category: string;
-}
-interface Person {
-  id: string;
-  firstName?: string | null;
-  lastName?: string | null;
-}
-interface Deal {
-  id: string;
-  title: string;
-  description?: string | null;
-  amount?: string | null;
-  currency: string;
-  expectedCloseAt?: string | null;
-  closedAt?: string | null;
-  companyId: string;
-  pipelineId: string;
-  stageId: string;
-  company: { id: string; name: string };
-  stage: Stage;
-  people: { personId: string; person: Person }[];
-  updatedAt: string;
-}
+import type { Deal, DealStage } from '@/types/crm/deals';
 
 const props = defineProps<{
-  stage: Stage;
+  stage: DealStage;
   deals: Deal[];
-  stages: Stage[];
+  stages: DealStage[];
   disabled: boolean;
 }>();
 

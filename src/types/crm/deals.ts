@@ -1,0 +1,52 @@
+export interface DealStage {
+  id: string;
+  name: string;
+  position: number;
+  category: string;
+}
+
+export interface DealPerson {
+  id: string;
+  firstName?: string | null;
+  lastName?: string | null;
+}
+
+export interface DealPipeline {
+  id: string;
+  name: string;
+  isDefault: boolean;
+  stages: DealStage[];
+}
+
+export interface Deal {
+  id: string;
+  title: string;
+  description?: string | null;
+  amount?: string | null;
+  currency: string;
+  expectedCloseAt?: string | null;
+  closedAt?: string | null;
+  companyId: string;
+  pipelineId: string;
+  stageId: string;
+  company: { id: string; name: string };
+  stage: DealStage;
+  people: { personId: string; person: DealPerson }[];
+  updatedAt: string;
+}
+
+export interface DealFormValues {
+  title: string;
+  companyId: string;
+  stageId: string;
+  description: string;
+  amount: string;
+  currency: string;
+  expectedCloseAt: string;
+  personIds: string[];
+}
+
+export interface PipelineFormValues {
+  name: string;
+  stages: string[];
+}
