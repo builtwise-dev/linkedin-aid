@@ -29,6 +29,12 @@ const tabs = ref<TabItem[]>([
     icon: 'mdi-format-title',
   },
   { title: 'Copy', value: 'copy', route: { name: 'settings-copy' }, icon: 'mdi-content-copy' },
+  {
+    title: 'CRM Data Sync',
+    value: 'crm-data-sync',
+    route: { name: 'settings-crm-data-sync' },
+    icon: 'mdi-cloud-sync-outline',
+  },
 ]);
 
 const version = browser.runtime.getManifest().version;

@@ -10,6 +10,7 @@ const CapturedDataSessionsPage = () =>
   import('@/entrypoints/settings/pages/captured-data/CapturedDataSessionsPage.vue');
 const SettingsTitlesPage = () => import('@/entrypoints/settings/pages/SettingsTitlesPage.vue');
 const SettingsCopyPage = () => import('@/entrypoints/settings/pages/SettingsCopyPage.vue');
+const SettingsCrmSyncPage = () => import('@/entrypoints/settings/pages/SettingsCrmSyncPage.vue');
 
 export const router = createRouter({
   history: createWebHashHistory(),
@@ -34,5 +35,6 @@ export const router = createRouter({
     },
     { path: '/titles', name: 'settings-titles', component: SettingsTitlesPage },
     { path: '/copy', name: 'settings-copy', component: SettingsCopyPage },
+    { path: '/crm-data-sync', name: 'settings-crm-data-sync', component: SettingsCrmSyncPage },
   ],
 });

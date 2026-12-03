@@ -1,12 +1,23 @@
 <script lang="ts" setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useDataStore } from '@/store/data-store';
-import { titleTargets as defaultTargets, titleStates as defaultStates } from '@/helpers/title-helper';
+import {
+  titleTargets as defaultTargets,
+  titleStates as defaultStates,
+} from '@/helpers/title-helper';
 import { useAuth } from '@/composables/useAuth';
 import PopupCrmPage from '@/entrypoints/popup/pages/PopupCrmPage.vue';
+import { CRM_POPUP_ENABLED_KEY } from '@/constants/workspace';
+import { storageService } from '@/services/storage-service';
 
 const { copyLeadSettings } = useDataStore();
 const { user, hasStoredUser } = useAuth();
+const popupCrmEnabled = ref(false);
+
+onMounted(async () => {
+  const local = await storageService.getLocal(CRM_POPUP_ENABLED_KEY);
+  popupCrmEnabled.value = local[CRM_POPUP_ENABLED_KEY] === true;
+});
 
 const targets = computed(() => copyLeadSettings.value?.titleTargets || defaultTargets);
 const states = computed(() => copyLeadSettings.value?.titleStates || defaultStates);
@@ -25,10 +36,14 @@ const tabs = computed(() => [
     label: 'Title Targets',
     items: targets.value,
   },
-  ...(user.value || hasStoredUser.value ? [{ key: 'crm' as const, label: 'CRM', items: [] }] : []),
+  ...(popupCrmEnabled.value && (user.value || hasStoredUser.value)
+    ? [{ key: 'crm' as const, label: 'CRM', items: [] }]
+    : []),
 ]);
 
-const activeItems = computed(() => tabs.value.find((tab) => tab.key === activeTab.value)?.items || []);
+const activeItems = computed(
+  () => tabs.value.find((tab) => tab.key === activeTab.value)?.items || [],
+);
 
 const copyToClipboard = async (text: string, value: string) => {
   try {
