@@ -80,6 +80,7 @@ const { isDropTarget } = useDroppable({
 
 <style scoped>
 .deal-column {
+  height: 100%;
   min-height: 300px;
   border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
   border-radius: 14px;

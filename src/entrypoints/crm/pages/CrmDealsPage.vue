@@ -276,11 +276,12 @@ async function handleDragEnd(event: DragEndEvent) {
 </script>
 
 <template>
-  <v-container fluid>
+  <v-container fluid class="d-flex flex-column fill-height">
     <CrmPageHeading
       eyebrow="REVENUE"
       title="Deals"
       description="Track revenue opportunities by company, people involved, and pipeline stage."
+      class="flex-grow-0"
     />
     <v-alert v-if="query.error.value" type="error" variant="tonal" class="mb-4">
       Could not load deals: {{ query.error.value.message }}
@@ -468,5 +469,6 @@ async function handleDragEnd(event: DragEndEvent) {
   overflow-x: auto;
   align-items: start;
   padding-bottom: 12px;
+  flex-grow: 1;
 }
 </style>
