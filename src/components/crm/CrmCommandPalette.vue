@@ -4,8 +4,10 @@ import { useRouter, type RouteLocationRaw } from 'vue-router';
 import { useHotkey } from 'vuetify';
 import { VCommandPalette } from 'vuetify/labs/VCommandPalette';
 import { useCrmCompanies, useCrmPeople } from '@/composables/useCrmData';
+import { useCrmWorkspaceRoute } from '@/composables/useCrmWorkspaceRoute';
 
 const router = useRouter();
+const { toWorkspaceRoute } = useCrmWorkspaceRoute();
 const open = ref(false);
 const search = ref('');
 const { records: people } = useCrmPeople();
@@ -19,66 +21,66 @@ interface Page {
   hotkey?: string;
 }
 
-const pages: Page[] = [
+const pageDefinitions = computed<Page[]>(() => [
   {
     title: 'Home',
     subtitle: 'CRM overview',
     prependIcon: 'mdi-home-outline',
-    to: { name: 'crm-home' },
+    to: toWorkspaceRoute('crm-home'),
     hotkey: 'g-h',
   },
   {
     title: 'People',
     subtitle: 'Browse saved people',
     prependIcon: 'mdi-account-multiple-outline',
-    to: { name: 'crm-people' },
+    to: toWorkspaceRoute('crm-people'),
     hotkey: 'g-p',
   },
   {
     title: 'Companies',
     subtitle: 'Browse saved companies',
     prependIcon: 'mdi-domain',
-    to: { name: 'crm-companies' },
+    to: toWorkspaceRoute('crm-companies'),
     hotkey: 'g-c',
   },
   {
     title: 'Tasks',
     subtitle: 'Follow-ups and reminders',
     prependIcon: 'mdi-check-circle-outline',
-    to: { name: 'crm-tasks' },
+    to: toWorkspaceRoute('crm-tasks'),
     hotkey: 'g-t',
   },
   {
     title: 'Calendar',
     subtitle: 'Workspace calendar',
     prependIcon: 'mdi-calendar-month-outline',
-    to: { name: 'crm-calendar' },
+    to: toWorkspaceRoute('crm-calendar'),
   },
   {
     title: 'Actions',
     subtitle: 'CRM actions and signals',
     prependIcon: 'mdi-lightning-bolt-outline',
-    to: { name: 'crm-actions' },
+    to: toWorkspaceRoute('crm-actions'),
   },
   {
     title: 'Deals',
     subtitle: 'Revenue pipeline',
     prependIcon: 'mdi-handshake-outline',
-    to: { name: 'crm-deals' },
+    to: toWorkspaceRoute('crm-deals'),
     hotkey: 'g-d',
   },
   {
     title: 'Activity',
     subtitle: 'Recent CRM activity',
     prependIcon: 'mdi-timeline-text-outline',
-    to: { name: 'crm-activity' },
+    to: toWorkspaceRoute('crm-activity'),
     hotkey: 'g-a',
   },
   {
     title: 'Organize',
     subtitle: 'Manage CRM tags',
     prependIcon: 'mdi-tag-multiple-outline',
-    to: { name: 'crm-segments' },
+    to: toWorkspaceRoute('crm-segments'),
     hotkey: 'g-o',
   },
   {
@@ -99,19 +101,23 @@ const pages: Page[] = [
     prependIcon: 'mdi-puzzle-outline',
     to: { name: 'crm-settings-plugins' },
   },
-].map((item) => ({ ...item, value: `page:${item.to.name}` }));
+]);
+
+const pages = computed(() =>
+  pageDefinitions.value.map((item) => ({ ...item, value: `page:${item.title}` })),
+);
 
 const items = computed(() => {
   const term = search.value.trim().toLowerCase();
   const matches = (title: string, subtitle: string) =>
     !term || `${title} ${subtitle}`.toLowerCase().includes(term);
 
-  const pageItems = pages
+  const pageItems = pages.value
     .filter((item) => matches(item.title, item.subtitle))
-    .map((item) => ({
+    .map(({ to, ...item }) => ({
       ...item,
       subtitle: `Page · ${item.subtitle}`,
-      onClick: () => selectResult(item.to),
+      onClick: () => selectResult(to),
     }));
 
   const personItems = people.value
@@ -126,7 +132,7 @@ const items = computed(() => {
         title,
         subtitle: `Person · ${detail}`,
         prependIcon: 'mdi-account-outline',
-        to: { name: 'crm-people' },
+        to: toWorkspaceRoute('crm-people'),
         value: `person:${person.id}`,
       };
     })
@@ -138,7 +144,7 @@ const items = computed(() => {
       title: company.name,
       subtitle: `Company · ${[company.industry, company.location].filter(Boolean).join(' · ') || 'Saved company'}`,
       prependIcon: 'mdi-domain',
-      to: { name: 'crm-companies' },
+      to: toWorkspaceRoute('crm-companies'),
       value: `company:${company.id}`,
     }))
     .filter((item) => matches(item.title, item.subtitle))
@@ -153,10 +159,11 @@ function selectResult(to: RouteLocationRaw) {
   void router.push(to);
 }
 
-const pageShortcuts = pages.filter((p) => p.hotkey).map((p) => [p.hotkey, p.to]) as [string, RouteLocationRaw][];
-for (const [shortcut, destination] of pageShortcuts) {
-  useHotkey(shortcut, () => {
-    void router.push(destination as RouteLocationRaw);
+for (const { title, hotkey } of pageDefinitions.value) {
+  if (!hotkey) continue;
+  useHotkey(hotkey, () => {
+    const page = pageDefinitions.value.find((item) => item.title === title);
+    if (page) void router.push(page.to);
   });
 }
 

@@ -4,7 +4,9 @@ import { useCrmPeople, useCrmCompanies, useCrmTasks } from '@/composables/useCrm
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
 import CrmStatCard from '@/components/crm/CrmStatCard.vue';
 import CrmRecentPeople from '@/components/crm/CrmRecentPeople.vue';
+import { useCrmWorkspaceRoute } from '@/composables/useCrmWorkspaceRoute';
 
+const { toWorkspaceRoute } = useCrmWorkspaceRoute();
 const people = useCrmPeople();
 const companies = useCrmCompanies();
 const tasks = useCrmTasks();
@@ -17,21 +19,21 @@ const cards = computed(() => [
     value: people.records.value.length,
     icon: 'mdi-account-multiple-outline',
     color: 'primary',
-    to: { name: 'crm-people' },
+    to: toWorkspaceRoute('crm-people'),
   },
   {
     title: 'Companies',
     value: companies.records.value.length,
     icon: 'mdi-domain',
     color: 'indigo',
-    to: { name: 'crm-companies' },
+    to: toWorkspaceRoute('crm-companies'),
   },
   {
     title: 'Open tasks',
     value: tasks.records.value.filter((task) => task.status.toLowerCase() !== 'completed').length,
     icon: 'mdi-checkbox-marked-circle-outline',
     color: 'teal',
-    to: { name: 'crm-tasks' },
+    to: toWorkspaceRoute('crm-tasks'),
   },
 ]);
 const recentPeople = computed(() =>
@@ -51,7 +53,7 @@ const recentPeople = computed(() =>
           <v-btn
             variant="outlined"
             prepend-icon="mdi-handshake-outline"
-            :to="{ name: 'crm-deals' }"
+            :to="toWorkspaceRoute('crm-deals')"
             rounded="lg"
           >
             View deals
@@ -59,7 +61,7 @@ const recentPeople = computed(() =>
           <v-btn
             color="primary"
             prepend-icon="mdi-account-multiple-outline"
-            :to="{ name: 'crm-people' }"
+            :to="toWorkspaceRoute('crm-people')"
             rounded="lg"
           >
             Browse people

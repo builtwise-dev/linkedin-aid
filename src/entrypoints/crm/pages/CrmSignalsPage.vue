@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import CrmPageNavBar from '@/components/crm/CrmPageNavBar.vue';
+import { useCrmWorkspaceRoute } from '@/composables/useCrmWorkspaceRoute';
 
 type Signal = {
   title: string;
@@ -9,6 +10,7 @@ type Signal = {
   state: 'CRM foundation' | 'Integration needed' | 'Later phase';
 };
 type SignalGroup = { title: string; icon: string; summary: string; signals: Signal[] };
+const { toWorkspaceRoute } = useCrmWorkspaceRoute();
 const groups: SignalGroup[] = [
   {
     title: 'Career & profile',
@@ -215,7 +217,7 @@ const stateColor = (state: Signal['state']) =>
     title="Signals"
     description="Choose which changes should trigger recommended actions"
     icon="mdi-radar"
-    :back-to="{ name: 'crm-actions' }"
+    :back-to="toWorkspaceRoute('crm-actions')"
   />
 
   <v-container>

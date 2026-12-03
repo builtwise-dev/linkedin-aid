@@ -6,6 +6,9 @@ import CrmCommandPalette from '@/components/crm/CrmCommandPalette.vue';
 import CrmNotificationsDrawer from '@/components/crm/CrmNotificationsDrawer.vue';
 import CrmAppBar from '@/components/crm/CrmAppBar.vue';
 import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
+import { provideCrmWorkspaceRoute } from '@/composables/useCrmWorkspaceRoute';
+
+provideCrmWorkspaceRoute();
 
 const commandPalette = ref<{ openPalette: () => void } | null>(null);
 const notificationsOpen = ref(false);

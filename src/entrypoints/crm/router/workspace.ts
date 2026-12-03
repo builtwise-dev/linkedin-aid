@@ -1,4 +1,4 @@
-import type { RouteRecordRaw } from 'vue-router';
+import { defineRoutes } from '@/helpers/router-helper';
 
 const CrmWorkspaceView = () => import('../views/CrmWorkspaceView.vue');
 const CrmHomePage = () => import('../pages/CrmHomePage.vue');
@@ -15,7 +15,7 @@ const CrmTagsPage = () => import('../pages/CrmTagsPage.vue');
 const CrmDealsPage = () => import('../pages/CrmDealsPage.vue');
 const CrmWorkspaceEntryPage = () => import('../pages/CrmWorkspaceEntryPage.vue');
 
-export const workspaceRoutes: RouteRecordRaw[] = [
+export const workspaceRoutes = defineRoutes([
   {
     path: '/:workspaceId',
     component: CrmWorkspaceView,
@@ -113,4 +113,4 @@ export const workspaceRoutes: RouteRecordRaw[] = [
     ],
   },
   { path: '/:pathMatch(.*)*', name: 'crm-entry', component: CrmWorkspaceEntryPage },
-];
+]);

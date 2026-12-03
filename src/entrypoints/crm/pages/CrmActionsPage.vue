@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import CrmPageNavBar from '@/components/crm/CrmPageNavBar.vue';
+import { useCrmWorkspaceRoute } from '@/composables/useCrmWorkspaceRoute';
 
 type ActionIdea = { title: string; description: string; when: string };
 type ActionGroup = { title: string; icon: string; actions: ActionIdea[] };
+const { toWorkspaceRoute } = useCrmWorkspaceRoute();
 const groups: ActionGroup[] = [
   {
     title: 'Direct outreach',
@@ -114,7 +116,7 @@ const totalActions = computed(() =>
       <v-btn
         variant="tonal"
         prepend-icon="mdi-radar"
-        :to="{ name: 'crm-action-signals' }"
+        :to="toWorkspaceRoute('crm-action-signals')"
         class="mr-4"
       >
         Configure signals
@@ -146,7 +148,7 @@ const totalActions = computed(() =>
             variant="tonal"
             color="primary"
             prepend-icon="mdi-radar"
-            :to="{ name: 'crm-action-signals' }"
+            :to="toWorkspaceRoute('crm-action-signals')"
           >
             Choose signals to monitor
           </v-btn>
@@ -154,7 +156,7 @@ const totalActions = computed(() =>
             variant="text"
             color="primary"
             prepend-icon="mdi-check-circle-outline"
-            :to="{ name: 'crm-tasks' }"
+            :to="toWorkspaceRoute('crm-tasks')"
           >
             View tasks
           </v-btn>

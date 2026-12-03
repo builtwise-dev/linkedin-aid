@@ -1,10 +1,18 @@
 <script setup lang="ts">
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
+import {
+  useCrmWorkspaceRoute,
+  type CrmWorkspaceSimpleRouteName,
+} from '@/composables/useCrmWorkspaceRoute';
 
-const tabs = [
-  { title: 'Segments', icon: 'mdi-filter-variant', to: { name: 'crm-segments' } },
-  { title: 'Initiatives', icon: 'mdi-bullseye-arrow', to: { name: 'crm-initiatives' } },
-  { title: 'Tags', icon: 'mdi-tag-multiple-outline', to: { name: 'crm-tags' } },
+type OrganizeTab = { title: string; icon: string; to: CrmWorkspaceSimpleRouteName };
+
+const { toWorkspaceRoute } = useCrmWorkspaceRoute();
+
+const tabs: OrganizeTab[] = [
+  { title: 'Segments', icon: 'mdi-filter-variant', to: 'crm-segments' },
+  { title: 'Initiatives', icon: 'mdi-bullseye-arrow', to: 'crm-initiatives' },
+  { title: 'Tags', icon: 'mdi-tag-multiple-outline', to: 'crm-tags' },
 ];
 </script>
 
@@ -16,7 +24,12 @@ const tabs = [
       description="Build focused CRM views, cross-record initiatives, and reusable tags."
     />
     <v-tabs color="primary" class="mb-4">
-      <v-tab v-for="tab in tabs" :key="tab.to.name" :to="tab.to" :prepend-icon="tab.icon">
+      <v-tab
+        v-for="tab in tabs"
+        :key="tab.to"
+        :to="toWorkspaceRoute(tab.to)"
+        :prepend-icon="tab.icon"
+      >
         {{ tab.title }}
       </v-tab>
     </v-tabs>

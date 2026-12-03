@@ -2,6 +2,7 @@
 import { watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
+import { toWorkspaceRouteFor } from '@/composables/useCrmWorkspaceRoute';
 
 const router = useRouter();
 const { workspaces, loading } = useCrmWorkspaces();
@@ -11,7 +12,7 @@ watch(
   ([isLoading, items]) => {
     if (isLoading) return;
     const workspaceId = items[0]?.id;
-    if (workspaceId) void router.replace({ name: 'crm-home', params: { workspaceId } });
+    if (workspaceId) void router.replace(toWorkspaceRouteFor(workspaceId, 'crm-home'));
   },
   { immediate: true },
 );

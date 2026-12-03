@@ -1,4 +1,4 @@
-import type { RouteRecordRaw } from 'vue-router';
+import { defineRoutes } from '@/helpers/router-helper';
 
 const CrmSettingsView = () => import('../views/CrmSettingsView.vue');
 const CrmSettingsGeneralPage = () => import('../pages/settings/CrmSettingsGeneralPage.vue');
@@ -16,7 +16,7 @@ const CrmIntegrationsPage = () => import('../pages/settings/CrmSettingsIntegrati
 const CrmPluginsPage = () => import('../pages/settings/CrmSettingsPluginsPage.vue');
 const CrmPluginDetailPage = () => import('../pages/settings/CrmSettingsPluginDetailPage.vue');
 
-export const settingsRoutes: RouteRecordRaw[] = [
+export const settingsRoutes = defineRoutes([
   {
     path: '/settings',
     component: CrmSettingsView,
@@ -91,4 +91,4 @@ export const settingsRoutes: RouteRecordRaw[] = [
       },
     ],
   },
-];
+]);

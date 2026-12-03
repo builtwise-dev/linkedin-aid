@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import type { CrmPerson } from '@/composables/useCrmData';
+import { useCrmWorkspaceRoute } from '@/composables/useCrmWorkspaceRoute';
+
+const { toWorkspaceRoute } = useCrmWorkspaceRoute();
 
 defineProps<{
   people: CrmPerson[];
@@ -17,7 +20,7 @@ defineProps<{
           variant="text"
           color="primary"
           append-icon="mdi-arrow-right"
-          :to="{ name: 'crm-people' }"
+          :to="toWorkspaceRoute('crm-people')"
         >
           View all
         </v-btn>
