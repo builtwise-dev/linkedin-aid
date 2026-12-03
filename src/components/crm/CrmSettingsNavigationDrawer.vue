@@ -1,11 +1,22 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { toWorkspaceRouteFor } from '@/composables/useCrmWorkspaceRoute';
 import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
+import { getPreferredCrmWorkspaceId } from '@/entrypoints/crm/utils/workspace-preference';
 
 const { workspaces } = useCrmWorkspaces();
+const preferredWorkspaceId = ref<string>();
+watch(
+  workspaces,
+  (items) => {
+    void getPreferredCrmWorkspaceId(items).then((id) => (preferredWorkspaceId.value = id));
+  },
+  { immediate: true },
+);
 const crmBackRoute = computed(() => {
-  const workspaceId = workspaces.value[0]?.id;
+  const workspaceId = workspaces.value.some((item) => item.id === preferredWorkspaceId.value)
+    ? preferredWorkspaceId.value
+    : workspaces.value[0]?.id;
   return workspaceId ? toWorkspaceRouteFor(workspaceId, 'crm-home') : { name: 'crm-entry' };
 });
 

@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router';
 import { apolloClient } from '@/graphql/client';
+import { rememberCrmWorkspace } from '@/entrypoints/crm/utils/workspace-preference';
 import { settingsRoutes } from './settings';
 import { workspaceRoutes } from './workspace';
 
@@ -20,5 +21,9 @@ router.afterEach((to, from) => {
       if (error instanceof DOMException && error.name === 'AbortError') return;
       console.error('Failed to reset the CRM cache after switching workspaces.', error);
     });
+  }
+
+  if (typeof nextWorkspaceId === 'string') {
+    void rememberCrmWorkspace(nextWorkspaceId);
   }
 });
