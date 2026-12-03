@@ -63,11 +63,6 @@ const query = useQuery<WorkspaceData, { pipelineId: string | null }>(
   },
 );
 const pipelines = computed(() => query.result.value?.salesPipelines ?? []);
-const deals = computed(() =>
-  (query.result.value?.dealsList ?? []).filter(
-    (deal) => deal.pipelineId === selectedPipelineId.value,
-  ),
-);
 const companies = computed(() => query.result.value?.companies ?? []);
 const people = computed(() => query.result.value?.people ?? []);
 const activePipeline = computed(
@@ -75,6 +70,21 @@ const activePipeline = computed(
     pipelines.value.find((pipeline) => pipeline.id === selectedPipelineId.value) ??
     pipelines.value[0],
 );
+const stageOverrides = ref<Record<string, string>>({});
+const deals = computed(() => {
+  const stages = activePipeline.value?.stages ?? [];
+  return (query.result.value?.dealsList ?? [])
+    .filter((deal) => deal.pipelineId === selectedPipelineId.value)
+    .map((deal) => {
+      const stageId = stageOverrides.value[deal.id];
+      if (!stageId || stageId === deal.stageId) return deal;
+      return {
+        ...deal,
+        stageId,
+        stage: stages.find((stage) => stage.id === stageId) ?? deal.stage,
+      };
+    });
+});
 watch(
   pipelines,
   (items) => {
@@ -170,10 +180,17 @@ async function saveDeal() {
 
 async function moveDeal(deal: Deal, targetStageId: string) {
   if (deal.stageId === targetStageId) return;
+  const previousStageId = deal.stageId;
+  stageOverrides.value = { ...stageOverrides.value, [deal.id]: targetStageId };
   try {
     await moveMutation.mutate({ variables: { dealId: deal.id, stageId: targetStageId } });
-    await query.refetch();
   } catch (error) {
+    const nextOverrides = { ...stageOverrides.value };
+    if (nextOverrides[deal.id] === targetStageId) {
+      if (previousStageId === deal.stageId) delete nextOverrides[deal.id];
+      else nextOverrides[deal.id] = previousStageId;
+      stageOverrides.value = nextOverrides;
+    }
     notifyError(errorText(error, 'Could not move deal.'));
   }
 }
