@@ -100,6 +100,8 @@ export function useCrmWorkspaces() {
   return {
     workspaces,
     invitations,
+    workspacesLoading: computed(() => workspacesResult.loading.value),
+    workspacesError: computed(() => workspacesResult.error.value),
     loading: computed(() => workspacesResult.loading.value || invitationsResult.loading.value),
     refresh: async () => Promise.all([workspacesResult.refetch(), invitationsResult.refetch()]),
     createWorkspace: async (name: string) => {
