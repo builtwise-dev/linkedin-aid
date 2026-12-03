@@ -184,6 +184,8 @@ async function moveDeal(deal: Deal, targetStageId: string) {
   stageOverrides.value = { ...stageOverrides.value, [deal.id]: targetStageId };
   try {
     await moveMutation.mutate({ variables: { dealId: deal.id, stageId: targetStageId } });
+    const targetStage = activePipeline.value?.stages.find((stage) => stage.id === targetStageId);
+    notifySuccess(targetStage ? `Deal moved to ${targetStage.name}.` : 'Deal moved.');
   } catch (error) {
     const nextOverrides = { ...stageOverrides.value };
     if (nextOverrides[deal.id] === targetStageId) {
