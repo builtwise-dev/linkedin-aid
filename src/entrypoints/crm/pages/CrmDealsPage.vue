@@ -221,18 +221,27 @@ async function handleDragEnd(event: DragEndEvent) {
 </script>
 
 <template>
-  <v-container fluid class="d-flex flex-column fill-height">
+  <v-container fluid class="deals-page d-flex flex-column fill-height">
     <CrmPageHeading
       eyebrow="REVENUE"
       title="Deals"
       description="Track revenue opportunities by company, people involved, and pipeline stage."
       class="flex-grow-0"
     />
-    <v-alert v-if="query.error.value" type="error" variant="tonal" class="mb-4">
+    <v-alert
+      v-if="query.error.value"
+      type="error"
+      variant="tonal"
+      class="deals-alert mb-4"
+    >
       Could not load deals: {{ query.error.value.message }}
       <v-btn size="small" variant="text" @click="query.refetch()">Retry</v-btn>
     </v-alert>
-    <v-skeleton-loader v-else-if="query.loading.value" type="card, card, card" />
+    <v-skeleton-loader
+      v-else-if="query.loading.value"
+      type="card, card, card"
+      class="flex-grow-0 flex-shrink-0"
+    />
     <template v-else>
       <CrmDealsToolbar
         v-model="selectedPipelineId"
@@ -241,15 +250,22 @@ async function handleDragEnd(event: DragEndEvent) {
         :deal-count="deals.length"
         :company-count="companies.length"
         :deleting-pipeline="pipelineDeleteMutation.loading.value"
+        class="flex-grow-0"
         @create-pipeline="pipelineDialog = true"
         @delete-pipeline="deletePipeline"
         @create-deal="openDeal()"
       />
-      <v-alert v-if="!companies.length" type="info" variant="tonal" class="mb-4">
+      <v-alert
+        v-if="!companies.length"
+        type="info"
+        variant="tonal"
+        class="deals-alert mb-4"
+      >
         Save a company from LinkedIn before creating a deal.
       </v-alert>
       <CrmDealsBoard
         v-if="activePipeline"
+        class="flex-grow-1"
         :stages="activePipeline.stages"
         :deals="deals"
         :busy="busy"
@@ -279,3 +295,14 @@ async function handleDragEnd(event: DragEndEvent) {
     />
   </v-container>
 </template>
+
+<style scoped>
+.deals-page {
+  min-height: 0;
+}
+
+.deals-alert {
+  flex: 0 0 auto;
+  min-height: 52px;
+}
+</style>
