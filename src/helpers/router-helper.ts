@@ -1,9 +1,9 @@
 import type { RouteLocationRaw } from 'vue-router';
-import type { RouteList, RouteTo } from '@/types/router';
+import type { RouteList, RouteTo } from '@/types/vue/router';
 
 /**
  * Identity helper for route definitions. It keeps literal route names and paths so
- * `@/types/router` can derive typed route targets from them.
+ * `@/types/vue/router` can derive typed route targets from them.
  */
 export function defineRoutes<const T extends RouteList>(routes: T): T {
   return routes as T;

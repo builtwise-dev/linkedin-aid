@@ -10,9 +10,9 @@ import { parseLinkedInUrn } from '@/helpers/urn';
 import { getRelativeTime } from '@/helpers/date-helper';
 import { getSalesNavigatorLeadUrl, getSalesNavigatorCompanyUrl } from '@/helpers/url-helpers';
 import type { OptionalDeepReadonly } from '@/types/common';
-import type { Lead } from '@/types/lead/lead';
-import type { Company } from '@/types/company/company';
-import { DEFAULT_COPY_LEAD_ACTIONS, DEFAULT_COPY_LEAD_MODAL_VISIBILITY, type CopyLeadSettings } from '@/types/copy-lead-settings';
+import type { Lead } from '@/types/linkedin/lead/lead';
+import type { Company } from '@/types/linkedin/company/company';
+import { DEFAULT_COPY_LEAD_ACTIONS, DEFAULT_COPY_LEAD_MODAL_VISIBILITY, type CopyLeadSettings } from '@/types/storage/copy-lead-settings';
 
 export function useCopyLead(lead: OptionalDeepReadonly<Lead>) {
   const modalVisibility = ref({ ...DEFAULT_COPY_LEAD_MODAL_VISIBILITY });

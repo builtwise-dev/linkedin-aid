@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import LeadSearchPreview from '@/components/lead-search/LeadSearchPreview.vue';
 import type { OptionalDeepReadonly } from '@/types/common';
-import type { Lead } from '@/types/lead/lead';
+import type { Lead } from '@/types/linkedin/lead/lead';
 
 interface Props {
   leads: OptionalDeepReadonly<Lead[]>;

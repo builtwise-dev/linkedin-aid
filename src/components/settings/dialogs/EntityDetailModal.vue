@@ -6,9 +6,9 @@ import { getEffectiveLeadPositions } from '@/helpers/lead-helper';
 import { getSalesNavigatorLeadUrl, getSalesNavigatorCompanyUrl } from '@/helpers/url-helpers';
 import { getEntityExpirationInfo } from '@/helpers/date-helper';
 import AppPreviewBox from '@/components/ui/AppPreviewBox.vue';
-import type { Lead } from '@/types/lead/lead';
-import type { Company } from '@/types/company/company';
-import type { SearchSession } from '@/types/search/search';
+import type { Lead } from '@/types/linkedin/lead/lead';
+import type { Company } from '@/types/linkedin/company/company';
+import type { SearchSession } from '@/types/linkedin/search/search';
 import type { CompaniesMap } from '@/store/data-store';
 
 type Entity = Lead | Company | SearchSession | null;

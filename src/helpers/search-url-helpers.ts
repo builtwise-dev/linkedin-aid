@@ -1,7 +1,7 @@
 import { isSalesNavigatorPeopleSearchUrl, isSalesNavigatorCompanyUrl } from '@/helpers/url-helpers';
-import { SearchSessionSource } from '@/types/search/search';
+import { SearchSessionSource } from '@/types/linkedin/search/search';
 import type { OptionalDeepReadonly } from '@/types/common';
-import type { SearchSession } from '@/types/search/search';
+import type { SearchSession } from '@/types/linkedin/search/search';
 
 export interface LeadSearchTabSignature {
   origin: string;

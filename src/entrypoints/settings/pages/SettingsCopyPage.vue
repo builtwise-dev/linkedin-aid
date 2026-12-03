@@ -6,7 +6,7 @@ import {
   DEFAULT_COPY_LEAD_ACTIONS,
   DEFAULT_COPY_LEAD_MODAL_VISIBILITY,
   type BulkCopyPrimaryAction,
-} from '@/types/copy-lead-settings';
+} from '@/types/storage/copy-lead-settings';
 
 const { copyLeadSettings, bulkCopyLeadSettings } = useDataStore();
 

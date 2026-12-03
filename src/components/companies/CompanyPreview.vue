@@ -10,8 +10,8 @@ import IconChevronDown from '@/components/icons/IconChevronDown.vue';
 import IconChevronUp from '@/components/icons/IconChevronUp.vue';
 import CompanyPreviewDense from './CompanyPreviewDense.vue';
 import type { OptionalDeepReadonly } from '@/types/common';
-import type { Company } from '@/types/company/company';
-import type { DisplayImage } from '@/types/linkedin-common';
+import type { Company } from '@/types/linkedin/company/company';
+import type { DisplayImage } from '@/types/linkedin/common';
 
 interface Props {
   company: OptionalDeepReadonly<Company>;

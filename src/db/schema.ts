@@ -1,8 +1,8 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { Lead } from '@/types/lead/lead';
-import type { Company } from '@/types/company/company';
-import type { SearchSession } from '@/types/search/search';
-import type { LeadPositionRelation } from '@/types/lead/lead-position-relation';
+import type { Lead } from '@/types/linkedin/lead/lead';
+import type { Company } from '@/types/linkedin/company/company';
+import type { SearchSession } from '@/types/linkedin/search/search';
+import type { LeadPositionRelation } from '@/types/linkedin/lead/lead-position-relation';
 
 export interface AppDatabase extends Dexie {
   leads: EntityTable<Lead, 'entityUrn'>;

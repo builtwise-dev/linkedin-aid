@@ -9,7 +9,7 @@ import AppCopyButton from '@/components/ui/AppCopyButton.vue';
 import AppAvatar from '@/components/ui/AppAvatar.vue';
 import CopyLeadModal from '@/components/modals/CopyLeadModal.vue';
 import type { OptionalDeepReadonly } from '@/types/common';
-import type { Lead } from '@/types/lead/lead';
+import type { Lead } from '@/types/linkedin/lead/lead';
 
 interface Props {
   lead: OptionalDeepReadonly<Lead>;

@@ -12,10 +12,10 @@ import {
   isSalesNavigatorCompanyUrl,
   normalizeSalesNavigatorLeadUrl,
 } from '@/helpers/url-helpers';
-import { SearchSessionSource, SearchApiQueryType } from '@/types/search/search';
-import type { SalesApiLeadSearchResponse } from '@/types/search/salesApiLeadSearch';
-import type { PersonasStorage } from '@/types/search/search';
-import type { SalesApiPersonasResponse } from '@/types/search/salesApiPersonas';
+import { SearchSessionSource, SearchApiQueryType } from '@/types/linkedin/search/search';
+import type { SalesApiLeadSearchResponse } from '@/types/linkedin/search/salesApiLeadSearch';
+import type { PersonasStorage } from '@/types/linkedin/search/search';
+import type { SalesApiPersonasResponse } from '@/types/linkedin/search/salesApiPersonas';
 
 export class LeadSearchService {
   private lastTabUrls: Record<number, string> = {};

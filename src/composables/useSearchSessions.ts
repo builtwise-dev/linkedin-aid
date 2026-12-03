@@ -1,7 +1,7 @@
 import { computed } from 'vue';
 import { findSearchSessionForTabUrl } from '@/helpers/search-url-helpers';
 import { useDataStore } from '@/store/data-store';
-import { SearchSessionSource } from '@/types/search/search';
+import { SearchSessionSource } from '@/types/linkedin/search/search';
 
 export function useSearchSessions(tabUrl?: string) {
   const { searchSessionsMap, loadData } = useDataStore();

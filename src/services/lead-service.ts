@@ -7,8 +7,8 @@ import {
   isSalesNavigatorLeadUrl,
   normalizeSalesNavigatorLeadUrl,
 } from '@/helpers/url-helpers';
-import type { Lead } from '@/types/lead/lead';
-import type { SalesApiInsightsV2 } from '@/types/lead/salesApiInsightsV2';
+import type { Lead } from '@/types/linkedin/lead/lead';
+import type { SalesApiInsightsV2 } from '@/types/linkedin/lead/salesApiInsightsV2';
 
 export class LeadService {
   private lastTabUrls: Record<number, string> = {};

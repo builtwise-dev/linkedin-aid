@@ -3,7 +3,7 @@ import { normalizeSalesNavigatorLeadUrl } from '@/helpers/url-helpers';
 import { normalizePersonaSearchId } from '@/helpers/urn';
 import { useSearchSessions } from '@/composables/useSearchSessions';
 import { useDataStore } from '@/store/data-store';
-import { SearchSessionSource } from '@/types/search/search';
+import { SearchSessionSource } from '@/types/linkedin/search/search';
 
 export function useLeads(tabUrl?: string) {
   const { searchSessions, searchPageSearchSessions, getSearchSessionsByCompany } = useSearchSessions();

@@ -7,7 +7,7 @@ import AppDivider from '@/components/ui/AppDivider.vue';
 import AppCopyButton from '@/components/ui/AppCopyButton.vue';
 import AppCheckbox from '@/components/ui/AppCheckbox.vue';
 import BulkCopyModal from '@/components/modals/BulkCopyModal.vue';
-import type { Lead } from '@/types/lead/lead';
+import type { Lead } from '@/types/linkedin/lead/lead';
 
 interface Props {
   tabUrl?: string;

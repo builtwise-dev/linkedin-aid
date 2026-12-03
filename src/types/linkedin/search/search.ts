@@ -1,4 +1,4 @@
-import { Persona } from '@/types/search/salesApiPersonas';
+import { Persona } from '@/types/linkedin/search/salesApiPersonas';
 
 export enum SearchSessionSource {
   SEARCH = 'search',

@@ -4,9 +4,9 @@ import { storageService } from '@/services/storage-service';
 import { sanitizeText } from '@/helpers/text-helper';
 import { getRelativeTime } from '@/helpers/date-helper';
 import type { OptionalDeepReadonly } from '@/types/common';
-import type { Lead } from '@/types/lead/lead';
-import type { HeroCard } from '@/types/search/salesApiLeadSearch';
-import type { BulkCopyLeadSettings, BulkCopyPrimaryAction } from '@/types/copy-lead-settings';
+import type { Lead } from '@/types/linkedin/lead/lead';
+import type { HeroCard } from '@/types/linkedin/search/salesApiLeadSearch';
+import type { BulkCopyLeadSettings, BulkCopyPrimaryAction } from '@/types/storage/copy-lead-settings';
 
 export function useBulkCopyLeads(leads: OptionalDeepReadonly<Lead>[], heroCard?: HeroCard) {
   const currentStep = ref(1);

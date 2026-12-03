@@ -1,8 +1,8 @@
 import { getDisplayImageUrl, isImageExpired } from './image-helper';
-import type { Lead } from '@/types/lead/lead';
-import type { Company } from '@/types/company/company';
-import type { Position } from '@/types/lead/salesApiProfiles';
-import type { DecoratedPosition } from '@/types/search/salesApiLeadSearch';
+import type { Lead } from '@/types/linkedin/lead/lead';
+import type { Company } from '@/types/linkedin/company/company';
+import type { Position } from '@/types/linkedin/lead/salesApiProfiles';
+import type { DecoratedPosition } from '@/types/linkedin/search/salesApiLeadSearch';
 import type { OptionalDeepReadonly } from '@/types/common';
 
 export function getEffectivePositions<T extends Position | DecoratedPosition>(

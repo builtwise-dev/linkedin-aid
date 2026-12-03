@@ -5,11 +5,11 @@ import { liveQuery } from 'dexie';
 import ms from 'ms';
 import { db } from '@/db/schema';
 import { storageService } from '@/services/storage-service';
-import type { Lead } from '@/types/lead/lead';
-import type { Company } from '@/types/company/company';
-import type { SearchSession, PersonasStorage } from '@/types/search/search';
-import type { LeadPositionRelation } from '@/types/lead/lead-position-relation';
-import type { CopyLeadSettings, BulkCopyLeadSettings } from '@/types/copy-lead-settings';
+import type { Lead } from '@/types/linkedin/lead/lead';
+import type { Company } from '@/types/linkedin/company/company';
+import type { SearchSession, PersonasStorage } from '@/types/linkedin/search/search';
+import type { LeadPositionRelation } from '@/types/linkedin/lead/lead-position-relation';
+import type { CopyLeadSettings, BulkCopyLeadSettings } from '@/types/storage/copy-lead-settings';
 
 export type SessionData = {
   personas: PersonasStorage;

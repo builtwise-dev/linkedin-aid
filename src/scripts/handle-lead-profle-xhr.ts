@@ -1,9 +1,9 @@
 import { handleXhr } from '@/scripts/xhr-interceptor';
 import { MessageType } from '@/constants/message-types';
 import { postWindowMessage } from '@/content/window-messages';
-import type { SalesApiProfiles } from '@/types/lead/salesApiProfiles';
-import type { SalesApiProfiles2 } from '@/types/lead/salesApiProfiles2';
-import type { SalesApiInsightsV2 } from '@/types/lead/salesApiInsightsV2';
+import type { SalesApiProfiles } from '@/types/linkedin/lead/salesApiProfiles';
+import type { SalesApiProfiles2 } from '@/types/linkedin/lead/salesApiProfiles2';
+import type { SalesApiInsightsV2 } from '@/types/linkedin/lead/salesApiInsightsV2';
 
 export function handleLeadProfileXhr() {
   handleXhr<SalesApiProfiles>(

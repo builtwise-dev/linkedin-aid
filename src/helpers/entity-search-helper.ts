@@ -1,6 +1,6 @@
-import type { Lead } from '@/types/lead/lead';
-import type { Company } from '@/types/company/company';
-import type { SearchSession } from '@/types/search/search';
+import type { Lead } from '@/types/linkedin/lead/lead';
+import type { Company } from '@/types/linkedin/company/company';
+import type { SearchSession } from '@/types/linkedin/search/search';
 
 export function matchesLead(
   lead: Lead,

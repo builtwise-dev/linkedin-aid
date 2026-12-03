@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useDataStore } from '@/store/data-store';
 import { getEntityExpirationInfo } from '@/helpers/date-helper';
 import AppCheckbox from '@/components/ui/AppCheckbox.vue';
-import type { SearchSession } from '@/types/search/search';
+import type { SearchSession } from '@/types/linkedin/search/search';
 import type { OptionalDeepReadonly } from '@/types/common';
 
 interface Props {

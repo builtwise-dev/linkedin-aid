@@ -1,4 +1,4 @@
-import { DisplayImage } from '@/types/linkedin-common';
+import { DisplayImage } from '@/types/linkedin/common';
 
 export interface SalesApiLeadSearchResponse {
   metadata: SalesApiLeadSearchMetadata;

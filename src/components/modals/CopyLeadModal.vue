@@ -13,7 +13,7 @@ import AppPreviewBox from '@/components/ui/AppPreviewBox.vue';
 import AppSegmentedControl from '@/components/ui/AppSegmentedControl.vue';
 import IconCopy from '@/components/icons/IconCopy.vue';
 import type { OptionalDeepReadonly } from '@/types/common';
-import type { Lead } from '@/types/lead/lead';
+import type { Lead } from '@/types/linkedin/lead/lead';
 
 interface Props {
   lead: OptionalDeepReadonly<Lead>;

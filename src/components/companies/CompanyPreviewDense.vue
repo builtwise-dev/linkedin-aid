@@ -5,8 +5,8 @@ import { getDisplayImageUrl } from '@/helpers/image-helper';
 import { getEntityExpirationInfo } from '@/helpers/date-helper';
 import AppAvatar from '@/components/ui/AppAvatar.vue';
 import type { OptionalDeepReadonly } from '@/types/common';
-import type { Company } from '@/types/company/company';
-import type { DisplayImage } from '@/types/linkedin-common';
+import type { Company } from '@/types/linkedin/company/company';
+import type { DisplayImage } from '@/types/linkedin/common';
 
 interface Props {
   company: OptionalDeepReadonly<Company>;

@@ -1,7 +1,7 @@
 import { computed } from 'vue';
 import { useDataStore } from '@/store/data-store';
 import type { OptionalDeepReadonly } from '@/types/common';
-import type { Persona } from '@/types/search/salesApiPersonas';
+import type { Persona } from '@/types/linkedin/search/salesApiPersonas';
 
 export function usePersonas() {
   const { personasStorage, loadData } = useDataStore();

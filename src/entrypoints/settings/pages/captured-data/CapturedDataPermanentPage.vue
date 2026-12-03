@@ -11,9 +11,9 @@ import EntityDetailModal from '@/components/settings/dialogs/EntityDetailModal.v
 import LeadPositionRelationModal from '@/components/settings/dialogs/LeadPositionRelationModal.vue';
 import CapturedDataRetentionSettings from '@/components/settings/CapturedDataRetentionSettings.vue';
 import { matchesLead, matchesCompany, matchesSearchSession } from '@/helpers/entity-search-helper';
-import type { Lead } from '@/types/lead/lead';
-import type { Company } from '@/types/company/company';
-import type { SearchSession } from '@/types/search/search';
+import type { Lead } from '@/types/linkedin/lead/lead';
+import type { Company } from '@/types/linkedin/company/company';
+import type { SearchSession } from '@/types/linkedin/search/search';
 import type { CompaniesMap } from '@/store/data-store';
 
 const { leadsMap, companiesMap, searchSessionsMap, leadPositionRelationsMap } = useDataStore();

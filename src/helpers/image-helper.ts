@@ -1,4 +1,4 @@
-import type { DisplayImage } from '@/types/linkedin-common';
+import type { DisplayImage } from '@/types/linkedin/common';
 
 /**
  * Gets the URL from a LinkedIn DisplayImage object.

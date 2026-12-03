@@ -7,7 +7,7 @@ import {
   isSalesNavigatorCompanyUrl,
   normalizeUrl,
 } from '@/helpers/url-helpers';
-import type { Company } from '@/types/company/company';
+import type { Company } from '@/types/linkedin/company/company';
 
 export class CompanyService {
   private lastTabUrls: Record<number, string> = {};

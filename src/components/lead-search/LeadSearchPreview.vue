@@ -9,7 +9,7 @@ import IconLocation from '@/components/icons/IconLocation.vue';
 import IconIndustry from '@/components/icons/IconIndustry.vue';
 import AppDivider from '@/components/ui/AppDivider.vue';
 import type { OptionalDeepReadonly } from '@/types/common';
-import type { Lead } from '@/types/lead/lead';
+import type { Lead } from '@/types/linkedin/lead/lead';
 
 interface Props {
   lead: OptionalDeepReadonly<Lead>;

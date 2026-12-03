@@ -1,8 +1,8 @@
 import { handleXhr } from '@/scripts/xhr-interceptor';
 import { MessageType } from '@/constants/message-types';
 import { postWindowMessage } from '@/content/window-messages';
-import type { SalesApiCompanies } from '@/types/company/salesApiCompanies';
-import type { SalesApiCompanies2 } from '@/types/company/salesApiCompanies2';
+import type { SalesApiCompanies } from '@/types/linkedin/company/salesApiCompanies';
+import type { SalesApiCompanies2 } from '@/types/linkedin/company/salesApiCompanies2';
 
 export function handleCompanyProfileXhr() {
   handleXhr<SalesApiCompanies>(
