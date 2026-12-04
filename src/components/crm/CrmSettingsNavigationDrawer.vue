@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { toWorkspaceRouteFor } from '@/composables/useCrmWorkspaceRoute';
-import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
+import { toWorkspaceRouteFor } from '@/composables/crm/useCrmWorkspaceRoute';
+import { useCrmWorkspaces } from '@/composables/crm/useCrmWorkspaces';
 import { getPreferredCrmWorkspaceId } from '@/entrypoints/crm/utils/workspace-preference';
 
 const { workspaces } = useCrmWorkspaces();

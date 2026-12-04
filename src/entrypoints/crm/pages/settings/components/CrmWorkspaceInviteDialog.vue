@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useAuth } from '@/composables/useAuth';
-import type { CrmWorkspaceMember, SentWorkspaceInvitation } from '@/composables/useCrmWorkspaces';
+import type {
+  CrmWorkspaceMember,
+  SentWorkspaceInvitation,
+} from '@/composables/crm/useCrmWorkspaces';
 import { emailComparisonKey, workspaceInviteEmailSchema } from '@/schemas/workspace';
 import { useSnackbar } from '@/composables/useSnackbar';
 

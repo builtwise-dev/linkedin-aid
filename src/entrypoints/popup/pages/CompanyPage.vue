@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useAuth } from '@/composables/useAuth';
-import { useCrmSave } from '@/composables/useCrmSave';
-import { useCrmCompanySavedStatus } from '@/composables/useCrmSavedStatus';
+import {
+  useCrmCompaniesMutations,
+  useCrmCompanySavedStatus,
+} from '@/composables/crm/useCrmCompanies';
 import { useCompanies } from '@/composables/useCompanies';
 import { useLeads } from '@/composables/useLeads';
 import { usePersonas } from '@/composables/usePersonas';
@@ -24,7 +26,7 @@ const props = defineProps<Props>();
 
 const { currentUrlCompany } = useCompanies(props.tabUrl);
 const { user, loading: authLoading } = useAuth();
-const { saveCompany, deleteCompany, savingCompany, removingCompany } = useCrmSave();
+const { saveCompany, deleteCompany, savingCompany, removingCompany } = useCrmCompaniesMutations();
 const saveMessage = ref('');
 const saveError = ref(false);
 const savedByMutationUrn = ref<string | null>(null);
@@ -41,15 +43,26 @@ const tabs = [
 ];
 
 const selectedPersonaId = ref('');
-const { isSaved: apiCompanyIsSaved, recordId: savedCompanyId, loading: companyStatusLoading, error: companyStatusError } = useCrmCompanySavedStatus(
+const {
+  isSaved: apiCompanyIsSaved,
+  recordId: savedCompanyId,
+  loading: companyStatusLoading,
+  error: companyStatusError,
+} = useCrmCompanySavedStatus(
   computed(() => currentUrlCompany.value?.entityUrn),
   computed(() => !!user.value && !!currentUrlCompany.value?.entityUrn),
 );
-const isCompanySaved = computed(() => savedByMutationUrn.value === currentUrlCompany.value?.entityUrn || apiCompanyIsSaved.value);
+const isCompanySaved = computed(
+  () => savedByMutationUrn.value === currentUrlCompany.value?.entityUrn || apiCompanyIsSaved.value,
+);
 const locallyRemovedCompanyUrn = ref<string | null>(null);
-const crmCompanySaved = computed(() => isCompanySaved.value && locallyRemovedCompanyUrn.value !== currentUrlCompany.value?.entityUrn);
+const crmCompanySaved = computed(
+  () =>
+    isCompanySaved.value && locallyRemovedCompanyUrn.value !== currentUrlCompany.value?.entityUrn,
+);
 
-const validWebUrl = (value?: string | null) => value && /^https?:\/\//i.test(value) ? value : undefined;
+const validWebUrl = (value?: string | null) =>
+  value && /^https?:\/\//i.test(value) ? value : undefined;
 
 const saveCurrentCompany = async () => {
   const company = currentUrlCompany.value;
@@ -80,7 +93,8 @@ const saveCurrentCompany = async () => {
     saveMessage.value = '';
   } catch (error) {
     saveError.value = true;
-    saveMessage.value = error instanceof Error ? error.message : 'Could not save this company to CRM.';
+    saveMessage.value =
+      error instanceof Error ? error.message : 'Could not save this company to CRM.';
   }
 };
 
@@ -96,7 +110,8 @@ const removeCurrentCompany = async () => {
     savedByMutationId.value = null;
   } catch (error) {
     saveError.value = true;
-    saveMessage.value = error instanceof Error ? error.message : 'Could not remove this company from CRM.';
+    saveMessage.value =
+      error instanceof Error ? error.message : 'Could not remove this company from CRM.';
   }
 };
 
@@ -112,14 +127,16 @@ const companySearchSessions = computed(() => {
 });
 
 const currentSearchSessionHeroCard = computed(() => {
-  const searchSessionByPersona = activeTab.value === 'persona' && companySearchSessions.value.find(s => s.personaId);
-  const searchSession = searchSessionByPersona || companySearchSessions.value.find(s => s.heroCard);
+  const searchSessionByPersona =
+    activeTab.value === 'persona' && companySearchSessions.value.find((s) => s.personaId);
+  const searchSession =
+    searchSessionByPersona || companySearchSessions.value.find((s) => s.heroCard);
   return searchSession?.heroCard;
 });
 
 const personaOptions = computed(() => {
   const options: { label: string; value: string }[] = [];
-  companyPersonas.value.forEach(p => {
+  companyPersonas.value.forEach((p) => {
     try {
       const id = getPersonaSearchIdFromUrn(p.personaUrn);
       options.push({ label: p.personaName, value: id });
@@ -129,7 +146,7 @@ const personaOptions = computed(() => {
   });
 
   if (options.length > 0 && !selectedPersonaId.value) {
-    const latestPersonaSearchSession = companySearchSessions.value.find(s => s.personaId); // Already sorted by updatedAt in useSearchSessions
+    const latestPersonaSearchSession = companySearchSessions.value.find((s) => s.personaId); // Already sorted by updatedAt in useSearchSessions
     if (latestPersonaSearchSession && latestPersonaSearchSession.personaId) {
       selectedPersonaId.value = latestPersonaSearchSession.personaId;
     } else {
@@ -156,12 +173,12 @@ const companyLeads = computed(() => {
 const selectedUrns = ref<Set<string>>(new Set());
 
 const selectedLeads = computed(() => {
-  return companyLeads.value.filter(l => selectedUrns.value.has(l.entityUrn));
+  return companyLeads.value.filter((l) => selectedUrns.value.has(l.entityUrn));
 });
 
 const isAllSelected = computed(() => {
   if (companyLeads.value.length === 0) return false;
-  return companyLeads.value.every(l => selectedUrns.value.has(l.entityUrn));
+  return companyLeads.value.every((l) => selectedUrns.value.has(l.entityUrn));
 });
 
 const toggleLeadSelection = (urn: string, selected: boolean) => {
@@ -173,7 +190,7 @@ const toggleLeadSelection = (urn: string, selected: boolean) => {
 };
 
 const toggleAllSelection = (selected: boolean) => {
-  companyLeads.value.forEach(l => {
+  companyLeads.value.forEach((l) => {
     if (selected) {
       selectedUrns.value.add(l.entityUrn);
     } else {
@@ -217,10 +234,7 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
       <div class="leads-section">
         <div class="leads-header">
           <h4>Loaded leads ({{ companyLeads.length }})</h4>
-          <AppSegmentedControl
-            v-model="activeTab"
-            :options="tabs"
-          />
+          <AppSegmentedControl v-model="activeTab" :options="tabs" />
         </div>
 
         <div v-if="activeTab === 'persona' && personaOptions.length > 0" class="persona-selector">
@@ -253,9 +267,7 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
           :selected-urns="selectedUrns"
           @update:selected="toggleLeadSelection"
         />
-        <div v-else class="no-leads">
-          No leads found for this category.
-        </div>
+        <div v-else class="no-leads">No leads found for this category.</div>
       </div>
     </div>
     <div v-else class="no-data">
@@ -278,7 +290,6 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
   flex-direction: column;
   gap: 16px;
 }
-
 
 .leads-section {
   margin-top: 8px;

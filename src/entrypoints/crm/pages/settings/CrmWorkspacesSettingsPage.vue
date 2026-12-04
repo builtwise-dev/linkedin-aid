@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router';
-import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
+import { useCrmWorkspaces } from '@/composables/crm/useCrmWorkspaces';
 import CrmWorkspaceAvatar from '@/components/crm/CrmWorkspaceAvatar.vue';
 
 const route = useRoute();

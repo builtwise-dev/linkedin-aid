@@ -2,7 +2,8 @@ import { defineRoutes } from '@/helpers/router-helper';
 
 const CrmWorkspaceView = () => import('../views/CrmWorkspaceView.vue');
 const CrmHomePage = () => import('../pages/CrmHomePage.vue');
-const CrmRecordsPage = () => import('../pages/CrmRecordsPage.vue');
+const CrmPeoplePage = () => import('../pages/CrmPeoplePage.vue');
+const CrmCompaniesPage = () => import('../pages/CrmCompaniesPage.vue');
 const CrmActivityPage = () => import('../pages/CrmActivityPage.vue');
 const CrmActionsPage = () => import('../pages/CrmActionsPage.vue');
 const CrmSignalsPage = () => import('../pages/CrmSignalsPage.vue');
@@ -24,15 +25,13 @@ export const workspaceRoutes = defineRoutes([
       {
         path: 'people',
         name: 'crm-people',
-        component: CrmRecordsPage,
-        props: { kind: 'people' },
+        component: CrmPeoplePage,
         meta: { title: 'People' },
       },
       {
         path: 'companies',
         name: 'crm-companies',
-        component: CrmRecordsPage,
-        props: { kind: 'companies' },
+        component: CrmCompaniesPage,
         meta: { title: 'Companies' },
       },
       {

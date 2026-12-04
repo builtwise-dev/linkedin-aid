@@ -2,8 +2,7 @@
 import { computed, ref } from 'vue';
 import { useLeads } from '@/composables/useLeads';
 import { useAuth } from '@/composables/useAuth';
-import { useCrmSave } from '@/composables/useCrmSave';
-import { useCrmPersonStatus } from '@/composables/useCrmSavedStatus';
+import { useCrmPeopleMutations, useCrmPersonStatus } from '@/composables/crm/useCrmPeople';
 import { getLeadAvatarUrl } from '@/helpers/lead-helper';
 import CrmSaveControl from '@/components/crm-indicators/CrmSaveControl.vue';
 import LeadPreview from '../../../components/leads/LeadPreview.vue';
@@ -15,29 +14,40 @@ const props = defineProps<Props>();
 
 const { currentUrlLead } = useLeads(props.tabUrl);
 const { user, loading: authLoading } = useAuth();
-const { savePerson, deletePerson, savingPerson, removingPerson } = useCrmSave();
+const { savePerson, deletePerson, savingPerson, removingPerson } = useCrmPeopleMutations();
 const saveMessage = ref('');
 const saveError = ref(false);
 const savedByMutationUrn = ref<string | null>(null);
 const savedByMutationId = ref<string | null>(null);
-const { isSaved: apiIsSaved, recordId: personId, loading: statusLoading, error: statusError } = useCrmPersonStatus(
+const {
+  isSaved: apiIsSaved,
+  recordId: personId,
+  loading: statusLoading,
+  error: statusError,
+} = useCrmPersonStatus(
   computed(() => currentUrlLead.value?.entityUrn),
   computed(() => !!user.value && !!currentUrlLead.value?.entityUrn),
 );
-const isSaved = computed(() => savedByMutationUrn.value === currentUrlLead.value?.entityUrn || apiIsSaved.value);
+const isSaved = computed(
+  () => savedByMutationUrn.value === currentUrlLead.value?.entityUrn || apiIsSaved.value,
+);
 const locallyRemovedUrn = ref<string | null>(null);
-const crmSaved = computed(() => isSaved.value && locallyRemovedUrn.value !== currentUrlLead.value?.entityUrn);
+const crmSaved = computed(
+  () => isSaved.value && locallyRemovedUrn.value !== currentUrlLead.value?.entityUrn,
+);
 
-const validWebUrl = (value?: string | null) => value && /^https?:\/\//i.test(value) ? value : undefined;
+const validWebUrl = (value?: string | null) =>
+  value && /^https?:\/\//i.test(value) ? value : undefined;
 
 const saveCurrentLead = async () => {
   const lead = currentUrlLead.value;
   if (!lead || !user.value) return;
 
-  const position = lead.main?.positions?.find(item => item.current)
-    || lead.searchResult?.currentPositions?.find(item => item.current)
-    || lead.main?.positions?.[0]
-    || lead.searchResult?.currentPositions?.[0];
+  const position =
+    lead.main?.positions?.find((item) => item.current) ||
+    lead.searchResult?.currentPositions?.find((item) => item.current) ||
+    lead.main?.positions?.[0] ||
+    lead.searchResult?.currentPositions?.[0];
 
   saveMessage.value = '';
   saveError.value = false;
@@ -64,7 +74,8 @@ const saveCurrentLead = async () => {
     saveMessage.value = '';
   } catch (error) {
     saveError.value = true;
-    saveMessage.value = error instanceof Error ? error.message : 'Could not save this person to CRM.';
+    saveMessage.value =
+      error instanceof Error ? error.message : 'Could not save this person to CRM.';
   }
 };
 
@@ -80,7 +91,8 @@ const removeCurrentLead = async () => {
     savedByMutationId.value = null;
   } catch (error) {
     saveError.value = true;
-    saveMessage.value = error instanceof Error ? error.message : 'Could not remove this person from CRM.';
+    saveMessage.value =
+      error instanceof Error ? error.message : 'Could not remove this person from CRM.';
   }
 };
 </script>
@@ -103,10 +115,7 @@ const removeCurrentLead = async () => {
       @unsave="removeCurrentLead"
     />
 
-    <LeadPreview
-      v-if="currentUrlLead"
-      :lead="currentUrlLead"
-    />
+    <LeadPreview v-if="currentUrlLead" :lead="currentUrlLead" />
     <div v-else class="no-data">
       No leads collected yet. Navigate to a Sales Navigator lead profile to collect data.
     </div>
@@ -117,5 +126,4 @@ const removeCurrentLead = async () => {
 .lead-page {
   padding: 10px;
 }
-
 </style>

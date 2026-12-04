@@ -1,0 +1,184 @@
+import { computed, ref } from 'vue';
+import { useWindowVirtualizer } from '@tanstack/vue-virtual';
+import { tableFeatures, useTable, type ColumnDef } from '@tanstack/vue-table';
+import { useConfirmDialog } from '@/composables/useConfirmDialog';
+import { useSnackbar } from '@/composables/useSnackbar';
+import { useCrmCompanies } from '@/composables/crm/useCrmCompanies';
+import { useCrmPeople, useCrmPeopleMutations } from '@/composables/crm/useCrmPeople';
+import { useCrmPersonCompanyRelations } from '@/composables/crm/useCrmPersonCompanyRelations';
+import type { CrmPerson } from '@/types/crm/data';
+
+const lifecycleOptions = [
+  { title: 'Lead', value: 'lead' },
+  { title: 'Qualified', value: 'qualified' },
+  { title: 'Customer', value: 'customer' },
+];
+const connectionOptions = [
+  { title: 'Not connected', value: 'not_connected' },
+  { title: 'Request sent', value: 'connection_requested' },
+  { title: 'Connected', value: 'connected' },
+];
+const outreachOptions = [
+  { title: 'Not contacted', value: 'not_contacted' },
+  { title: 'Contacted', value: 'contacted' },
+  { title: 'Replied', value: 'replied' },
+];
+
+export function useCrmPeopleList() {
+  const { records: people, loading, error, refetch } = useCrmPeople();
+  const companyDialogOpen = ref(false);
+  const { records: companies } = useCrmCompanies(computed(() => companyDialogOpen.value));
+  const { deletePerson, removingPerson, updatePersonStatus } = useCrmPeopleMutations();
+  const { linkPersonToCompany, unlinkPersonFromCompany } = useCrmPersonCompanyRelations();
+  const { confirmAction } = useConfirmDialog();
+  const { notifyError, notifySuccess, errorText } = useSnackbar();
+  const features = tableFeatures({});
+  const columns: ColumnDef<typeof features, CrmPerson>[] = [
+    { accessorKey: 'firstName' },
+    { accessorKey: 'lastName' },
+    { accessorKey: 'currentTitle' },
+    { accessorKey: 'lifecycleStage' },
+  ];
+  const table = useTable({
+    features,
+    columns,
+    data: people,
+    getRowId: (person: CrmPerson) => person.id,
+  });
+  const rows = computed(() => table.getRowModel().rows);
+  const virtualizer = useWindowVirtualizer(
+    computed(() => ({
+      count: rows.value.length,
+      estimateSize: () => 88,
+      getItemKey: (index: number) => rows.value[index]?.id ?? index,
+      overscan: 8,
+    })),
+  );
+  const selectedPerson = ref<CrmPerson | null>(null);
+  const selectedCompanyId = ref<string | null>(null);
+  const roleTitle = ref('');
+  const relationshipIsCurrent = ref(false);
+  const availableCompanies = computed(() => {
+    const linkedIds = new Set(
+      selectedPerson.value?.companyRelationships.map((relationship) => relationship.companyId) ??
+        [],
+    );
+    return companies.value.filter((company) => !linkedIds.has(company.id));
+  });
+
+  const run = async (action: () => Promise<unknown>, failure: string, success?: string) => {
+    try {
+      await action();
+      if (success) notifySuccess(success);
+    } catch (caught) {
+      notifyError(errorText(caught, failure));
+    }
+  };
+  const openCompanyDialog = (person: CrmPerson) => {
+    selectedPerson.value = person;
+    selectedCompanyId.value = null;
+    roleTitle.value = '';
+    relationshipIsCurrent.value = false;
+    companyDialogOpen.value = true;
+  };
+  const refreshSelectedPerson = async () => {
+    await refetch();
+    selectedPerson.value =
+      people.value.find((person) => person.id === selectedPerson.value?.id) ?? null;
+  };
+  const addCompanyRelationship = async () => {
+    if (!selectedPerson.value || !selectedCompanyId.value) return;
+    const personId = selectedPerson.value.id;
+    await run(
+      async () => {
+        await linkPersonToCompany({
+          variables: {
+            personId,
+            companyId: selectedCompanyId.value!,
+            roleTitle: roleTitle.value || undefined,
+            isCurrent: relationshipIsCurrent.value,
+          },
+        });
+        selectedCompanyId.value = null;
+        roleTitle.value = '';
+        await refreshSelectedPerson();
+      },
+      'Could not link company.',
+      'Company linked.',
+    );
+  };
+  const removeCompanyRelationship = async (companyId: string) => {
+    if (!selectedPerson.value) return;
+    const personId = selectedPerson.value.id;
+    await run(
+      async () => {
+        await unlinkPersonFromCompany({ variables: { personId, companyId } });
+        await refreshSelectedPerson();
+      },
+      'Could not unlink company.',
+      'Company unlinked.',
+    );
+  };
+  const removePerson = async (personId: string) => {
+    const person = people.value.find((item) => item.id === personId);
+    const personName =
+      [person?.firstName, person?.lastName].filter(Boolean).join(' ') || 'This person';
+    if (
+      !(await confirmAction({
+        title: `Remove ${personName} from your CRM?`,
+        message: 'Their CRM record and linked activity will be removed.',
+        confirmText: 'Remove',
+      }))
+    )
+      return;
+    await run(
+      async () => {
+        await deletePerson({ variables: { personId } });
+        await refetch();
+      },
+      'Could not remove person.',
+      'Person removed from CRM.',
+    );
+  };
+  const setLifecycle = (personId: string, lifecycleStage: string) =>
+    run(async () => {
+      await updatePersonStatus({ variables: { personId, lifecycleStage } });
+      await refetch();
+    }, 'Could not update lifecycle stage.');
+  const setConnection = (personId: string, connectionStatus: string) =>
+    run(async () => {
+      await updatePersonStatus({ variables: { personId, connectionStatus } });
+      await refetch();
+    }, 'Could not update connection status.');
+  const setOutreach = (personId: string, outreachStatus: string) =>
+    run(async () => {
+      await updatePersonStatus({ variables: { personId, outreachStatus } });
+      await refetch();
+    }, 'Could not update outreach status.');
+
+  return {
+    people,
+    loading,
+    error,
+    refetch,
+    rows,
+    virtualizer,
+    removingPerson,
+    lifecycleOptions,
+    connectionOptions,
+    outreachOptions,
+    companyDialogOpen,
+    selectedPerson,
+    selectedCompanyId,
+    roleTitle,
+    relationshipIsCurrent,
+    availableCompanies,
+    openCompanyDialog,
+    addCompanyRelationship,
+    removeCompanyRelationship,
+    removePerson,
+    setLifecycle,
+    setConnection,
+    setOutreach,
+  };
+}

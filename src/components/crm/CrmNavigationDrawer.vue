@@ -2,7 +2,7 @@
 import {
   useCrmWorkspaceRoute,
   type CrmWorkspaceSimpleRouteName,
-} from '@/composables/useCrmWorkspaceRoute';
+} from '@/composables/crm/useCrmWorkspaceRoute';
 
 type NavigationItem = {
   title: string;

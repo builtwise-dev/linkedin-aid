@@ -4,13 +4,11 @@ import { gql, type DocumentNode } from '@apollo/client';
 import { useMutation } from '@vue/apollo-composable';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
 import CrmTaskList, { type CrmTaskGroup } from '@/components/crm/CrmTaskList.vue';
-import {
-  useCrmCompanies,
-  useCrmPeople,
-  useCrmSegmentDeals,
-  useCrmTasks,
-  type CrmTask,
-} from '@/composables/useCrmData';
+import { useCrmCompanies } from '@/composables/crm/useCrmCompanies';
+import { useCrmPeople } from '@/composables/crm/useCrmPeople';
+import { useCrmSegmentDeals } from '@/composables/crm/useCrmSegmentDeals';
+import { useCrmTasks } from '@/composables/crm/useCrmTasks';
+import type { CrmTask } from '@/types/crm/data';
 import { useSnackbar } from '@/composables/useSnackbar';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import createTaskSource from '@/graphql/operations/create-crm-task.graphql?raw';

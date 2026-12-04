@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import CrmPageNavBar from '@/components/crm/CrmPageNavBar.vue';
-import { useCrmWorkspaceRoute } from '@/composables/useCrmWorkspaceRoute';
+import { useCrmWorkspaceRoute } from '@/composables/crm/useCrmWorkspaceRoute';
 
 type ActionIdea = { title: string; description: string; when: string };
 type ActionGroup = { title: string; icon: string; actions: ActionIdea[] };

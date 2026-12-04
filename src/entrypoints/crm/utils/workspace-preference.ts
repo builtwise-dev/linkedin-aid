@@ -1,4 +1,4 @@
-import type { CrmWorkspace } from '@/composables/useCrmWorkspaces';
+import type { CrmWorkspace } from '@/composables/crm/useCrmWorkspaces';
 import { CRM_ACTIVE_WORKSPACE_KEY, CRM_TAB_WORKSPACE_KEY } from '@/constants/workspace';
 import { storageService } from '@/services/storage-service';
 

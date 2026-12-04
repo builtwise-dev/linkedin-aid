@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { useCrmWorkspaces, type CrmWorkspace } from '@/composables/useCrmWorkspaces';
+import { useCrmWorkspaces, type CrmWorkspace } from '@/composables/crm/useCrmWorkspaces';
 import { CRM_ACTIVE_WORKSPACE_KEY, CRM_POPUP_ENABLED_KEY } from '@/constants/workspace';
 import { storageService } from '@/services/storage-service';
 import CrmWorkspaceAvatar from '@/components/crm/CrmWorkspaceAvatar.vue';

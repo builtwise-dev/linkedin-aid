@@ -5,8 +5,8 @@ import CrmNavigationDrawer from '@/components/crm/CrmNavigationDrawer.vue';
 import CrmCommandPalette from '@/components/crm/CrmCommandPalette.vue';
 import CrmNotificationsDrawer from '@/components/crm/CrmNotificationsDrawer.vue';
 import CrmAppBar from '@/components/crm/CrmAppBar.vue';
-import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
-import { provideCrmWorkspaceRoute } from '@/composables/useCrmWorkspaceRoute';
+import { useCrmWorkspaces } from '@/composables/crm/useCrmWorkspaces';
+import { provideCrmWorkspaceRoute } from '@/composables/crm/useCrmWorkspaceRoute';
 
 provideCrmWorkspaceRoute();
 

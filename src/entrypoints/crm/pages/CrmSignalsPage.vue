@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import CrmPageNavBar from '@/components/crm/CrmPageNavBar.vue';
-import { useCrmWorkspaceRoute } from '@/composables/useCrmWorkspaceRoute';
+import { useCrmWorkspaceRoute } from '@/composables/crm/useCrmWorkspaceRoute';
 
 type Signal = {
   title: string;

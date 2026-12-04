@@ -3,13 +3,11 @@ import { computed, ref, watch } from 'vue';
 import { gql, type DocumentNode } from '@apollo/client';
 import { useMutation, useQuery } from '@vue/apollo-composable';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
-import {
-  useCrmCompanies,
-  useCrmPeople,
-  useCrmTags,
-  useCrmSegmentDeals,
-  type CrmSegment,
-} from '@/composables/useCrmData';
+import { useCrmCompanies } from '@/composables/crm/useCrmCompanies';
+import { useCrmPeople } from '@/composables/crm/useCrmPeople';
+import { useCrmSegmentDeals } from '@/composables/crm/useCrmSegmentDeals';
+import { useCrmTags } from '@/composables/crm/useCrmTags';
+import type { CrmSegment } from '@/types/crm/data';
 import segmentListSource from '@/graphql/operations/crm-segment-list.graphql?raw';
 import segmentIdsSource from '@/graphql/operations/crm-segment-record-ids.graphql?raw';
 import saveSegmentSource from '@/graphql/operations/save-crm-segment.graphql?raw';

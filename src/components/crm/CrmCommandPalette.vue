@@ -3,8 +3,9 @@ import { computed, ref } from 'vue';
 import { useRouter, type RouteLocationRaw } from 'vue-router';
 import { useHotkey } from 'vuetify';
 import { VCommandPalette } from 'vuetify/labs/VCommandPalette';
-import { useCrmCompanies, useCrmPeople } from '@/composables/useCrmData';
-import { useCrmWorkspaceRoute } from '@/composables/useCrmWorkspaceRoute';
+import { useCrmCompanies } from '@/composables/crm/useCrmCompanies';
+import { useCrmPeople } from '@/composables/crm/useCrmPeople';
+import { useCrmWorkspaceRoute } from '@/composables/crm/useCrmWorkspaceRoute';
 
 const router = useRouter();
 const { toWorkspaceRoute } = useCrmWorkspaceRoute();

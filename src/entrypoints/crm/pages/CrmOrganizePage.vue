@@ -3,7 +3,7 @@ import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
 import {
   useCrmWorkspaceRoute,
   type CrmWorkspaceSimpleRouteName,
-} from '@/composables/useCrmWorkspaceRoute';
+} from '@/composables/crm/useCrmWorkspaceRoute';
 
 type OrganizeTab = { title: string; icon: string; to: CrmWorkspaceSimpleRouteName };
 

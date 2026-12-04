@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useCrmPeople, useCrmCompanies, useCrmTasks } from '@/composables/useCrmData';
+import { useCrmCompanies } from '@/composables/crm/useCrmCompanies';
+import { useCrmPeople } from '@/composables/crm/useCrmPeople';
+import { useCrmTasks } from '@/composables/crm/useCrmTasks';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
 import CrmStatCard from '@/components/crm/CrmStatCard.vue';
 import CrmRecentPeople from '@/components/crm/CrmRecentPeople.vue';
-import { useCrmWorkspaceRoute } from '@/composables/useCrmWorkspaceRoute';
+import { useCrmWorkspaceRoute } from '@/composables/crm/useCrmWorkspaceRoute';
 
 const { toWorkspaceRoute } = useCrmWorkspaceRoute();
 const people = useCrmPeople();

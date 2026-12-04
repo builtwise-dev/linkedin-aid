@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { useCrmWorkspaces, type CrmWorkspace } from '@/composables/useCrmWorkspaces';
+import { useCrmWorkspaces, type CrmWorkspace } from '@/composables/crm/useCrmWorkspaces';
 import CrmAccountMenu from '@/components/crm/CrmAccountMenu.vue';
 import CrmWorkspaceAvatar from '@/components/crm/CrmWorkspaceAvatar.vue';
 

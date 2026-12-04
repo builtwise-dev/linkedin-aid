@@ -7,7 +7,7 @@ import {
   type CrmWorkspace,
   type CrmWorkspaceMember,
   type SentWorkspaceInvitation,
-} from '@/composables/useCrmWorkspaces';
+} from '@/composables/crm/useCrmWorkspaces';
 import CrmWorkspaceInviteDialog from './CrmWorkspaceInviteDialog.vue';
 import { useSnackbar } from '@/composables/useSnackbar';
 

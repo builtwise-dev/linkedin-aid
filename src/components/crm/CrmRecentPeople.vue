@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { CrmPerson } from '@/composables/useCrmData';
-import { useCrmWorkspaceRoute } from '@/composables/useCrmWorkspaceRoute';
+import type { CrmPerson } from '@/types/crm/data';
+import { useCrmWorkspaceRoute } from '@/composables/crm/useCrmWorkspaceRoute';
 
 const { toWorkspaceRoute } = useCrmWorkspaceRoute();
 

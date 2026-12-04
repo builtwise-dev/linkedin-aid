@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
-import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
+import { useCrmWorkspaces } from '@/composables/crm/useCrmWorkspaces';
 import CrmWorkspaceAvatar from '@/components/crm/CrmWorkspaceAvatar.vue';
 import { useSnackbar } from '@/composables/useSnackbar';
 

@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
-import { useCrmWorkspaces } from '@/composables/useCrmWorkspaces';
+import { useCrmWorkspaces } from '@/composables/crm/useCrmWorkspaces';
 import CrmWorkspaceDetailsCard from './components/CrmWorkspaceDetailsCard.vue';
 import CrmWorkspaceMembersCard from './components/CrmWorkspaceMembersCard.vue';
 

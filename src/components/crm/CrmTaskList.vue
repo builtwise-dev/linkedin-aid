@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { formatCrmDate, type CrmTask } from '@/composables/useCrmData';
+import { formatCrmDate } from '@/composables/crm/formatCrmDate';
+import type { CrmTask } from '@/types/crm/data';
 
 export interface CrmTaskGroup {
   key: string;
