@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import type { CrmPerson } from '@/composables/useCrmData';
-
-defineProps<{ kind: 'people' | 'companies' }>();
+import { useWindowVirtualizer } from '@tanstack/vue-virtual';
+import { tableFeatures, useTable, type ColumnDef } from '@tanstack/vue-table';
+import type { CrmCompany, CrmPerson } from '@/composables/useCrmData';
 import { useCrmSave } from '@/composables/useCrmSave';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useSnackbar } from '@/composables/useSnackbar';
 import { useCrmCompanies, useCrmPeople, formatCrmDate } from '@/composables/useCrmData';
 
+const props = defineProps<{ kind: 'people' | 'companies' }>();
 const {
   records: people,
   loading: peopleLoading,
@@ -20,6 +21,49 @@ const {
   error: companiesError,
   refetch: refetchCompanies,
 } = useCrmCompanies();
+const crmTableFeatures = tableFeatures({});
+const peopleColumns: ColumnDef<typeof crmTableFeatures, CrmPerson>[] = [
+  { accessorKey: 'firstName' },
+  { accessorKey: 'lastName' },
+  { accessorKey: 'currentTitle' },
+  { accessorKey: 'lifecycleStage' },
+];
+const companyColumns: ColumnDef<typeof crmTableFeatures, CrmCompany>[] = [
+  { accessorKey: 'name' },
+  { accessorKey: 'industry' },
+  { accessorKey: 'location' },
+  { accessorKey: 'lifecycleStage' },
+];
+const peopleTable = useTable({
+  features: crmTableFeatures,
+  columns: peopleColumns,
+  data: people,
+  getRowId: (person: CrmPerson) => person.id,
+});
+const companiesTable = useTable({
+  features: crmTableFeatures,
+  columns: companyColumns,
+  data: companies,
+  getRowId: (company: CrmCompany) => company.id,
+});
+const peopleRows = computed(() => peopleTable.getRowModel().rows);
+const companyRows = computed(() => companiesTable.getRowModel().rows);
+const peopleVirtualizer = useWindowVirtualizer(
+  computed(() => ({
+    count: props.kind === 'people' ? peopleRows.value.length : 0,
+    estimateSize: () => 88,
+    getItemKey: (index: number) => peopleRows.value[index]?.id ?? index,
+    overscan: 8,
+  })),
+);
+const companiesVirtualizer = useWindowVirtualizer(
+  computed(() => ({
+    count: props.kind === 'companies' ? companyRows.value.length : 0,
+    estimateSize: () => 88,
+    getItemKey: (index: number) => companyRows.value[index]?.id ?? index,
+    overscan: 8,
+  })),
+);
 const {
   deletePerson,
   deleteCompany,
@@ -210,78 +254,97 @@ const removeCompany = async (companyId: string) => {
         v-else-if="peopleLoading"
         type="list-item-two-line, list-item-two-line, list-item-two-line"
       />
-      <v-list v-else-if="people.length" lines="two">
-        <v-list-item v-for="person in people" :key="person.id">
-          <v-list-item-title>
-            {{
-              [person.firstName, person.lastName].filter(Boolean).join(' ') || person.linkedinUrn
-            }}
-          </v-list-item-title>
-          <v-list-item-subtitle>
-            {{ person.currentTitle || person.headline || 'No title' }} ·
-            {{
-              person.companyRelationships
-                .map((relationship) => relationship.company.name)
-                .join(', ') ||
-              person.currentCompanyName ||
-              'No company linked'
-            }}
-          </v-list-item-subtitle>
-          <template #append>
-            <div class="d-flex align-center ga-3">
-              <div class="person-status-grid">
-                <v-select
-                  :model-value="person.lifecycleStage"
-                  :items="personLifecycleOptions"
-                  label="Lifecycle"
-                  density="compact"
+      <v-list
+        v-else-if="people.length"
+        lines="two"
+        class="virtual-list"
+        :style="{ height: `${peopleVirtualizer.getTotalSize()}px` }"
+      >
+        <div
+          v-for="virtualRow in peopleVirtualizer.getVirtualItems()"
+          :key="String(virtualRow.key)"
+          :data-index="virtualRow.index"
+          :ref="(element) => element && peopleVirtualizer.measureElement(element as Element)"
+          class="virtual-list__row"
+          :style="{ transform: `translateY(${virtualRow.start}px)` }"
+        >
+          <v-list-item
+            v-for="person in peopleRows[virtualRow.index]
+              ? [peopleRows[virtualRow.index].original]
+              : []"
+            :key="person.id"
+          >
+            <v-list-item-title>
+              {{
+                [person.firstName, person.lastName].filter(Boolean).join(' ') || person.linkedinUrn
+              }}
+            </v-list-item-title>
+            <v-list-item-subtitle>
+              {{ person.currentTitle || person.headline || 'No title' }} ·
+              {{
+                person.companyRelationships
+                  .map((relationship) => relationship.company.name)
+                  .join(', ') ||
+                person.currentCompanyName ||
+                'No company linked'
+              }}
+            </v-list-item-subtitle>
+            <template #append>
+              <div class="d-flex align-center ga-3">
+                <div class="person-status-grid">
+                  <v-select
+                    :model-value="person.lifecycleStage"
+                    :items="personLifecycleOptions"
+                    label="Lifecycle"
+                    density="compact"
+                    variant="outlined"
+                    hide-details
+                    @update:model-value="setPersonLifecycle(person.id, $event)"
+                  />
+                  <v-select
+                    :model-value="person.connectionStatus"
+                    :items="connectionOptions"
+                    label="LinkedIn"
+                    density="compact"
+                    variant="outlined"
+                    hide-details
+                    @update:model-value="setPersonConnection(person.id, $event)"
+                  />
+                  <v-select
+                    :model-value="person.outreachStatus"
+                    :items="outreachOptions"
+                    label="Outreach"
+                    density="compact"
+                    variant="outlined"
+                    hide-details
+                    @update:model-value="setPersonOutreach(person.id, $event)"
+                  />
+                </div>
+                <v-btn
+                  size="small"
                   variant="outlined"
-                  hide-details
-                  @update:model-value="setPersonLifecycle(person.id, $event)"
-                />
-                <v-select
-                  :model-value="person.connectionStatus"
-                  :items="connectionOptions"
-                  label="LinkedIn"
-                  density="compact"
-                  variant="outlined"
-                  hide-details
-                  @update:model-value="setPersonConnection(person.id, $event)"
-                />
-                <v-select
-                  :model-value="person.outreachStatus"
-                  :items="outreachOptions"
-                  label="Outreach"
-                  density="compact"
-                  variant="outlined"
-                  hide-details
-                  @update:model-value="setPersonOutreach(person.id, $event)"
-                />
+                  prepend-icon="mdi-domain"
+                  @click="openCompanyDialog(person)"
+                >
+                  Companies ({{ person.companyRelationships.length }})
+                </v-btn>
+                <div class="text-caption text-medium-emphasis">
+                  {{ formatCrmDate(person.updatedAt) }}
+                </div>
+                <v-btn
+                  size="small"
+                  variant="text"
+                  color="error"
+                  :loading="removingPerson"
+                  aria-label="Remove person from CRM"
+                  @click="removePerson(person.id)"
+                >
+                  Remove
+                </v-btn>
               </div>
-              <v-btn
-                size="small"
-                variant="outlined"
-                prepend-icon="mdi-domain"
-                @click="openCompanyDialog(person)"
-              >
-                Companies ({{ person.companyRelationships.length }})
-              </v-btn>
-              <div class="text-caption text-medium-emphasis">
-                {{ formatCrmDate(person.updatedAt) }}
-              </div>
-              <v-btn
-                size="small"
-                variant="text"
-                color="error"
-                :loading="removingPerson"
-                aria-label="Remove person from CRM"
-                @click="removePerson(person.id)"
-              >
-                Remove
-              </v-btn>
-            </div>
-          </template>
-        </v-list-item>
+            </template>
+          </v-list-item>
+        </div>
       </v-list>
       <v-card-text v-else-if="!peopleLoading" class="text-medium-emphasis">
         No people yet. Save a profile from LinkedIn to add it here.
@@ -297,54 +360,73 @@ const removeCompany = async (companyId: string) => {
         v-else-if="companiesLoading"
         type="list-item-two-line, list-item-two-line, list-item-two-line"
       />
-      <v-list v-else-if="companies.length" lines="two">
-        <v-list-item v-for="company in companies" :key="company.id">
-          <v-list-item-title>{{ company.name }}</v-list-item-title>
-          <v-list-item-subtitle>
-            {{
-              [company.industry, company.location].filter(Boolean).join(' · ') ||
-              company.linkedinUrn
-            }}
-            · {{ company.peopleCount ?? 0 }} people
-          </v-list-item-subtitle>
-          <template #append>
-            <div class="d-flex align-center ga-3">
-              <div class="company-status-grid">
-                <v-select
-                  :model-value="company.lifecycleStage"
-                  :items="companyLifecycleOptions"
-                  label="Lifecycle"
-                  density="compact"
-                  variant="outlined"
-                  hide-details
-                  @update:model-value="setCompanyLifecycle(company.id, $event)"
-                />
-                <v-select
-                  :model-value="company.accountClassification"
-                  :items="companyClassificationOptions"
-                  label="Classification"
-                  density="compact"
-                  variant="outlined"
-                  hide-details
-                  @update:model-value="setCompanyClassification(company.id, $event)"
-                />
+      <v-list
+        v-else-if="companies.length"
+        lines="two"
+        class="virtual-list"
+        :style="{ height: `${companiesVirtualizer.getTotalSize()}px` }"
+      >
+        <div
+          v-for="virtualRow in companiesVirtualizer.getVirtualItems()"
+          :key="String(virtualRow.key)"
+          :data-index="virtualRow.index"
+          :ref="(element) => element && companiesVirtualizer.measureElement(element as Element)"
+          class="virtual-list__row"
+          :style="{ transform: `translateY(${virtualRow.start}px)` }"
+        >
+          <v-list-item
+            v-for="company in companyRows[virtualRow.index]
+              ? [companyRows[virtualRow.index].original]
+              : []"
+            :key="company.id"
+          >
+            <v-list-item-title>{{ company.name }}</v-list-item-title>
+            <v-list-item-subtitle>
+              {{
+                [company.industry, company.location].filter(Boolean).join(' · ') ||
+                company.linkedinUrn
+              }}
+              · {{ company.peopleCount ?? 0 }} people
+            </v-list-item-subtitle>
+            <template #append>
+              <div class="d-flex align-center ga-3">
+                <div class="company-status-grid">
+                  <v-select
+                    :model-value="company.lifecycleStage"
+                    :items="companyLifecycleOptions"
+                    label="Lifecycle"
+                    density="compact"
+                    variant="outlined"
+                    hide-details
+                    @update:model-value="setCompanyLifecycle(company.id, $event)"
+                  />
+                  <v-select
+                    :model-value="company.accountClassification"
+                    :items="companyClassificationOptions"
+                    label="Classification"
+                    density="compact"
+                    variant="outlined"
+                    hide-details
+                    @update:model-value="setCompanyClassification(company.id, $event)"
+                  />
+                </div>
+                <div class="text-caption text-medium-emphasis">
+                  {{ formatCrmDate(company.updatedAt) }}
+                </div>
+                <v-btn
+                  size="small"
+                  variant="text"
+                  color="error"
+                  :loading="removingCompany"
+                  aria-label="Remove company from CRM"
+                  @click="removeCompany(company.id)"
+                >
+                  Remove
+                </v-btn>
               </div>
-              <div class="text-caption text-medium-emphasis">
-                {{ formatCrmDate(company.updatedAt) }}
-              </div>
-              <v-btn
-                size="small"
-                variant="text"
-                color="error"
-                :loading="removingCompany"
-                aria-label="Remove company from CRM"
-                @click="removeCompany(company.id)"
-              >
-                Remove
-              </v-btn>
-            </div>
-          </template>
-        </v-list-item>
+            </template>
+          </v-list-item>
+        </div>
       </v-list>
       <v-card-text v-else-if="!companiesLoading" class="text-medium-emphasis">
         No companies yet.
@@ -415,6 +497,20 @@ const removeCompany = async (companyId: string) => {
     </v-dialog>
   </div>
 </template>
+
+<style scoped>
+.virtual-list {
+  position: relative;
+  display: block;
+}
+
+.virtual-list__row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+}
+</style>
 
 <style scoped>
 .person-status-grid {
