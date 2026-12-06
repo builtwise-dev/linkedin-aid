@@ -40,7 +40,8 @@ defineProps<{
       >
         <template #prepend>
           <v-avatar color="primary" variant="tonal" class="mr-3">
-            <v-icon icon="mdi-account-outline" />
+            <v-img v-if="person.profileImageUrl" :src="person.profileImageUrl" cover />
+            <v-icon v-else icon="mdi-account-outline" />
           </v-avatar>
         </template>
         <template #append>

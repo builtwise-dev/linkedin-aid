@@ -46,6 +46,12 @@ const {
           v-for="company in rows[virtualRow.index] ? [rows[virtualRow.index].original] : []"
           :key="company.id"
         >
+          <template #prepend>
+            <v-avatar rounded="lg" color="primary" variant="tonal" class="mr-3">
+              <v-img v-if="company.logoUrl" :src="company.logoUrl" cover />
+              <v-icon v-else icon="mdi-domain" />
+            </v-avatar>
+          </template>
           <v-list-item-title>{{ company.name }}</v-list-item-title>
           <v-list-item-subtitle>
             {{

@@ -57,6 +57,12 @@ const {
           v-for="person in rows[virtualRow.index] ? [rows[virtualRow.index].original] : []"
           :key="person.id"
         >
+          <template #prepend>
+            <v-avatar color="primary" variant="tonal" class="mr-3">
+              <v-img v-if="person.profileImageUrl" :src="person.profileImageUrl" cover />
+              <v-icon v-else icon="mdi-account-outline" />
+            </v-avatar>
+          </template>
           <v-list-item-title>
             {{
               [person.firstName, person.lastName].filter(Boolean).join(' ') || person.linkedinUrn

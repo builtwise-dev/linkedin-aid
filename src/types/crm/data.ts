@@ -1,6 +1,7 @@
 export interface CrmPerson {
   id: string;
   linkedinUrn: string;
+  profileImageUrl?: string | null;
   firstName?: string | null;
   lastName?: string | null;
   headline?: string | null;
@@ -22,6 +23,7 @@ export interface CrmCompany {
   id: string;
   linkedinUrn: string;
   name: string;
+  logoUrl?: string | null;
   industry?: string | null;
   location?: string | null;
   lifecycleStage: string;

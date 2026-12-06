@@ -2,6 +2,7 @@ query CrmPeople {
   people {
     id
     linkedinUrn
+    profileImageUrl
     firstName
     lastName
     headline

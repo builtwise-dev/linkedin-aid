@@ -3,6 +3,7 @@ query CrmCompanies {
     id
     linkedinUrn
     name
+    logoUrl
     industry
     location
     lifecycleStage
