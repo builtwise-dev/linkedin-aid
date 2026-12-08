@@ -92,9 +92,9 @@ const submitWorkspace = async () => {
           </template>
         </v-list-item>
       </template>
-      <template #append-item>
+      <template #menu-footer>
         <v-divider />
-        <div class="pt-2 px-2">
+        <div class="pa-2">
           <v-btn block variant="tonal" prepend-icon="mdi-plus" @click="createDialog = true">
             Create workspace
           </v-btn>
