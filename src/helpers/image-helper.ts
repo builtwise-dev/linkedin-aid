@@ -2,13 +2,17 @@ import type { DisplayImage } from '@/types/linkedin/common';
 
 /**
  * Gets the URL from a LinkedIn DisplayImage object.
- * Uses the first artifact if available.
+ * Uses the largest artifact available.
  */
 export function getDisplayImageUrl(img: DisplayImage | null | undefined): string | null {
   if (!img || !img.artifacts || img.artifacts.length === 0) {
     return null;
   }
-  return img.rootUrl + img.artifacts[0].fileIdentifyingUrlPathSegment;
+  const largestArtifact = img.artifacts.reduce((largest, artifact) =>
+    artifact.width * artifact.height > largest.width * largest.height ? artifact : largest,
+  );
+
+  return img.rootUrl + largestArtifact.fileIdentifyingUrlPathSegment;
 }
 
 /**
