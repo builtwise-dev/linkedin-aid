@@ -6,9 +6,13 @@ import { storageService } from '@/services/storage-service';
 const { capturedEntitiesTTL } = useDataStore();
 const selectedTTL = ref(90);
 
-watch(() => capturedEntitiesTTL.value, (value) => {
-  selectedTTL.value = value;
-}, { immediate: true });
+watch(
+  () => capturedEntitiesTTL.value,
+  (value) => {
+    selectedTTL.value = value;
+  },
+  { immediate: true },
+);
 
 watch(selectedTTL, async (value) => {
   await storageService.setLocal({ capturedEntitiesTTL: value });
@@ -23,9 +27,11 @@ const options = [
   { title: 'Never', value: -1 },
 ];
 
-const retentionDescription = computed(() => selectedTTL.value === -1
-  ? 'Captured data will be kept until you remove it.'
-  : `Captured leads, companies, and search sessions older than ${selectedTTL.value} days are automatically removed.`);
+const retentionDescription = computed(() =>
+  selectedTTL.value === -1
+    ? 'Captured data will be kept until you remove it.'
+    : `Captured leads, companies, and search sessions older than ${selectedTTL.value} days are automatically removed.`,
+);
 </script>
 
 <template>
@@ -35,6 +41,22 @@ const retentionDescription = computed(() => selectedTTL.value === -1
         <div class="d-flex align-center ga-2 mb-1">
           <v-icon icon="mdi-database-clock-outline" color="#0073b1" />
           <div class="text-subtitle-1 font-weight-medium">Data retention</div>
+          <v-chip size="x-small" color="primary" variant="tonal">Recommended max: 90 days</v-chip>
+          <v-tooltip
+            text="Captured data can become outdated, so keeping it for up to 90 days helps limit stale cache entities"
+            location="bottom"
+            max-width="240"
+            transition="fade-transition"
+          >
+            <template #activator="{ props }">
+              <v-icon
+                v-bind="props"
+                icon="mdi-information-outline"
+                size="small"
+                color="medium-emphasis"
+              />
+            </template>
+          </v-tooltip>
         </div>
         <div class="text-body-2 text-medium-emphasis" aria-live="polite">
           {{ retentionDescription }}
