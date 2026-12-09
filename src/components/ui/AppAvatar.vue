@@ -89,17 +89,17 @@ function handleError() {
 }
 
 .size-sm {
-  width: 32px;
-  height: 32px;
+  width: var(--popup-avatar-sm, 32px);
+  height: var(--popup-avatar-sm, 32px);
 }
 
 .size-md {
-  width: 48px;
-  height: 48px;
+  width: var(--popup-avatar-md, 48px);
+  height: var(--popup-avatar-md, 48px);
 }
 
 .size-lg {
-  width: 64px;
-  height: 64px;
+  width: var(--popup-avatar-lg, 64px);
+  height: var(--popup-avatar-lg, 64px);
 }
 </style>

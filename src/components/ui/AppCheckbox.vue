@@ -13,11 +13,7 @@ const checked = defineModel<boolean>({ required: true });
 
 <template>
   <label :class="['app-checkbox', `size-${size}`]">
-    <input
-      v-model="checked"
-      type="checkbox"
-      class="checkbox-input"
-    />
+    <input v-model="checked" type="checkbox" class="checkbox-input" />
     <div :class="['checkbox-box', { checked }]">
       <svg v-if="checked" viewBox="0 0 24 24" class="check-icon">
         <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" fill="currentColor" />
@@ -81,20 +77,20 @@ const checked = defineModel<boolean>({ required: true });
 }
 
 .size-sm .checkbox-box {
-  width: 14px;
-  height: 14px;
+  width: var(--popup-checkbox-sm, 14px);
+  height: var(--popup-checkbox-sm, 14px);
   border-width: 1.5px;
   border-radius: 3px;
 }
 
 .size-md .checkbox-box {
-  width: 18px;
-  height: 18px;
+  width: var(--popup-checkbox-md, 18px);
+  height: var(--popup-checkbox-md, 18px);
 }
 
 .size-lg .checkbox-box {
-  width: 22px;
-  height: 22px;
+  width: var(--popup-checkbox-lg, 22px);
+  height: var(--popup-checkbox-lg, 22px);
 }
 
 .checkbox-box.checked {
@@ -108,22 +104,19 @@ const checked = defineModel<boolean>({ required: true });
 }
 
 .check-icon {
+  width: calc(var(--popup-checkbox-sm, 14px) * 0.7);
+  height: calc(var(--popup-checkbox-sm, 14px) * 0.7);
   color: white;
 }
 
-.size-sm .check-icon {
-  width: 10px;
-  height: 10px;
-}
-
 .size-md .check-icon {
-  width: 14px;
-  height: 14px;
+  width: calc(var(--popup-checkbox-md, 18px) * 0.7);
+  height: calc(var(--popup-checkbox-md, 18px) * 0.7);
 }
 
 .size-lg .check-icon {
-  width: 18px;
-  height: 18px;
+  width: calc(var(--popup-checkbox-lg, 22px) * 0.7);
+  height: calc(var(--popup-checkbox-lg, 22px) * 0.7);
 }
 
 .checkbox-label {

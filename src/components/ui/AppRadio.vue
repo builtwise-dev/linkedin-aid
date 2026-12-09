@@ -48,8 +48,8 @@ const select = () => {
 }
 
 .radio-circle {
-  width: 18px;
-  height: 18px;
+  width: var(--popup-radio-size, 18px);
+  height: var(--popup-radio-size, 18px);
   border: 2px solid #cbd5e1;
   border-radius: 50%;
   display: flex;
