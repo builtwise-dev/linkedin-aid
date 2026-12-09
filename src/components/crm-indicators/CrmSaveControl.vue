@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { computed, inject } from 'vue';
 import IconTrash from '@/components/icons/IconTrash.vue';
+import { useCrmWorkspaces } from '@/composables/crm/useCrmWorkspaces';
+import { popupWorkspaceIdKey } from '@/entrypoints/popup/context/workspace-context';
 
 interface Props {
   authenticated: boolean;
@@ -19,7 +22,15 @@ const props = withDefaults(defineProps<Props>(), {
   messageError: false,
 });
 
-const isLoading = computed(() => props.authLoading || props.checking || props.saving || props.removing);
+const { workspaces } = useCrmWorkspaces();
+const activeWorkspaceId = inject(popupWorkspaceIdKey);
+const activeWorkspace = computed(() =>
+  workspaces.value.find((workspace) => workspace.id === activeWorkspaceId?.value),
+);
+
+const isLoading = computed(
+  () => props.authLoading || props.checking || props.saving || props.removing,
+);
 
 const canSave = computed(() => props.authenticated && !props.saved && !isLoading.value);
 
@@ -38,7 +49,10 @@ defineEmits<{ save: []; unsave: [] }>();
 
 <template>
   <section class="crm-save" aria-live="polite">
-    <div class="crm-save-header">CRM State</div>
+    <div class="crm-save-header">
+      <span class="crm-save-title">CRM State</span>
+      <span v-if="activeWorkspace" class="crm-save-workspace">{{ activeWorkspace.name }}</span>
+    </div>
 
     <div class="crm-save-content">
       <div v-if="authLoading" class="crm-control-loading" role="status">
@@ -100,8 +114,24 @@ defineEmits<{ save: []; unsave: [] }>();
 
 .crm-save-header {
   padding: 8px 12px;
-  font-weight: bold;
   border-bottom: 1px solid #d1d5db;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.crm-save-title {
+  font-weight: bold;
+}
+
+.crm-save-workspace {
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .crm-save-content {
