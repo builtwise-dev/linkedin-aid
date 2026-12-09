@@ -5,23 +5,31 @@ interface Props {
   label?: string;
   primary?: boolean;
   disabled?: boolean;
+  copied?: boolean;
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   label: 'Copy info',
   primary: false,
   disabled: false,
+  copied: false,
 });
 
 const emit = defineEmits(['click']);
+
+const handleClick = () => {
+  if (props.disabled || props.copied) return;
+  emit('click');
+};
 </script>
 
 <template>
   <button
     type="button"
-    :class="['app-copy-button', { '_primary': primary }]"
+    :class="['app-copy-button', { _primary: primary, _success: copied }]"
     :disabled="disabled"
-    @click="emit('click')"
+    :aria-disabled="disabled || copied"
+    @click="handleClick"
   >
     <IconCopy :size="14" />
     <span>{{ label }}</span>
@@ -42,7 +50,6 @@ const emit = defineEmits(['click']);
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
   line-height: 1;
 }
 
@@ -69,6 +76,15 @@ const emit = defineEmits(['click']);
   background: #004182;
   border-color: #004182;
   color: white;
+}
+
+.app-copy-button._success,
+.app-copy-button._success:hover:not(:disabled) {
+  background: #ecfdf5;
+  border-color: #86efac;
+  color: #166534;
+  box-shadow: none;
+  cursor: default;
 }
 
 .app-copy-button i {

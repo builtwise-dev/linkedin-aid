@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue';
+import { ref, computed, watch, nextTick, onMounted } from 'vue';
 import { useBulkCopyLeads } from '@/composables/useBulkCopyLeads';
 import AppStepper from '@/components/ui/AppStepper.vue';
 import AppModal from '@/components/ui/AppModal.vue';
@@ -18,6 +18,7 @@ interface Props {
 const props = defineProps<Props>();
 
 const show = defineModel<boolean>('show');
+const emit = defineEmits<{ copied: [count: number] }>();
 
 const modalRef = ref<InstanceType<typeof AppModal> | null>(null);
 
@@ -41,18 +42,12 @@ const {
 
 const isJsonView = computed(() => viewMode.value === 'json');
 
-// Instant copy: no fields/preview steps, just copy with the saved preferences
-// and play the confirmation animation before closing.
-const AUTO_CLOSE_DELAY = 1600;
-
 const manualOverride = ref(false);
 const copyFailed = ref(false);
-const closeTimeout = ref<ReturnType<typeof setTimeout> | null>(null);
 
 const isInstantView = computed(() => isInstantCopy.value && !manualOverride.value);
 
 const switchToManual = () => {
-  if (closeTimeout.value) clearTimeout(closeTimeout.value);
   manualOverride.value = true;
 };
 
@@ -67,13 +62,8 @@ onMounted(async () => {
     return;
   }
 
-  closeTimeout.value = setTimeout(() => {
-    show.value = false;
-  }, AUTO_CLOSE_DELAY);
-});
-
-onUnmounted(() => {
-  if (closeTimeout.value) clearTimeout(closeTimeout.value);
+  emit('copied', props.leads.length);
+  show.value = false;
 });
 
 watch(currentStep, () => {
@@ -85,6 +75,7 @@ watch(currentStep, () => {
 
 <template>
   <AppModal
+    v-if="!isInstantView || copyFailed"
     ref="modalRef"
     v-model:show="show"
     title="Bulk Copy Leads"
@@ -149,15 +140,8 @@ watch(currentStep, () => {
         <div class="step-header-with-action">
           <h4>Preview ({{ leads.length }} leads)</h4>
           <div class="header-actions">
-            <AppSegmentedControl
-              v-model="viewMode"
-              :options="viewOptions"
-            />
-            <AppCheckbox
-              v-model="wrapText"
-              label="Wrap text"
-              size="sm"
-            />
+            <AppSegmentedControl v-model="viewMode" :options="viewOptions" />
+            <AppCheckbox v-model="wrapText" label="Wrap text" size="sm" />
           </div>
         </div>
         <AppPreviewBox
@@ -169,11 +153,7 @@ watch(currentStep, () => {
           :is-copied="isCopied"
         >
           <template v-if="!heroCard" #header>
-            <AppCheckbox
-              v-model="groupByCompany"
-              label="Group by company"
-              size="sm"
-            />
+            <AppCheckbox v-model="groupByCompany" label="Group by company" size="sm" />
           </template>
           <template v-if="!isJsonView">{{ generateCopyText() }}</template>
         </AppPreviewBox>
@@ -261,7 +241,6 @@ button.primary:hover {
   background: #004182;
 }
 
-
 .instant-copy {
   display: flex;
   flex-direction: column;
@@ -282,27 +261,11 @@ button.primary:hover {
   border-radius: 50%;
   background: #ecfdf5;
   color: #057642;
-  animation: instant-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-/* Ripple radiating out of the badge */
-.instant-icon::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 2px solid #057642;
-  animation: instant-ripple 1.1s ease-out 0.15s both;
 }
 
 .instant-icon._failed {
   background: #fef2f2;
   color: #b91c1c;
-}
-
-.instant-icon._failed::after {
-  border-color: #b91c1c;
-  animation: none;
 }
 
 .check {
@@ -318,15 +281,6 @@ button.primary:hover {
 .check-circle {
   stroke-width: 2;
   opacity: 0.35;
-  stroke-dasharray: 145;
-  stroke-dashoffset: 145;
-  animation: instant-draw 0.5s ease-out 0.1s forwards;
-}
-
-.check-mark {
-  stroke-dasharray: 40;
-  stroke-dashoffset: 40;
-  animation: instant-draw 0.35s ease-out 0.35s forwards;
 }
 
 .instant-title {
@@ -344,47 +298,5 @@ button.primary:hover {
 
 .instant-copy button {
   margin-top: 12px;
-}
-
-@keyframes instant-pop {
-  from {
-    transform: scale(0.6);
-    opacity: 0;
-  }
-  to {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-@keyframes instant-ripple {
-  from {
-    transform: scale(1);
-    opacity: 0.5;
-  }
-  to {
-    transform: scale(1.6);
-    opacity: 0;
-  }
-}
-
-@keyframes instant-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .instant-icon,
-  .instant-icon::after,
-  .check-circle,
-  .check-mark {
-    animation: none;
-  }
-
-  .check-circle,
-  .check-mark {
-    stroke-dashoffset: 0;
-  }
 }
 </style>

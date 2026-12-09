@@ -20,7 +20,7 @@ const { currentSearchSession } = useSearchSessions(props.tabUrl);
 const displayedLeads = computed(() => {
   if (currentSearchSession.value) {
     const urns = currentSearchSession.value.leadUrnsByPage[currentPage.value] || [];
-    return urns.map(urn => getLeadByUrn(urn)).filter(Boolean) as Lead[];
+    return urns.map((urn) => getLeadByUrn(urn)).filter(Boolean) as Lead[];
   }
 
   return [];
@@ -30,7 +30,7 @@ const allSearchSessionLeads = computed(() => {
   if (currentSearchSession.value) {
     const allUrns = Object.values(currentSearchSession.value.leadUrnsByPage).flat();
     const uniqueUrns = [...new Set(allUrns)];
-    return uniqueUrns.map(urn => getLeadByUrn(urn)).filter(Boolean) as Lead[];
+    return uniqueUrns.map((urn) => getLeadByUrn(urn)).filter(Boolean) as Lead[];
   }
   return [];
 });
@@ -60,12 +60,16 @@ const getQueryPage = () => {
   }
 };
 
-watch(totalPages, (newTotal) => {
-  const queryPage = getQueryPage();
-  if (queryPage && newTotal && queryPage <= newTotal && queryPage > 0) {
-    currentPage.value = queryPage - 1;
-  }
-}, { immediate: true });
+watch(
+  totalPages,
+  (newTotal) => {
+    const queryPage = getQueryPage();
+    if (queryPage && newTotal && queryPage <= newTotal && queryPage > 0) {
+      currentPage.value = queryPage - 1;
+    }
+  },
+  { immediate: true },
+);
 
 const loadedPagesCount = computed(() => {
   if (!currentSearchSession.value) return 0;
@@ -86,20 +90,23 @@ const changePage = (page: number) => {
 };
 
 const showBulkCopyModal = ref(false);
+const copySucceeded = ref(false);
+const copiedLeadCount = ref(0);
+let copySuccessTimeout: ReturnType<typeof setTimeout> | undefined;
 const selectedUrns = ref<Set<string>>(new Set());
 
 const selectedLeads = computed(() => {
-  return allSearchSessionLeads.value.filter(l => selectedUrns.value.has(l.entityUrn));
+  return allSearchSessionLeads.value.filter((l) => selectedUrns.value.has(l.entityUrn));
 });
 
 const isPageSelected = computed(() => {
   if (displayedLeads.value.length === 0) return false;
-  return displayedLeads.value.every(l => selectedUrns.value.has(l.entityUrn));
+  return displayedLeads.value.every((l) => selectedUrns.value.has(l.entityUrn));
 });
 
 const isAllSelected = computed(() => {
   if (allSearchSessionLeads.value.length === 0) return false;
-  return allSearchSessionLeads.value.every(l => selectedUrns.value.has(l.entityUrn));
+  return allSearchSessionLeads.value.every((l) => selectedUrns.value.has(l.entityUrn));
 });
 
 const toggleLeadSelection = (urn: string, selected: boolean) => {
@@ -111,7 +118,7 @@ const toggleLeadSelection = (urn: string, selected: boolean) => {
 };
 
 const togglePageSelection = (selected: boolean) => {
-  displayedLeads.value.forEach(l => {
+  displayedLeads.value.forEach((l) => {
     if (selected) {
       selectedUrns.value.add(l.entityUrn);
     } else {
@@ -121,7 +128,7 @@ const togglePageSelection = (selected: boolean) => {
 };
 
 const toggleAllSelection = (selected: boolean) => {
-  allSearchSessionLeads.value.forEach(l => {
+  allSearchSessionLeads.value.forEach((l) => {
     if (selected) {
       selectedUrns.value.add(l.entityUrn);
     } else {
@@ -132,7 +139,17 @@ const toggleAllSelection = (selected: boolean) => {
 
 const copySelected = () => {
   if (selectedLeads.value.length === 0) return;
+  copySucceeded.value = false;
+  if (copySuccessTimeout) clearTimeout(copySuccessTimeout);
   showBulkCopyModal.value = true;
+};
+
+const showCopySuccess = (count: number) => {
+  copySucceeded.value = true;
+  copiedLeadCount.value = count;
+  copySuccessTimeout = setTimeout(() => {
+    copySucceeded.value = false;
+  }, 1400);
 };
 </script>
 
@@ -153,9 +170,10 @@ const copySelected = () => {
           />
 
           <AppCopyButton
-            :label="`Copy Selected (${selectedLeads.length})`"
+            :label="`${copySucceeded ? 'Copied' : 'Copy'} Selected (${selectedLeads.length})`"
             :primary="true"
             :disabled="selectedLeads.length === 0"
+            :copied="copySucceeded"
             class="copy-action"
             @click="copySelected"
           />
@@ -176,9 +194,7 @@ const copySelected = () => {
         />
       </div>
     </div>
-    <div v-else class="no-data">
-      No leads collected for this page yet.
-    </div>
+    <div v-else class="no-data">No leads collected for this page yet.</div>
 
     <template v-if="totalPages > 0 && currentSearchSession">
       <AppDivider />
@@ -188,7 +204,7 @@ const copySelected = () => {
           :key="page"
           :class="{
             active: currentPage === page - 1,
-            loaded: isPageLoaded(page)
+            loaded: isPageLoaded(page),
           }"
           @click="changePage(page - 1)"
         >
@@ -206,6 +222,7 @@ const copySelected = () => {
       v-model:show="showBulkCopyModal"
       :leads="selectedLeads"
       :hero-card="currentSearchSession?.heroCard"
+      @copied="showCopySuccess"
     />
   </div>
 </template>

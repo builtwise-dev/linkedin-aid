@@ -200,10 +200,23 @@ const toggleAllSelection = (selected: boolean) => {
 };
 
 const showBulkCopyModal = ref(false);
+const copySucceeded = ref(false);
+const copiedLeadCount = ref(0);
+let copySuccessTimeout: ReturnType<typeof setTimeout> | undefined;
 
 const copySelected = () => {
   if (selectedLeads.value.length === 0) return;
+  copySucceeded.value = false;
+  if (copySuccessTimeout) clearTimeout(copySuccessTimeout);
   showBulkCopyModal.value = true;
+};
+
+const showCopySuccess = (count: number) => {
+  copySucceeded.value = true;
+  copiedLeadCount.value = count;
+  copySuccessTimeout = setTimeout(() => {
+    copySucceeded.value = false;
+  }, 1400);
 };
 
 watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
@@ -253,9 +266,10 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
             @update:model-value="toggleAllSelection"
           />
           <AppCopyButton
-            :label="`Copy Selected (${selectedLeads.length})`"
+            :label="`${copySucceeded ? 'Copied' : 'Copy'} Selected (${selectedLeads.length})`"
             :primary="true"
             :disabled="selectedLeads.length === 0"
+            :copied="copySucceeded"
             size="sm"
             @click="copySelected"
           />
@@ -279,6 +293,7 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
       v-model:show="showBulkCopyModal"
       :leads="selectedLeads"
       :hero-card="currentSearchSessionHeroCard"
+      @copied="showCopySuccess"
     />
   </div>
 </template>
