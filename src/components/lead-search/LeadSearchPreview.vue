@@ -154,7 +154,6 @@ const secondDegreeBadge = computed(() => {
   border: 1px solid #e0e0e0;
   border-radius: 8px;
   background-color: #ffffff;
-  transition: all 0.2s;
   cursor: pointer;
 }
 
