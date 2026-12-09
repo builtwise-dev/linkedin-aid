@@ -53,7 +53,7 @@ const handleClick = () => {
   align-items: center;
   text-wrap: nowrap;
   gap: 6px;
-  padding: 6px 12px;
+  padding: 8px 12px;
   border-radius: 6px;
   border: 1px solid #cbd5e1;
   background: white;
