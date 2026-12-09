@@ -282,10 +282,6 @@ const revenueRangeString = computed(() => {
   font-size: 0.75rem;
 }
 
-.ml-auto {
-  margin-left: auto;
-}
-
 .actions-area {
   display: flex;
   align-items: center;

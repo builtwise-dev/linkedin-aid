@@ -96,6 +96,10 @@ canvas {
   padding: 0 !important;
 }
 
+.ml-auto {
+  margin-left: auto;
+}
+
 .mt-1 {
   margin-top: var(--popup-space-1) !important;
 }

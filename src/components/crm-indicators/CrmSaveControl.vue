@@ -49,12 +49,8 @@ defineEmits<{ save: []; unsave: [] }>();
     </div>
 
     <template v-else>
-      <div class="crm-control-state">
-        <span v-if="!authenticated && !authLoading" class="status muted">
-          Sign in from Settings to save this record.
-        </span>
-        <span v-else-if="saved" class="status success">This record is in your CRM.</span>
-        <span v-else-if="statusError" class="status warning">
+      <div v-if="statusError || message" class="crm-control-state">
+        <span v-if="statusError" class="status warning">
           Couldn’t check CRM status. Saving will update the existing record if it’s already there.
         </span>
         <span
@@ -82,7 +78,7 @@ defineEmits<{ save: []; unsave: [] }>();
         <button
           v-if="saved"
           type="button"
-          class="remove-button"
+          class="remove-button ml-auto"
           :disabled="removing"
           :aria-label="removing ? 'Removing from CRM' : 'Remove from CRM'"
           :title="removing ? 'Removing from CRM' : 'Remove from CRM'"
