@@ -228,22 +228,24 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
 <template>
   <div class="company-page">
     <div v-if="currentUrlCompany">
-      <CompanyPreview :company="currentUrlCompany" accordion />
-
-      <CrmSaveControl
-        :authenticated="!!user"
-        :auth-loading="authLoading"
-        :checking="companyStatusLoading"
-        :saving="savingCompany"
-        :saved="crmCompanySaved"
-        :removing="removingCompany"
-        :status-error="companyStatusError?.message || ''"
-        :message="saveMessage"
-        :message-error="saveError"
-        class="mt-3"
-        @save="saveCurrentCompany"
-        @unsave="removeCurrentCompany"
-      />
+      <CompanyPreview :company="currentUrlCompany" accordion>
+        <template #append>
+          <CrmSaveControl
+            :authenticated="!!user"
+            :auth-loading="authLoading"
+            :checking="companyStatusLoading"
+            :saving="savingCompany"
+            :saved="crmCompanySaved"
+            :removing="removingCompany"
+            :status-error="companyStatusError?.message || ''"
+            :message="saveMessage"
+            :message-error="saveError"
+            class="mt-3"
+            @save="saveCurrentCompany"
+            @unsave="removeCurrentCompany"
+          />
+        </template>
+      </CompanyPreview>
 
       <div class="leads-section mt-4">
         <div class="leads-header">

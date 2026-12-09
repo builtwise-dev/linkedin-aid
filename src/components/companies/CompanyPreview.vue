@@ -186,6 +186,8 @@ const revenueRangeString = computed(() => {
         </button>
       </div>
     </template>
+
+    <slot name="append"></slot>
   </div>
 </template>
 
