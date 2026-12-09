@@ -38,9 +38,7 @@ defineEmits<{ save: []; unsave: [] }>();
 
 <template>
   <section class="crm-save" aria-live="polite">
-    <div class="crm-save-header">
-      CRM State
-    </div>
+    <div class="crm-save-header">CRM State</div>
 
     <div class="crm-save-content">
       <div v-if="authLoading" class="crm-control-loading" role="status">
@@ -53,11 +51,11 @@ defineEmits<{ save: []; unsave: [] }>();
           <span v-if="statusError" class="status warning">
             Couldn’t check CRM status. Saving will update the existing record if it’s already there.
           </span>
-            <span
-              v-else-if="message"
-              class="status"
-              :class="{ error: messageError, success: !messageError }"
-            >
+          <span
+            v-else-if="message"
+            class="status"
+            :class="{ error: messageError, success: !messageError }"
+          >
             {{ message }}
           </span>
         </div>
@@ -112,6 +110,7 @@ defineEmits<{ save: []; unsave: [] }>();
 
 .crm-control-loading {
   min-height: 36px;
+  padding: 0 8px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -135,7 +134,7 @@ defineEmits<{ save: []; unsave: [] }>();
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-width: 130px;
+  min-width: 140px;
   min-height: 36px;
   border: 1px solid #0a66c2;
   border-radius: 6px;
