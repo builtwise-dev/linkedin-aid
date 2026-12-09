@@ -16,6 +16,7 @@ import LeadPreviewList from '@/components/leads/LeadPreviewList.vue';
 import AppSegmentedControl from '@/components/ui/AppSegmentedControl.vue';
 import AppCheckbox from '@/components/ui/AppCheckbox.vue';
 import AppCopyButton from '@/components/ui/AppCopyButton.vue';
+import AppSelect from '@/components/ui/AppSelect.vue';
 import BulkCopyModal from '@/components/modals/BulkCopyModal.vue';
 import CrmSaveControl from '@/components/crm-indicators/CrmSaveControl.vue';
 
@@ -251,12 +252,12 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
         </div>
 
         <div v-if="activeTab === 'persona' && personaOptions.length > 0" class="persona-selector">
-          <label>Filter by Persona:</label>
-          <select v-model="selectedPersonaId" class="app-select">
-            <option v-for="opt in personaOptions" :key="opt.value" :value="opt.value">
-              {{ opt.label }}
-            </option>
-          </select>
+          <AppSelect
+            v-model="selectedPersonaId"
+            label="Filter by Persona:"
+            :items="personaOptions"
+            row
+          />
         </div>
 
         <div v-if="companyLeads.length > 0" class="selection-actions">
@@ -337,28 +338,6 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
   background: #f8fafc;
   border-radius: 6px;
   border: 1px solid #e2e8f0;
-}
-
-.persona-selector label {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #475569;
-}
-
-.app-select {
-  flex: 1;
-  padding: 4px 8px;
-  border-radius: 4px;
-  border: 1px solid #cbd5e1;
-  font-size: 0.85rem;
-  background-color: white;
-  color: #1e293b;
-  outline: none;
-}
-
-.app-select:focus {
-  border-color: #0a66c2;
-  box-shadow: 0 0 0 2px rgba(10, 102, 194, 0.1);
 }
 
 .no-leads {
