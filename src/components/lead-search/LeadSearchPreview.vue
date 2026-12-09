@@ -7,6 +7,7 @@ import AppAvatar from '@/components/ui/AppAvatar.vue';
 import AppCheckbox from '@/components/ui/AppCheckbox.vue';
 import IconLocation from '@/components/icons/IconLocation.vue';
 import IconIndustry from '@/components/icons/IconIndustry.vue';
+import IconLink from '@/components/icons/IconLink.vue';
 import AppDivider from '@/components/ui/AppDivider.vue';
 import type { OptionalDeepReadonly } from '@/types/common';
 import type { Lead } from '@/types/linkedin/lead/lead';
@@ -115,7 +116,7 @@ const secondDegreeBadge = computed(() => {
             <span class="title">{{ primaryPosition.title }}</span>
             <span>&middot;</span>
             <span class="company-name" :class="{ 'manually-linked': (primaryPosition as any).isManuallyLinked }">
-              <v-icon v-if="(primaryPosition as any).isManuallyLinked" icon="mdi-link" size="12" class="mr-1" />
+              <IconLink v-if="(primaryPosition as any).isManuallyLinked" size="10" class="mr-1" />
               {{ primaryPosition.companyName }}
             </span>
             <span v-if="tenure" class="tenure">({{ tenure }})</span>
