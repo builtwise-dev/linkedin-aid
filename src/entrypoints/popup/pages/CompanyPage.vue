@@ -216,7 +216,7 @@ const showCopySuccess = (count: number) => {
   copiedLeadCount.value = count;
   copySuccessTimeout = setTimeout(() => {
     copySucceeded.value = false;
-  }, 1400);
+  }, 800);
 };
 
 watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {

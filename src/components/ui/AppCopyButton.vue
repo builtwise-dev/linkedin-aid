@@ -81,7 +81,7 @@ const handleClick = () => {
 .app-copy-button._success,
 .app-copy-button._success:hover:not(:disabled) {
   background: #ecfdf5;
-  border-color: #86efac;
+  border-color: #166534;
   color: #166534;
   box-shadow: none;
   cursor: default;
