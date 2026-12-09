@@ -19,23 +19,18 @@ const props = withDefaults(defineProps<Props>(), {
   messageError: false,
 });
 
-const isLoading = computed(
-  () => props.authLoading || props.checking || props.saving || props.removing,
-);
-const loadingMessage = computed(() => {
-  if (props.authLoading) return 'Checking sign-in…';
-  if (props.saving) return 'Saving to CRM…';
-  if (props.removing) return 'Removing from CRM…';
-  return 'Checking CRM…';
-});
+const isLoading = computed(() => props.authLoading || props.checking || props.saving || props.removing);
+
+const canSave = computed(() => props.authenticated && !props.saved && !isLoading.value);
+
 const saveButtonLabel = computed(() => {
   if (props.authLoading) return 'Checking sign-in…';
   if (!props.authenticated) return 'Sign in to save';
-  if (props.saving) return 'Saving to CRM…';
-  if (props.removing) return 'Removing from CRM…';
+  if (props.saving) return 'Saving…';
+  if (props.removing) return 'Removing…';
   if (props.checking) return 'Checking CRM…';
-  if (props.saved) return 'Saved to CRM';
-  return 'Save to CRM';
+  if (props.saved) return 'Saved';
+  return 'Save';
 });
 
 defineEmits<{ save: []; unsave: [] }>();
@@ -43,73 +38,89 @@ defineEmits<{ save: []; unsave: [] }>();
 
 <template>
   <section class="crm-save" aria-live="polite">
-    <div v-if="isLoading" class="crm-control-loading" role="status">
-      <span class="spinner" aria-hidden="true" />
-      <span>{{ loadingMessage }}</span>
+    <div class="crm-save-header">
+      CRM State
     </div>
 
-    <template v-else>
-      <div v-if="statusError || message" class="crm-control-state">
-        <span v-if="statusError" class="status warning">
-          Couldn’t check CRM status. Saving will update the existing record if it’s already there.
-        </span>
-        <span
-          v-else-if="message"
-          class="status"
-          :class="{ error: messageError, success: !messageError }"
-        >
-          {{ message }}
-        </span>
+    <div class="crm-save-content">
+      <div v-if="authLoading" class="crm-control-loading" role="status">
+        <span class="spinner" aria-hidden="true" />
+        <span>Checking sign-in...</span>
       </div>
 
-      <div class="crm-control-actions">
-        <button
-          type="button"
-          class="save-button"
-          :class="{ saved: saved }"
-          :disabled="!authenticated || authLoading || checking || saving || removing || saved"
-          @click="$emit('save')"
-        >
-          <span v-if="saved" class="check-icon" aria-hidden="true">✓</span>
-          <span v-else-if="checking || saving" class="spinner" aria-hidden="true" />
-          {{ saveButtonLabel }}
-        </button>
+      <template v-else>
+        <div v-if="statusError || message" class="crm-control-state">
+          <span v-if="statusError" class="status warning">
+            Couldn’t check CRM status. Saving will update the existing record if it’s already there.
+          </span>
+            <span
+              v-else-if="message"
+              class="status"
+              :class="{ error: messageError, success: !messageError }"
+            >
+            {{ message }}
+          </span>
+        </div>
 
-        <button
-          v-if="saved"
-          type="button"
-          class="remove-button ml-auto"
-          :disabled="removing"
-          :aria-label="removing ? 'Removing from CRM' : 'Remove from CRM'"
-          :title="removing ? 'Removing from CRM' : 'Remove from CRM'"
-          @click="$emit('unsave')"
-        >
-          <IconTrash />
-        </button>
-      </div>
-    </template>
+        <div class="crm-control-actions">
+          <button
+            type="button"
+            class="save-button"
+            :class="{ saved: saved }"
+            :disabled="!canSave"
+            @click="$emit('save')"
+          >
+            <span v-if="saved && !isLoading" class="check-icon" aria-hidden="true">✓</span>
+            <span v-else-if="isLoading" class="spinner" aria-hidden="true" />
+            <strong>{{ saveButtonLabel }}</strong>
+          </button>
+
+          <button
+            v-if="saved"
+            type="button"
+            class="remove-button ml-auto"
+            :disabled="isLoading"
+            :aria-label="removing ? 'Removing from CRM' : 'Remove from CRM'"
+            :title="removing ? 'Removing from CRM' : 'Remove from CRM'"
+            @click="$emit('unsave')"
+          >
+            <IconTrash />
+          </button>
+        </div>
+      </template>
+    </div>
   </section>
 </template>
 
 <style scoped>
 .crm-save {
-  padding: 8px;
   font-size: 0.8rem;
   background-color: white;
   border: 1px solid #d1d5db;
   border-radius: 8px;
 }
 
-.crm-control-state {
-  margin-bottom: 8px;
+.crm-save-header {
+  padding: 8px 12px;
+  font-weight: bold;
+  border-bottom: 1px solid #d1d5db;
+}
+
+.crm-save-content {
+  padding: 8px;
 }
 
 .crm-control-loading {
+  min-height: 36px;
   display: flex;
   align-items: center;
   gap: 8px;
   color: #475569;
   font-size: 1rem;
+}
+
+.crm-control-state {
+  margin-bottom: 8px;
 }
 
 .crm-control-actions {
@@ -124,7 +135,8 @@ defineEmits<{ save: []; unsave: [] }>();
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 34px;
+  min-width: 130px;
+  min-height: 36px;
   border: 1px solid #0a66c2;
   border-radius: 6px;
   background: #0a66c2;
@@ -158,8 +170,8 @@ defineEmits<{ save: []; unsave: [] }>();
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border: 1px solid #f0b4b0;
   border-radius: 6px;
   background: #fff;
