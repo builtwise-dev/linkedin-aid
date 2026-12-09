@@ -82,7 +82,7 @@ const saveCurrentLead = async () => {
 };
 
 const removeCurrentLead = async () => {
-  const leadId = personId.value || savedByMutationId.value;
+  const leadId = savedByMutationId.value || personId.value;
   if (!leadId) return;
 
   saveMessage.value = '';
