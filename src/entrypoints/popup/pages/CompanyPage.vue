@@ -20,6 +20,7 @@ import AppDivider from '@/components/ui/AppDivider.vue';
 import AppSelect from '@/components/ui/AppSelect.vue';
 import BulkCopyModal from '@/components/modals/BulkCopyModal.vue';
 import CrmSaveControl from '@/components/crm-indicators/CrmSaveControl.vue';
+import { usePopupConfirm } from '@/entrypoints/popup/composables/usePopupConfirm';
 
 interface Props {
   tabUrl: string;
@@ -28,6 +29,7 @@ const props = defineProps<Props>();
 
 const { currentUrlCompany } = useCompanies(props.tabUrl);
 const { user, loading: authLoading } = useAuth();
+const { confirmAction } = usePopupConfirm();
 const { saveCompany, deleteCompany, savingCompany, removingCompany } = useCrmCompaniesMutations();
 const saveMessage = ref('');
 const saveError = ref(false);
@@ -102,7 +104,16 @@ const saveCurrentCompany = async () => {
 
 const removeCurrentCompany = async () => {
   const companyId = savedByMutationId.value || savedCompanyId.value;
-  if (!companyId || !confirm('Remove this company from your CRM?')) return;
+  if (
+    !companyId ||
+    !(await confirmAction({
+      title: 'Remove company?',
+      message: 'Remove this company from your CRM?',
+      confirmText: 'Remove',
+      destructive: true,
+    }))
+  )
+    return;
   saveMessage.value = '';
   saveError.value = false;
   try {

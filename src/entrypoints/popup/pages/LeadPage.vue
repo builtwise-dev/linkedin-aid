@@ -6,6 +6,7 @@ import { useCrmPeopleMutations, useCrmPersonStatus } from '@/composables/crm/use
 import { getLeadAvatarUrl } from '@/helpers/lead-helper';
 import CrmSaveControl from '@/components/crm-indicators/CrmSaveControl.vue';
 import LeadPreview from '../../../components/leads/LeadPreview.vue';
+import { usePopupConfirm } from '@/entrypoints/popup/composables/usePopupConfirm';
 
 interface Props {
   tabUrl: string;
@@ -14,6 +15,7 @@ const props = defineProps<Props>();
 
 const { currentUrlLead } = useLeads(props.tabUrl);
 const { user, loading: authLoading } = useAuth();
+const { confirmAction } = usePopupConfirm();
 const { savePerson, deletePerson, savingPerson, removingPerson } = useCrmPeopleMutations();
 const saveMessage = ref('');
 const saveError = ref(false);
@@ -81,7 +83,16 @@ const saveCurrentLead = async () => {
 
 const removeCurrentLead = async () => {
   const leadId = personId.value || savedByMutationId.value;
-  if (!leadId || !confirm('Remove this person from your CRM?')) return;
+  if (
+    !leadId ||
+    !(await confirmAction({
+      title: 'Remove person?',
+      message: 'Remove this person from your CRM?',
+      confirmText: 'Remove',
+      destructive: true,
+    }))
+  )
+    return;
   saveMessage.value = '';
   saveError.value = false;
   try {
