@@ -227,6 +227,8 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
 <template>
   <div class="company-page">
     <div v-if="currentUrlCompany">
+      <CompanyPreview :company="currentUrlCompany" accordion />
+
       <CrmSaveControl
         :authenticated="!!user"
         :auth-loading="authLoading"
@@ -237,14 +239,12 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
         :status-error="companyStatusError?.message || ''"
         :message="saveMessage"
         :message-error="saveError"
-        class="mb-2"
+        class="mt-3"
         @save="saveCurrentCompany"
         @unsave="removeCurrentCompany"
       />
 
-      <CompanyPreview :company="currentUrlCompany" accordion />
-
-      <div class="leads-section">
+      <div class="leads-section mt-4">
         <div class="leads-header">
           <h4>Loaded leads ({{ companyLeads.length }})</h4>
           <AppSegmentedControl v-model="activeTab" :options="tabs" />
@@ -304,10 +304,6 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-
-.leads-section {
-  margin-top: 8px;
 }
 
 .leads-header {

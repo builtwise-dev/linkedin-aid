@@ -22,36 +22,50 @@ defineEmits<{ save: []; unsave: [] }>();
 
 <template>
   <section class="crm-save" aria-live="polite">
-    <button
-      type="button"
-      class="save-button"
-      :class="{ saved: saved }"
-      :disabled="!authenticated || authLoading || checking || saving || removing || saved"
-      @click="$emit('save')"
-    >
-      <span v-if="saved" class="check-icon" aria-hidden="true">✓</span>
-      <span v-else-if="checking || saving" class="spinner" aria-hidden="true" />
-      {{ authLoading ? 'Checking sign-in…' : !authenticated ? 'Sign in to save' : saving ? 'Saving to CRM…' : removing ? 'Removing from CRM…' : checking ? 'Checking CRM…' : saved ? 'Saved to CRM' : 'Save to CRM' }}
-    </button>
+    <div class="crm-control-state">
+      <span v-if="!authenticated && !authLoading" class="status muted">Sign in from Settings to save this record.</span>
+      <span v-else-if="saved" class="status success">This record is in your CRM.</span>
+      <span v-else-if="statusError" class="status warning">Couldn’t check CRM status. Saving will update the existing record if it’s already there.</span>
+      <span v-else-if="message" class="status" :class="{ error: messageError, success: !messageError }">{{ message }}</span>
+    </div>
 
-    <button v-if="saved" type="button" class="remove-button" :disabled="removing" @click="$emit('unsave')">
-      {{ removing ? 'Removing…' : 'Remove from CRM' }}
-    </button>
+    <div class="crm-control-actions">
+      <button
+        type="button"
+        class="save-button"
+        :class="{ saved: saved }"
+        :disabled="!authenticated || authLoading || checking || saving || removing || saved"
+        @click="$emit('save')"
+      >
+        <span v-if="saved" class="check-icon" aria-hidden="true">✓</span>
+        <span v-else-if="checking || saving" class="spinner" aria-hidden="true" />
+        {{ authLoading ? 'Checking sign-in…' : !authenticated ? 'Sign in to save' : saving ? 'Saving to CRM…' : removing ? 'Removing from CRM…' : checking ? 'Checking CRM…' : saved ? 'Saved to CRM' : 'Save to CRM' }}
+      </button>
 
-    <span v-if="!authenticated && !authLoading" class="status muted">Sign in from Settings to save this record.</span>
-    <span v-else-if="saved" class="status success">This record is in your CRM.</span>
-    <span v-else-if="statusError" class="status warning">Couldn’t check CRM status. Saving will update the existing record if it’s already there.</span>
-    <span v-else-if="message" class="status" :class="{ error: messageError, success: !messageError }">{{ message }}</span>
+      <button v-if="saved" type="button" class="remove-button" :disabled="removing" @click="$emit('unsave')">
+        {{ removing ? 'Removing…' : 'Remove from CRM' }}
+      </button>
+    </div>
   </section>
 </template>
 
 <style scoped>
 .crm-save {
+  padding: 8px;
+  font-size: 0.8rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+}
+
+.crm-control-state {
+  margin-bottom: 8px;
+}
+
+.crm-control-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  font-size: 0.8rem;
 }
 
 .save-button {
