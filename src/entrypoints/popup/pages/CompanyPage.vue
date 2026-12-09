@@ -229,7 +229,7 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
 <template>
   <div class="company-page">
     <div v-if="currentUrlCompany">
-      <CompanyPreview :company="currentUrlCompany" :border="false" accordion>
+      <CompanyPreview :company="currentUrlCompany" :bordered="false" accordion>
         <template #append>
           <CrmSaveControl
             :authenticated="!!user"
