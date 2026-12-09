@@ -31,7 +31,18 @@ const handleClick = () => {
     :aria-disabled="disabled || copied"
     @click="handleClick"
   >
-    <IconCopy :size="14" />
+    <svg
+      v-if="copied"
+      class="copy-check"
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path d="m5 12 4 4L19 6" />
+    </svg>
+    <IconCopy v-else :size="14" />
     <span>{{ label }}</span>
   </button>
 </template>
@@ -85,6 +96,14 @@ const handleClick = () => {
   color: #166534;
   box-shadow: none;
   cursor: default;
+}
+
+.copy-check {
+  flex: 0 0 auto;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .app-copy-button i {
