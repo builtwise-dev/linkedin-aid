@@ -2,7 +2,6 @@
 import { ref, computed, watch, nextTick } from 'vue';
 import { useCopyLead } from '@/composables/useCopyLead';
 import { getRelativeTime } from '@/helpers/date-helper';
-import { getSalesNavigatorCompanyUrl } from '@/helpers/url-helpers';
 import AppStepper from '@/components/ui/AppStepper.vue';
 import AppModal from '@/components/ui/AppModal.vue';
 import AppCheckbox from '@/components/ui/AppCheckbox.vue';
@@ -11,6 +10,7 @@ import AppMultiSelect from '@/components/ui/AppMultiSelect.vue';
 import AppSelectableItem from '@/components/ui/AppSelectableItem.vue';
 import AppPreviewBox from '@/components/ui/AppPreviewBox.vue';
 import AppSegmentedControl from '@/components/ui/AppSegmentedControl.vue';
+import AppSelect from '@/components/ui/AppSelect.vue';
 import IconCopy from '@/components/icons/IconCopy.vue';
 import type { OptionalDeepReadonly } from '@/types/common';
 import type { Lead } from '@/types/linkedin/lead/lead';
@@ -341,20 +341,18 @@ watch(currentStep, () => {
         <div class="title-generator">
           <div class="title-generator-fields">
             <div class="select-group">
-              <label>Target</label>
-              <select v-model="selectedTarget">
+              <AppSelect v-model="selectedTarget" label="Target" compact>
                 <option v-for="t in targets" :key="t.value" :value="t.value">
                   {{ t.emoji }} {{ t.label }}
                 </option>
-              </select>
+              </AppSelect>
             </div>
             <div class="select-group">
-              <label>State</label>
-              <select v-model="selectedState">
+              <AppSelect v-model="selectedState" label="State" compact>
                 <option v-for="s in states" :key="s.value" :value="s.value">
                   {{ s.emoji }} {{ s.label }}
                 </option>
-              </select>
+              </AppSelect>
             </div>
           </div>
           <div class="generated-title-preview mt-4">
@@ -471,20 +469,6 @@ watch(currentStep, () => {
   display: flex;
   flex-direction: column;
   gap: 4px;
-}
-
-.select-group label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #64748b;
-}
-
-.select-group select {
-  padding: 6px;
-  border-radius: 4px;
-  border: 1px solid #cbd5e1;
-  font-size: 0.85rem;
-  background: white;
 }
 
 .recent-activity-multi-select {
