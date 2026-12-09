@@ -101,7 +101,7 @@ const saveCurrentCompany = async () => {
 };
 
 const removeCurrentCompany = async () => {
-  const companyId = savedCompanyId.value || savedByMutationId.value;
+  const companyId = savedByMutationId.value || savedCompanyId.value;
   if (!companyId || !confirm('Remove this company from your CRM?')) return;
   saveMessage.value = '';
   saveError.value = false;
