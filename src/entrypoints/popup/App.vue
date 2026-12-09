@@ -9,7 +9,7 @@ import { usePopupConfirm } from '@/entrypoints/popup/composables/usePopupConfirm
 const PopupConfirmDialog = defineAsyncComponent(
   () => import('@/entrypoints/popup/components/PopupConfirmDialog.vue'),
 );
-const { state: confirmState } = usePopupConfirm();
+const { popupConfirmationState } = usePopupConfirm();
 
 const tabUrl = ref('');
 const isLinkedIn = ref(false);
@@ -36,7 +36,7 @@ onMounted(async () => {
   <CapturedDataView v-else-if="isLinkedIn" :tab-url="tabUrl" />
   <LegendView v-else />
 
-  <PopupConfirmDialog v-if="confirmState.open" />
+  <PopupConfirmDialog v-if="popupConfirmationState.open" />
 </template>
 
 <style scoped>

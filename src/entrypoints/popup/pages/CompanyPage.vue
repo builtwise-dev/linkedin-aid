@@ -29,7 +29,7 @@ const props = defineProps<Props>();
 
 const { currentUrlCompany } = useCompanies(props.tabUrl);
 const { user, loading: authLoading } = useAuth();
-const { confirmAction } = usePopupConfirm();
+const { requestPopupConfirmation } = usePopupConfirm();
 const { saveCompany, deleteCompany, savingCompany, removingCompany } = useCrmCompaniesMutations();
 const saveMessage = ref('');
 const saveError = ref(false);
@@ -104,23 +104,25 @@ const saveCurrentCompany = async () => {
 
 const removeCurrentCompany = async () => {
   const companyId = savedByMutationId.value || savedCompanyId.value;
-  if (
-    !companyId ||
-    !(await confirmAction({
-      title: 'Remove company?',
-      message: 'Remove this company from your CRM?',
-      confirmText: 'Remove',
-      destructive: true,
-    }))
-  )
-    return;
+  if (!companyId) return;
+
   saveMessage.value = '';
   saveError.value = false;
   try {
-    await deleteCompany({ variables: { companyId } });
-    locallyRemovedCompanyUrn.value = currentUrlCompany.value?.entityUrn || null;
-    savedByMutationUrn.value = null;
-    savedByMutationId.value = null;
+    await requestPopupConfirmation(
+      {
+        title: 'Remove company?',
+        message: 'Remove this company from your CRM?',
+        confirmText: 'Remove',
+        destructive: true,
+      },
+      async () => {
+        await deleteCompany({ variables: { companyId } });
+        locallyRemovedCompanyUrn.value = currentUrlCompany.value?.entityUrn || null;
+        savedByMutationUrn.value = null;
+        savedByMutationId.value = null;
+      },
+    );
   } catch (error) {
     saveError.value = true;
     saveMessage.value =

@@ -15,7 +15,7 @@ const props = defineProps<Props>();
 
 const { currentUrlLead } = useLeads(props.tabUrl);
 const { user, loading: authLoading } = useAuth();
-const { confirmAction } = usePopupConfirm();
+const { requestPopupConfirmation } = usePopupConfirm();
 const { savePerson, deletePerson, savingPerson, removingPerson } = useCrmPeopleMutations();
 const saveMessage = ref('');
 const saveError = ref(false);
@@ -83,23 +83,25 @@ const saveCurrentLead = async () => {
 
 const removeCurrentLead = async () => {
   const leadId = personId.value || savedByMutationId.value;
-  if (
-    !leadId ||
-    !(await confirmAction({
-      title: 'Remove person?',
-      message: 'Remove this person from your CRM?',
-      confirmText: 'Remove',
-      destructive: true,
-    }))
-  )
-    return;
+  if (!leadId) return;
+
   saveMessage.value = '';
   saveError.value = false;
   try {
-    await deletePerson({ variables: { personId: leadId } });
-    locallyRemovedUrn.value = currentUrlLead.value?.entityUrn || null;
-    savedByMutationUrn.value = null;
-    savedByMutationId.value = null;
+    await requestPopupConfirmation(
+      {
+        title: 'Remove person?',
+        message: 'Remove this person from your CRM?',
+        confirmText: 'Remove',
+        destructive: true,
+      },
+      async () => {
+        await deletePerson({ variables: { personId: leadId } });
+        locallyRemovedUrn.value = currentUrlLead.value?.entityUrn || null;
+        savedByMutationUrn.value = null;
+        savedByMutationId.value = null;
+      },
+    );
   } catch (error) {
     saveError.value = true;
     saveMessage.value =

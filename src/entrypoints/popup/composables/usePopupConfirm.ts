@@ -10,6 +10,7 @@ export interface PopupConfirmOptions {
 
 interface PopupConfirmState extends Required<PopupConfirmOptions> {
   open: boolean;
+  pending: boolean;
 }
 
 const state = reactive<PopupConfirmState>({
@@ -19,13 +20,20 @@ const state = reactive<PopupConfirmState>({
   confirmText: 'Confirm',
   cancelText: 'Cancel',
   destructive: false,
+  pending: false,
 });
 
 let resolveCurrent: ((confirmed: boolean) => void) | undefined;
+let rejectCurrent: ((error: unknown) => void) | undefined;
+let actionCurrent: (() => Promise<void>) | undefined;
 
 export function usePopupConfirm() {
-  const confirmAction = (options: PopupConfirmOptions): Promise<boolean> => {
-    if (resolveCurrent) settle(false);
+  const requestPopupConfirmation = (
+    options: PopupConfirmOptions,
+    action?: () => Promise<void>,
+  ): Promise<boolean> => {
+    if (state.pending) return Promise.resolve(false);
+    if (resolveCurrent) closePopupConfirmation(false);
 
     Object.assign(state, {
       ...options,
@@ -33,20 +41,53 @@ export function usePopupConfirm() {
       confirmText: options.confirmText ?? 'Confirm',
       cancelText: options.cancelText ?? 'Cancel',
       destructive: options.destructive ?? false,
+      pending: false,
       open: true,
     });
+    actionCurrent = action;
 
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       resolveCurrent = resolve;
+      rejectCurrent = reject;
     });
   };
 
-  const settle = (confirmed: boolean) => {
+  const runPopupConfirmation = async () => {
+    if (state.pending) return;
+    if (!actionCurrent) {
+      closePopupConfirmation(true);
+      return;
+    }
+
+    state.pending = true;
+    try {
+      await actionCurrent();
+      closePopupConfirmation(true);
+    } catch (error) {
+      const reject = rejectCurrent;
+      resetPopupConfirmation();
+      reject?.(error);
+    }
+  };
+
+  const closePopupConfirmation = (confirmed: boolean) => {
     const resolve = resolveCurrent;
-    resolveCurrent = undefined;
-    state.open = false;
+    resetPopupConfirmation();
     resolve?.(confirmed);
   };
 
-  return { state, confirmAction, settle };
+  const resetPopupConfirmation = () => {
+    resolveCurrent = undefined;
+    rejectCurrent = undefined;
+    actionCurrent = undefined;
+    state.pending = false;
+    state.open = false;
+  };
+
+  return {
+    popupConfirmationState: state,
+    requestPopupConfirmation,
+    runPopupConfirmation,
+    closePopupConfirmation,
+  };
 }
