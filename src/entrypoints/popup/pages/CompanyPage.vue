@@ -16,6 +16,7 @@ import LeadPreviewList from '@/components/leads/LeadPreviewList.vue';
 import AppSegmentedControl from '@/components/ui/AppSegmentedControl.vue';
 import AppCheckbox from '@/components/ui/AppCheckbox.vue';
 import AppCopyButton from '@/components/ui/AppCopyButton.vue';
+import AppDivider from '@/components/ui/AppDivider.vue';
 import AppSelect from '@/components/ui/AppSelect.vue';
 import BulkCopyModal from '@/components/modals/BulkCopyModal.vue';
 import CrmSaveControl from '@/components/crm-indicators/CrmSaveControl.vue';
@@ -228,7 +229,7 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
 <template>
   <div class="company-page">
     <div v-if="currentUrlCompany">
-      <CompanyPreview :company="currentUrlCompany" accordion>
+      <CompanyPreview :company="currentUrlCompany" :border="false" accordion>
         <template #append>
           <CrmSaveControl
             :authenticated="!!user"
@@ -246,6 +247,7 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
           />
         </template>
       </CompanyPreview>
+      <AppDivider />
 
       <div class="leads-section mt-4">
         <div class="leads-header">
@@ -303,10 +305,13 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
 
 <style scoped>
 .company-page {
-  padding: 10px;
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.leads-section {
+  padding: 0 12px 12px;
 }
 
 .leads-header {

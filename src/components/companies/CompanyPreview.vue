@@ -19,12 +19,14 @@ interface Props {
   dense?: boolean;
   accordion?: boolean;
   showExpiration?: boolean;
+  border?: boolean;
 }
 const props = withDefaults(defineProps<Props>(), {
   selectable: false,
   dense: false,
   accordion: false,
   showExpiration: false,
+  border: true,
 });
 
 const selected = defineModel<boolean>('selected', { default: false });
@@ -102,7 +104,8 @@ const revenueRangeString = computed(() => {
       selected: selected,
       'is-dense': isCurrentlyDense,
       'is-accordion': isAccordion,
-      'is-expanded': isAccordion && isAccordionExpanded
+      'is-expanded': isAccordion && isAccordionExpanded,
+      '_has-border': border,
     }"
   >
     <div
@@ -193,7 +196,7 @@ const revenueRangeString = computed(() => {
 
 <style scoped>
 .company-info {
-  padding: 4px 4px 12px;
+  padding: 8px;
   transition: background-color 0.2s;
 }
 
@@ -209,8 +212,7 @@ const revenueRangeString = computed(() => {
   background-color: #e1efff;
 }
 
-.company-info.is-dense {
-  padding: 8px;
+.company-info.is-dense._has-border {
   border: 1px solid #e5e7eb;
 }
 
