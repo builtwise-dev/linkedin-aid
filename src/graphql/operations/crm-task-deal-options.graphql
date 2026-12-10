@@ -1,4 +1,4 @@
-query CrmSegmentDeals {
+query CrmTaskDealOptions {
   dealsList {
     id
     title

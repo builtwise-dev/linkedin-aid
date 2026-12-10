@@ -41,17 +41,6 @@ export interface CrmTag {
   dealsCount: number;
 }
 
-export interface CrmSegment {
-  id: string;
-  name: string;
-  entityType: 'people' | 'companies' | 'deals';
-  filterField?: string | null;
-  filterValue?: string | null;
-  tagId?: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export interface CrmDealSummary {
   id: string;
   title: string;

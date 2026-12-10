@@ -1,16 +1,16 @@
 import { computed, type MaybeRefOrGetter } from 'vue';
 import { gql, type DocumentNode } from '@apollo/client';
 import { useQuery } from '@vue/apollo-composable';
-import crmSegmentDealsSource from '@/graphql/operations/crm-segment-deals.graphql?raw';
+import taskDealOptionsSource from '@/graphql/operations/crm-task-deal-options.graphql?raw';
 import type { CrmDealSummary } from '@/types/crm/data';
 
-interface CrmSegmentDealsData {
+interface CrmTaskDealOptionsData {
   dealsList: CrmDealSummary[];
   salesPipelines: { id: string; name: string; stages: { id: string; name: string }[] }[];
 }
 
-export function useCrmSegmentDeals(enabled: MaybeRefOrGetter<boolean> = true) {
-  const query = useQuery<CrmSegmentDealsData>(gql(crmSegmentDealsSource) as DocumentNode, {
+export function useCrmTaskDealOptions(enabled: MaybeRefOrGetter<boolean> = true) {
+  const query = useQuery<CrmTaskDealOptionsData>(gql(taskDealOptionsSource) as DocumentNode, {
     fetchPolicy: 'network-only',
     enabled,
   });

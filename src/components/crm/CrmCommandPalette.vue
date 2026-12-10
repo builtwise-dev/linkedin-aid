@@ -81,7 +81,7 @@ const pageDefinitions = computed<Page[]>(() => [
     title: 'Organize',
     subtitle: 'Manage CRM tags',
     prependIcon: 'mdi-tag-multiple-outline',
-    to: toWorkspaceRoute('crm-segments'),
+    to: toWorkspaceRoute('crm-organize'),
     hotkey: 'g-o',
   },
   {

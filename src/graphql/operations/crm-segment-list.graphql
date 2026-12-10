@@ -1,3 +1,0 @@
-query CrmSegments {
-  crmSegments { id name entityType filterField filterValue tagId createdAt updatedAt }
-}

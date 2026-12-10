@@ -10,7 +10,6 @@ type OrganizeTab = { title: string; icon: string; to: CrmWorkspaceSimpleRouteNam
 const { toWorkspaceRoute } = useCrmWorkspaceRoute();
 
 const tabs: OrganizeTab[] = [
-  { title: 'Segments', icon: 'mdi-filter-variant', to: 'crm-segments' },
   { title: 'Tags', icon: 'mdi-tag-multiple-outline', to: 'crm-tags' },
 ];
 </script>

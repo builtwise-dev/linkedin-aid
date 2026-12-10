@@ -6,7 +6,7 @@ import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
 import CrmTaskList, { type CrmTaskGroup } from '@/components/crm/CrmTaskList.vue';
 import { useCrmCompanies } from '@/composables/crm/useCrmCompanies';
 import { useCrmPeople } from '@/composables/crm/useCrmPeople';
-import { useCrmSegmentDeals } from '@/composables/crm/useCrmSegmentDeals';
+import { useCrmTaskDealOptions } from '@/composables/crm/useCrmTaskDealOptions';
 import { useCrmTasks } from '@/composables/crm/useCrmTasks';
 import type { CrmTask } from '@/types/crm/data';
 import { useSnackbar } from '@/composables/useSnackbar';
@@ -18,7 +18,7 @@ import updateTaskStatusSource from '@/graphql/operations/update-crm-task-status.
 const { records, loading, error, refetch } = useCrmTasks();
 const { records: people } = useCrmPeople();
 const { records: companies } = useCrmCompanies();
-const { deals } = useCrmSegmentDeals();
+const { deals } = useCrmTaskDealOptions();
 const createMutation = useMutation<
   { createCrmTask: { id: string } },
   {

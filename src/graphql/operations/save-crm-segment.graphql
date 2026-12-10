@@ -1,3 +1,0 @@
-mutation SaveCrmSegment($input: SaveCrmSegmentInput!) {
-  saveCrmSegment(input: $input) { id name entityType filterField filterValue tagId createdAt updatedAt }
-}
