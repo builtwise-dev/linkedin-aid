@@ -38,7 +38,9 @@ const isLoading = computed(
   () => props.authLoading || props.checking || props.saving || props.removing,
 );
 
-const canSave = computed(() => props.authenticated && !props.saved && !isLoading.value);
+const canSave = computed(
+  () => props.authenticated && !props.saved && !isLoading.value && !props.statusError,
+);
 
 const saveButtonLabel = computed(() => {
   if (props.authLoading) return 'Checking sign-in…';
@@ -72,7 +74,7 @@ defineEmits<{ save: []; unsave: [] }>();
       <template v-else>
         <div v-if="statusError || message" class="crm-control-state">
           <span v-if="statusError" class="status warning">
-            Couldn’t check CRM status. Saving will update the existing record if it’s already there.
+            {{ statusError }}
           </span>
           <span
             v-else-if="message"
