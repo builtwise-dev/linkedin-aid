@@ -1,6 +1,0 @@
-mutation UpdateCrmInitiativeMembers($input: UpdateCrmInitiativeMembersInput!) {
-  updateCrmInitiativeMembers(input: $input) {
-    id name description personIds companyIds dealIds
-    peopleCount companiesCount dealsCount createdAt updatedAt
-  }
-}

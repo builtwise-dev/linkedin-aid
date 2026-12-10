@@ -10,7 +10,6 @@ const CrmSignalsPage = () => import('../pages/CrmSignalsPage.vue');
 const CrmWorkspacePage = () => import('../pages/CrmWorkspacePage.vue');
 const CrmTasksPage = () => import('../pages/CrmTasksPage.vue');
 const CrmSegmentsPage = () => import('../pages/CrmSegmentsPage.vue');
-const CrmInitiativesPage = () => import('../pages/CrmInitiativesPage.vue');
 const CrmOrganizePage = () => import('../pages/CrmOrganizePage.vue');
 const CrmTagsPage = () => import('../pages/CrmTagsPage.vue');
 const CrmDealsPage = () => import('../pages/CrmDealsPage.vue');
@@ -45,13 +44,6 @@ export const workspaceRoutes = defineRoutes([
             component: CrmSegmentsPage,
             props: { embedded: true },
             meta: { title: 'Segments' },
-          },
-          {
-            path: 'initiatives',
-            name: 'crm-initiatives',
-            component: CrmInitiativesPage,
-            props: { embedded: true },
-            meta: { title: 'Initiatives' },
           },
           { path: 'tags', name: 'crm-tags', component: CrmTagsPage, meta: { title: 'Tags' } },
         ],

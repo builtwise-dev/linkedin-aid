@@ -11,7 +11,6 @@ const { toWorkspaceRoute } = useCrmWorkspaceRoute();
 
 const tabs: OrganizeTab[] = [
   { title: 'Segments', icon: 'mdi-filter-variant', to: 'crm-segments' },
-  { title: 'Initiatives', icon: 'mdi-bullseye-arrow', to: 'crm-initiatives' },
   { title: 'Tags', icon: 'mdi-tag-multiple-outline', to: 'crm-tags' },
 ];
 </script>
@@ -21,7 +20,7 @@ const tabs: OrganizeTab[] = [
     <CrmPageHeading
       eyebrow="ORGANIZE"
       title="Organize"
-      description="Build focused CRM views, cross-record initiatives, and reusable tags."
+      description="Build focused CRM views and reusable tags."
     />
     <v-tabs color="primary" class="mb-4">
       <v-tab
