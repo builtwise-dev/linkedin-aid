@@ -44,7 +44,7 @@ onUnmounted(() => {
   <div v-if="show" class="modal-overlay" @click.self="show = false">
     <div
       :class="['modal-content', { '_compact': compact }]"
-      :style="{ maxWidth: maxWidth || '400px' }"
+      :style="{ maxWidth: maxWidth || '440px' }"
     >
       <div class="modal-header">
         <slot name="header">
