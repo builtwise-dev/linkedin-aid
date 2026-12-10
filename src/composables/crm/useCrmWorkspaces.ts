@@ -1,4 +1,4 @@
-import { computed } from 'vue';
+import { computed, type Ref } from 'vue';
 import { gql, type DocumentNode } from '@apollo/client';
 import { useMutation, useQuery } from '@vue/apollo-composable';
 import { apolloClient } from '@/graphql/client';
@@ -51,14 +51,16 @@ const invitationsQuery = gql(invitationsSource) as DocumentNode;
 const sentInvitationsQuery = gql(sentInvitationsSource) as DocumentNode;
 const workspaceMembersQuery = gql(workspaceMembersSource) as DocumentNode;
 
-export function useCrmWorkspaces() {
+export function useCrmWorkspaces(options: { enabled?: boolean | Ref<boolean> } = {}) {
   const workspacesResult = useQuery<{ crmWorkspaces: CrmWorkspace[] }>(workspacesQuery, {
     fetchPolicy: 'network-only',
+    enabled: options.enabled,
   });
   const invitationsResult = useQuery<{ pendingWorkspaceInvitations: WorkspaceInvitation[] }>(
     invitationsQuery,
     {
       fetchPolicy: 'network-only',
+      enabled: options.enabled,
     },
   );
   const workspaces = computed(() => workspacesResult.result.value?.crmWorkspaces ?? []);

@@ -22,7 +22,7 @@ const props = withDefaults(defineProps<Props>(), {
   messageError: false,
 });
 
-const { workspaces } = useCrmWorkspaces();
+const { workspaces } = useCrmWorkspaces({ enabled: computed(() => props.authenticated) });
 const activeWorkspaceId = inject(popupWorkspaceIdKey);
 const activeWorkspace = computed(() =>
   workspaces.value.find((workspace) => workspace.id === activeWorkspaceId?.value),
