@@ -1,0 +1,26 @@
+query CrmObjectDefinitions($workspaceId: String!) {
+  crmObjectDefinitions(workspaceId: $workspaceId) {
+    id
+    key
+    label
+    pluralLabel
+    kind
+    description
+    position
+    fields {
+      id
+      objectId
+      key
+      label
+      type
+      kind
+      unique
+      required
+      options
+      position
+      relationCardinality
+      relatedObjectKey
+      defaultCurrencyCode
+    }
+  }
+}

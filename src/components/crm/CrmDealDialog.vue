@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { reactive, watch } from 'vue';
 import type { Deal, DealFormValues, DealPerson, DealStage } from '@/types/crm/deals';
+import { crmCurrencyOptions } from '@/constants/crm-currencies';
 
 const props = defineProps<{
   deal: Deal | null;
@@ -89,7 +90,12 @@ function personName(person: DealPerson) {
             step="0.01"
             variant="outlined"
           />
-          <v-text-field v-model="form.currency" label="Currency" maxlength="3" variant="outlined" />
+          <v-select
+            v-model="form.currency"
+            :items="crmCurrencyOptions"
+            label="Currency"
+            variant="outlined"
+          />
           <v-text-field
             v-model="form.expectedCloseAt"
             label="Expected close"

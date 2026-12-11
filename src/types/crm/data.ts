@@ -14,6 +14,7 @@ export interface CrmPerson {
     companyId: string;
     roleTitle?: string | null;
     isCurrent: boolean;
+    isPrimary: boolean;
     company: { id: string; name: string };
   }[];
   updatedAt: string;

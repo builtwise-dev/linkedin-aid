@@ -1,0 +1,3 @@
+mutation CreateCrmField($workspaceId: String!, $input: CreateCrmFieldInput!) {
+  createCrmField(workspaceId: $workspaceId, input: $input) { id }
+}

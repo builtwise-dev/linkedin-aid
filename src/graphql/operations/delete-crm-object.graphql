@@ -1,0 +1,3 @@
+mutation DeleteCrmObject($workspaceId: String!, $objectId: String!) {
+  deleteCrmObject(workspaceId: $workspaceId, objectId: $objectId)
+}

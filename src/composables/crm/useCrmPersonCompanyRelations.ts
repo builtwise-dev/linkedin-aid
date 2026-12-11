@@ -6,7 +6,13 @@ import unlinkPersonCompanySource from '@/graphql/operations/unlink-person-compan
 export function useCrmPersonCompanyRelations() {
   const link = useMutation<
     { linkPersonToCompany: { id: string } },
-    { personId: string; companyId: string; roleTitle?: string; isCurrent?: boolean }
+    {
+      personId: string;
+      companyId: string;
+      roleTitle?: string;
+      isCurrent?: boolean;
+      isPrimary?: boolean;
+    }
   >(gql(linkPersonCompanySource) as DocumentNode);
   const unlink = useMutation<
     { unlinkPersonFromCompany: { id: string } },

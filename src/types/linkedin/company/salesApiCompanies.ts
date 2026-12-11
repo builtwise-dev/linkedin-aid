@@ -1,4 +1,4 @@
-import type { DisplayImage } from '../linkedin-common';
+import type { DisplayImage } from '../common';
 
 export interface EmployeeGrowthPercentage {
   timespan: string;

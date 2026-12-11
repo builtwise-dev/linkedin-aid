@@ -22,6 +22,7 @@ const {
   openCompanyDialog,
   addCompanyRelationship,
   removeCompanyRelationship,
+  setPrimaryCompany,
   removePerson,
   setLifecycle,
   setConnection,
@@ -71,6 +72,8 @@ const {
           <v-list-item-subtitle>
             {{ person.currentTitle || person.headline || 'No title' }} ·
             {{
+              person.companyRelationships.find((relationship) => relationship.isPrimary)?.company
+                .name ||
               person.companyRelationships
                 .map((relationship) => relationship.company.name)
                 .join(', ') ||
@@ -150,21 +153,38 @@ const {
       </v-card-subtitle>
       <v-card-text>
         <div v-if="selectedPerson.companyRelationships.length" class="d-flex flex-wrap ga-2 mb-5">
-          <v-chip
+          <div
             v-for="relationship in selectedPerson.companyRelationships"
             :key="relationship.companyId"
-            closable
-            @click:close="removeCompanyRelationship(relationship.companyId)"
+            class="d-flex align-center"
           >
-            {{ relationship.company.name }}
-            <template v-if="relationship.roleTitle">· {{ relationship.roleTitle }}</template>
-            <v-icon
-              v-if="relationship.isCurrent"
-              icon="mdi-check-circle"
-              size="small"
-              class="ml-1"
+            <v-chip closable @click:close="removeCompanyRelationship(relationship.companyId)">
+              <v-icon
+                v-if="relationship.isPrimary"
+                icon="mdi-star"
+                size="small"
+                class="mr-1"
+                color="amber-darken-2"
+              />
+              {{ relationship.company.name }}
+              <template v-if="relationship.roleTitle">· {{ relationship.roleTitle }}</template>
+              <v-icon
+                v-if="relationship.isCurrent"
+                icon="mdi-check-circle"
+                size="small"
+                class="ml-1"
+              />
+            </v-chip>
+            <v-btn
+              v-if="!relationship.isPrimary"
+              icon="mdi-star-outline"
+              variant="text"
+              size="x-small"
+              aria-label="Set as primary company"
+              title="Set as primary company"
+              @click="setPrimaryCompany(relationship.companyId)"
             />
-          </v-chip>
+          </div>
         </div>
         <div v-else class="text-medium-emphasis mb-4">No company relationships linked yet.</div>
         <v-select

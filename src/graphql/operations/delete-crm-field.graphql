@@ -1,0 +1,3 @@
+mutation DeleteCrmField($workspaceId: String!, $fieldId: String!) {
+  deleteCrmField(workspaceId: $workspaceId, fieldId: $fieldId)
+}

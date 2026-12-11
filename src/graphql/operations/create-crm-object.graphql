@@ -1,0 +1,3 @@
+mutation CreateCrmObject($workspaceId: String!, $input: CreateCrmObjectInput!) {
+  createCrmObject(workspaceId: $workspaceId, input: $input) { id }
+}

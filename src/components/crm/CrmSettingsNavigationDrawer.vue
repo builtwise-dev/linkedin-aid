@@ -32,6 +32,11 @@ const navigation = [
         to: { name: 'crm-settings-workspaces' },
       },
       {
+        title: 'Objects and fields',
+        icon: 'mdi-view-grid-outline',
+        to: { name: 'crm-settings-objects' },
+      },
+      {
         title: 'Subscription',
         icon: 'mdi-credit-card-outline',
         to: { name: 'crm-settings-subscription' },

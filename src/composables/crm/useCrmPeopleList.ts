@@ -89,6 +89,9 @@ export function useCrmPeopleList() {
   const addCompanyRelationship = async () => {
     if (!selectedPerson.value || !selectedCompanyId.value) return;
     const personId = selectedPerson.value.id;
+    const isPrimary = !selectedPerson.value.companyRelationships.some(
+      (relationship) => relationship.isPrimary,
+    );
     await run(
       async () => {
         await linkPersonToCompany({
@@ -97,6 +100,7 @@ export function useCrmPeopleList() {
             companyId: selectedCompanyId.value!,
             roleTitle: roleTitle.value || undefined,
             isCurrent: relationshipIsCurrent.value,
+            isPrimary,
           },
         });
         selectedCompanyId.value = null;
@@ -117,6 +121,27 @@ export function useCrmPeopleList() {
       },
       'Could not unlink company.',
       'Company unlinked.',
+    );
+  };
+  const setPrimaryCompany = async (companyId: string) => {
+    const person = selectedPerson.value;
+    const relationship = person?.companyRelationships.find((item) => item.companyId === companyId);
+    if (!person || !relationship || relationship.isPrimary) return;
+    await run(
+      async () => {
+        await linkPersonToCompany({
+          variables: {
+            personId: person.id,
+            companyId,
+            roleTitle: relationship.roleTitle ?? undefined,
+            isCurrent: relationship.isCurrent,
+            isPrimary: true,
+          },
+        });
+        await refreshSelectedPerson();
+      },
+      'Could not set primary company.',
+      'Primary company updated.',
     );
   };
   const removePerson = async (personId: string) => {
@@ -176,6 +201,7 @@ export function useCrmPeopleList() {
     openCompanyDialog,
     addCompanyRelationship,
     removeCompanyRelationship,
+    setPrimaryCompany,
     removePerson,
     setLifecycle,
     setConnection,
