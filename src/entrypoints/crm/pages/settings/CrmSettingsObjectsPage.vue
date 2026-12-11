@@ -9,6 +9,7 @@ import createFieldSource from '@/graphql/operations/create-crm-field.graphql?raw
 import deleteObjectSource from '@/graphql/operations/delete-crm-object.graphql?raw';
 import deleteFieldSource from '@/graphql/operations/delete-crm-field.graphql?raw';
 import { useCrmWorkspaces } from '@/composables/crm/useCrmWorkspaces';
+import { useCrmTagGroups } from '@/composables/crm/useCrmTags';
 import { crmCurrencyOptions } from '@/constants/crm-currencies';
 
 interface FieldDefinition {
@@ -27,6 +28,7 @@ interface FieldDefinition {
   dataSource: string;
   multiple: boolean;
   hasPrimary: boolean;
+  tagGroupId?: string | null;
 }
 
 interface ObjectDefinition {
@@ -40,6 +42,7 @@ interface ObjectDefinition {
 }
 
 const { workspaces, loading: workspacesLoading } = useCrmWorkspaces();
+const { records: tagGroups } = useCrmTagGroups();
 const workspaceId = ref('');
 const definitions = ref<ObjectDefinition[]>([]);
 const loading = ref(false);
@@ -61,6 +64,7 @@ const fieldDefaultValue = ref('');
 const dataSource = ref('manual');
 const multiple = ref(false);
 const hasPrimary = ref(false);
+const tagGroupId = ref('');
 const fieldTypes = [
   { title: 'Text', value: 'text' },
   { title: 'Email', value: 'email' },
@@ -80,6 +84,7 @@ const fieldTypes = [
   { title: 'Checkbox', value: 'checkbox' },
   { title: 'Relationship', value: 'relationship' },
   { title: 'Workspace member', value: 'workspace_member' },
+  { title: 'Tags', value: 'tags' },
 ];
 const dataSources = [
   { title: 'Manual', value: 'manual' },
@@ -178,6 +183,7 @@ function openFieldDialog(objectId: string) {
   dataSource.value = 'manual';
   multiple.value = ['email_addresses', 'phone_numbers'].includes(fieldType.value);
   hasPrimary.value = multiple.value;
+  tagGroupId.value = '';
   dialog.value = 'field';
 }
 
@@ -228,6 +234,7 @@ async function saveField() {
           dataSource: dataSource.value,
           multiple: multiple.value,
           hasPrimary: hasPrimary.value,
+          tagGroupId: fieldType.value === 'tags' ? tagGroupId.value || null : null,
         },
       },
     });
@@ -357,6 +364,11 @@ async function removeField(fieldId: string) {
                   <span v-if="field.options">
                     {{ describeFieldOptions(field.options) }}
                   </span>
+                  <span v-if="field.type === 'tags'">
+                    {{
+                      tagGroups.find((group) => group.id === field.tagGroupId)?.name ?? 'All tags'
+                    }}
+                  </span>
                   <span
                     v-if="
                       !field.required &&
@@ -366,7 +378,8 @@ async function removeField(fieldId: string) {
                       !field.defaultCurrencyCode &&
                       !field.defaultValue &&
                       !field.relatedObjectKey &&
-                      !field.options
+                      !field.options &&
+                      field.type !== 'tags'
                     "
                     class="text-medium-emphasis"
                   >
@@ -435,6 +448,17 @@ async function removeField(fieldId: string) {
             <v-text-field v-model="fieldName" label="Field name" autofocus />
             <v-select v-model="fieldType" :items="fieldTypes" label="Field type" />
             <v-select v-model="dataSource" :items="dataSources" label="Value source" />
+            <v-select
+              v-if="fieldType === 'tags'"
+              v-model="tagGroupId"
+              :items="[
+                { title: 'All tags', value: '' },
+                ...tagGroups.map((group) => ({ title: group.name, value: group.id })),
+              ]"
+              label="Available tags"
+              hint="Choose all tags or limit this field to one group."
+              persistent-hint
+            />
             <v-text-field
               v-if="fieldType !== 'relationship' && fieldType !== 'multi_select'"
               v-model="fieldDefaultValue"

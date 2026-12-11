@@ -25,6 +25,7 @@ query CrmObjectDefinitions($workspaceId: String!) {
       dataSource
       multiple
       hasPrimary
+      tagGroupId
     }
   }
 }
