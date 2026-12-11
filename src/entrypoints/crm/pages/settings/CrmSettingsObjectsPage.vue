@@ -23,6 +23,9 @@ interface FieldDefinition {
   relationCardinality?: string | null;
   relatedObjectKey?: string | null;
   defaultCurrencyCode?: string | null;
+  dataSource: string;
+  multiple: boolean;
+  hasPrimary: boolean;
 }
 
 interface ObjectDefinition {
@@ -53,10 +56,15 @@ const fieldOptions = ref('');
 const relationCardinality = ref('many_to_one');
 const relatedObjectKey = ref('');
 const defaultCurrencyCode = ref('USD');
+const dataSource = ref('manual');
+const multiple = ref(false);
+const hasPrimary = ref(false);
 const fieldTypes = [
   { title: 'Text', value: 'text' },
   { title: 'Email', value: 'email' },
   { title: 'Phone', value: 'phone' },
+  { title: 'Phone numbers', value: 'phone_numbers' },
+  { title: 'Email addresses', value: 'email_addresses' },
   { title: 'URL', value: 'url' },
   { title: 'Image', value: 'image' },
   { title: 'Number', value: 'number' },
@@ -69,6 +77,17 @@ const fieldTypes = [
   { title: 'Location', value: 'location' },
   { title: 'Checkbox', value: 'checkbox' },
   { title: 'Relationship', value: 'relationship' },
+  { title: 'Workspace member', value: 'workspace_member' },
+];
+const dataSources = [
+  { title: 'Manual', value: 'manual' },
+  { title: 'LinkedIn', value: 'linkedin' },
+  { title: 'Calendar', value: 'calendar' },
+  { title: 'Email integration', value: 'email' },
+  { title: 'Integration', value: 'integration' },
+  { title: 'Derived', value: 'derived' },
+  { title: 'AI enrichment', value: 'ai' },
+  { title: 'System', value: 'system' },
 ];
 const canManage = computed(() => {
   const workspace = workspaces.value.find((item) => item.id === workspaceId.value);
@@ -153,8 +172,21 @@ function openFieldDialog(objectId: string) {
   relationCardinality.value = 'many_to_one';
   relatedObjectKey.value = definitions.value.find((item) => item.id !== objectId)?.key ?? '';
   defaultCurrencyCode.value = 'USD';
+  dataSource.value = 'manual';
+  multiple.value = ['email_addresses', 'phone_numbers'].includes(fieldType.value);
+  hasPrimary.value = multiple.value;
   dialog.value = 'field';
 }
+
+watch(fieldType, (type) => {
+  if (type === 'email_addresses' || type === 'phone_numbers') {
+    multiple.value = true;
+    hasPrimary.value = true;
+  } else if (type !== 'workspace_member') {
+    multiple.value = false;
+    hasPrimary.value = false;
+  }
+});
 
 async function saveObject() {
   try {
@@ -189,6 +221,9 @@ async function saveField() {
             fieldType.value === 'relationship' ? relationCardinality.value : null,
           relatedObjectKey: fieldType.value === 'relationship' ? relatedObjectKey.value : null,
           defaultCurrencyCode: fieldType.value === 'currency' ? defaultCurrencyCode.value : null,
+          dataSource: dataSource.value,
+          multiple: multiple.value,
+          hasPrimary: hasPrimary.value,
         },
       },
     });
@@ -287,6 +322,7 @@ async function removeField(fieldId: string) {
                 <th>Field</th>
                 <th>Type</th>
                 <th>Kind</th>
+                <th>Value source</th>
                 <th>Rules</th>
                 <th />
               </tr>
@@ -296,10 +332,13 @@ async function removeField(fieldId: string) {
                 <td>{{ field.label }}</td>
                 <td>{{ field.type.replaceAll('_', ' ') }}</td>
                 <td>{{ field.kind }}</td>
+                <td>{{ field.dataSource.replaceAll('_', ' ') }}</td>
                 <td>
                   <span v-if="field.required">Required</span>
                   <span v-if="field.required && field.unique">·</span>
                   <span v-if="field.unique">Unique</span>
+                  <span v-if="field.multiple">Multiple values</span>
+                  <span v-if="field.hasPrimary">Primary value</span>
                   <span v-if="field.defaultCurrencyCode">
                     {{ field.defaultCurrencyCode }}
                   </span>
@@ -317,8 +356,11 @@ async function removeField(fieldId: string) {
                     v-if="
                       !field.required &&
                       !field.unique &&
+                      !field.multiple &&
+                      !field.hasPrimary &&
                       !field.defaultCurrencyCode &&
-                      !field.relatedObjectKey
+                      !field.relatedObjectKey &&
+                      !field.options
                     "
                     class="text-medium-emphasis"
                   >
@@ -386,6 +428,19 @@ async function removeField(fieldId: string) {
           <template v-else>
             <v-text-field v-model="fieldName" label="Field name" autofocus />
             <v-select v-model="fieldType" :items="fieldTypes" label="Field type" />
+            <v-select v-model="dataSource" :items="dataSources" label="Value source" />
+            <v-checkbox
+              v-if="fieldType === 'workspace_member'"
+              v-model="multiple"
+              label="Allow multiple members"
+              hide-details
+            />
+            <v-checkbox
+              v-if="fieldType === 'email_addresses' || fieldType === 'phone_numbers'"
+              v-model="hasPrimary"
+              label="Allow one primary value"
+              hide-details
+            />
             <template v-if="fieldType === 'relationship'">
               <v-select
                 v-model="relatedObjectKey"

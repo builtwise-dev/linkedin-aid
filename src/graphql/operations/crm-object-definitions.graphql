@@ -21,6 +21,9 @@ query CrmObjectDefinitions($workspaceId: String!) {
       relationCardinality
       relatedObjectKey
       defaultCurrencyCode
+      dataSource
+      multiple
+      hasPrimary
     }
   }
 }
