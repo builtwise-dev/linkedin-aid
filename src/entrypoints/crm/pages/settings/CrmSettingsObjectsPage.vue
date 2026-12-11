@@ -63,6 +63,7 @@ const fieldTypes = [
   { title: 'Currency', value: 'currency' },
   { title: 'Multiline text', value: 'multiline_text' },
   { title: 'Date', value: 'date' },
+  { title: 'Date and time', value: 'date_time' },
   { title: 'Single select', value: 'single_select' },
   { title: 'Multi select', value: 'multi_select' },
   { title: 'Location', value: 'location' },
