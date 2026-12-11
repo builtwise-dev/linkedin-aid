@@ -23,6 +23,7 @@ interface FieldDefinition {
   relationCardinality?: string | null;
   relatedObjectKey?: string | null;
   defaultCurrencyCode?: string | null;
+  defaultValue?: string | null;
   dataSource: string;
   multiple: boolean;
   hasPrimary: boolean;
@@ -56,6 +57,7 @@ const fieldOptions = ref('');
 const relationCardinality = ref('many_to_one');
 const relatedObjectKey = ref('');
 const defaultCurrencyCode = ref('USD');
+const fieldDefaultValue = ref('');
 const dataSource = ref('manual');
 const multiple = ref(false);
 const hasPrimary = ref(false);
@@ -172,6 +174,7 @@ function openFieldDialog(objectId: string) {
   relationCardinality.value = 'many_to_one';
   relatedObjectKey.value = definitions.value.find((item) => item.id !== objectId)?.key ?? '';
   defaultCurrencyCode.value = 'USD';
+  fieldDefaultValue.value = '';
   dataSource.value = 'manual';
   multiple.value = ['email_addresses', 'phone_numbers'].includes(fieldType.value);
   hasPrimary.value = multiple.value;
@@ -221,6 +224,7 @@ async function saveField() {
             fieldType.value === 'relationship' ? relationCardinality.value : null,
           relatedObjectKey: fieldType.value === 'relationship' ? relatedObjectKey.value : null,
           defaultCurrencyCode: fieldType.value === 'currency' ? defaultCurrencyCode.value : null,
+          defaultValue: fieldDefaultValue.value.trim() || null,
           dataSource: dataSource.value,
           multiple: multiple.value,
           hasPrimary: hasPrimary.value,
@@ -342,6 +346,7 @@ async function removeField(fieldId: string) {
                   <span v-if="field.defaultCurrencyCode">
                     {{ field.defaultCurrencyCode }}
                   </span>
+                  <span v-if="field.defaultValue">Default: {{ field.defaultValue }}</span>
                   <span v-if="field.relatedObjectKey">
                     {{ field.relationCardinality?.replaceAll('_', ' ') }} →
                     {{
@@ -359,6 +364,7 @@ async function removeField(fieldId: string) {
                       !field.multiple &&
                       !field.hasPrimary &&
                       !field.defaultCurrencyCode &&
+                      !field.defaultValue &&
                       !field.relatedObjectKey &&
                       !field.options
                     "
@@ -429,6 +435,13 @@ async function removeField(fieldId: string) {
             <v-text-field v-model="fieldName" label="Field name" autofocus />
             <v-select v-model="fieldType" :items="fieldTypes" label="Field type" />
             <v-select v-model="dataSource" :items="dataSources" label="Value source" />
+            <v-text-field
+              v-if="fieldType !== 'relationship' && fieldType !== 'multi_select'"
+              v-model="fieldDefaultValue"
+              label="Default value"
+              hint="Automatically populated when a record is created."
+              persistent-hint
+            />
             <v-checkbox
               v-if="fieldType === 'workspace_member'"
               v-model="multiple"
