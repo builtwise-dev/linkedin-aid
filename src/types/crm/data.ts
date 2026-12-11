@@ -36,6 +36,9 @@ export interface CrmCompany {
 export interface CrmTag {
   id: string;
   name: string;
+  color: string;
+  description?: string | null;
+  groupId?: string | null;
   createdAt: string;
   peopleCount: number;
   companiesCount: number;
