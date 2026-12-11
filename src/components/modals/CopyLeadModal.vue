@@ -516,7 +516,7 @@ watch(currentStep, () => {
 .insights-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .insight-item {
@@ -686,7 +686,6 @@ button:hover {
   padding: 8px;
   border: 1px solid #e2e8f0;
   border-radius: 6px;
-  margin-bottom: 8px;
   cursor: pointer;
 }
 
