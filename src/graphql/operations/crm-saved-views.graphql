@@ -1,0 +1,11 @@
+query CrmSavedViews($objectId: String!) {
+  crmSavedViews(objectId: $objectId) {
+    id
+    objectId
+    name
+    layout
+    filters
+    sorting
+    visibleFields
+  }
+}

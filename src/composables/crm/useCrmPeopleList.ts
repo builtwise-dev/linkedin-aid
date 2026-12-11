@@ -1,12 +1,38 @@
-import { computed, ref } from 'vue';
-import { useWindowVirtualizer } from '@tanstack/vue-virtual';
-import { tableFeatures, useTable, type ColumnDef } from '@tanstack/vue-table';
+import { computed, ref, watch } from 'vue';
+import { gql, type DocumentNode } from '@apollo/client';
+import { useMutation } from '@vue/apollo-composable';
+import { apolloClient } from '@/graphql/client';
+import definitionsSource from '@/graphql/operations/crm-object-definitions.graphql?raw';
+import savedViewsSource from '@/graphql/operations/crm-saved-views.graphql?raw';
+import createSavedViewSource from '@/graphql/operations/create-crm-saved-view.graphql?raw';
+import updateSavedViewSource from '@/graphql/operations/update-crm-saved-view.graphql?raw';
+import deleteSavedViewSource from '@/graphql/operations/delete-crm-saved-view.graphql?raw';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useSnackbar } from '@/composables/useSnackbar';
 import { useCrmCompanies } from '@/composables/crm/useCrmCompanies';
 import { useCrmPeople, useCrmPeopleMutations } from '@/composables/crm/useCrmPeople';
 import { useCrmPersonCompanyRelations } from '@/composables/crm/useCrmPersonCompanyRelations';
 import type { CrmPerson } from '@/types/crm/data';
+import { useCrmWorkspaceRoute } from '@/composables/crm/useCrmWorkspaceRoute';
+
+interface SavedView {
+  id: string;
+  objectId: string;
+  name: string;
+  layout: string;
+  filters: string | null;
+  sorting: string | null;
+  visibleFields: string | null;
+}
+
+const viewFields = [
+  { title: 'Headline', value: 'headline' },
+  { title: 'Job title', value: 'currentTitle' },
+  { title: 'Company', value: 'currentCompanyName' },
+  { title: 'Lifecycle', value: 'lifecycleStage' },
+  { title: 'LinkedIn status', value: 'connectionStatus' },
+  { title: 'Outreach status', value: 'outreachStatus' },
+];
 
 const lifecycleOptions = [
   { title: 'Lead', value: 'lead' },
@@ -26,34 +52,158 @@ const outreachOptions = [
 
 export function useCrmPeopleList() {
   const { records: people, loading, error, refetch } = useCrmPeople();
+  const { workspaceId } = useCrmWorkspaceRoute();
+  const savedViews = ref<SavedView[]>([]);
+  const objectId = ref('');
+  const selectedViewId = ref('default');
+  const filterField = ref('');
+  const filterValue = ref('');
+  const sortDirection = ref<'newest' | 'oldest'>('newest');
+  const viewLayout = ref<'table' | 'board'>('table');
+  const visibleFields = ref(viewFields.map((field) => field.value));
+  const favoriteIds = ref<string[]>([]);
+  const createSavedView = useMutation<
+    { createCrmSavedView: SavedView },
+    { objectId: string; input: Record<string, string> }
+  >(gql(createSavedViewSource) as DocumentNode);
+  const updateSavedView = useMutation<
+    { updateCrmSavedView: SavedView },
+    { viewId: string; input: Record<string, string> }
+  >(gql(updateSavedViewSource) as DocumentNode);
+  const deleteSavedView = useMutation<{ deleteCrmSavedView: boolean }, { viewId: string }>(
+    gql(deleteSavedViewSource) as DocumentNode,
+  );
+  const selectedView = computed(() =>
+    savedViews.value.find((view) => view.id === selectedViewId.value),
+  );
+  const loadViews = async (id: string) => {
+    if (!id) return;
+    const result = await apolloClient.query<{ crmSavedViews: SavedView[] }>({
+      query: gql(savedViewsSource) as DocumentNode,
+      variables: { objectId: id },
+      fetchPolicy: 'network-only',
+    });
+    savedViews.value = result.data.crmSavedViews;
+    if (!savedViews.value.some((view) => view.id === selectedViewId.value))
+      selectedViewId.value = 'default';
+    const favorites = await browser.storage.local.get(`crm-view-favorites:${workspaceId.value}`);
+    favoriteIds.value =
+      (favorites[`crm-view-favorites:${workspaceId.value}`] as string[] | undefined) ?? [];
+  };
+  watch(
+    workspaceId,
+    async (id) => {
+      if (!id) return;
+      try {
+        const result = await apolloClient.query<{
+          crmObjectDefinitions: Array<{ id: string; key: string }>;
+        }>({
+          query: gql(definitionsSource) as DocumentNode,
+          variables: { workspaceId: id },
+          fetchPolicy: 'network-only',
+        });
+        objectId.value =
+          result.data.crmObjectDefinitions.find((definition) => definition.key === 'people')?.id ??
+          '';
+        await loadViews(objectId.value);
+      } catch (caught) {
+        console.error('Could not load saved People views.', caught);
+      }
+    },
+    { immediate: true },
+  );
+  watch(
+    selectedView,
+    (view) => {
+      filterField.value = '';
+      filterValue.value = '';
+      sortDirection.value = 'newest';
+      viewLayout.value = 'table';
+      visibleFields.value = viewFields.map((field) => field.value);
+      if (!view) return;
+      try {
+        const filters = JSON.parse(view.filters ?? '{}') as { field?: string; value?: string };
+        filterField.value = filters.field ?? '';
+        filterValue.value = filters.value ?? '';
+        const sorting = JSON.parse(view.sorting ?? '{}') as { direction?: 'newest' | 'oldest' };
+        sortDirection.value = sorting.direction ?? 'newest';
+        viewLayout.value = view.layout === 'board' ? 'board' : 'table';
+        visibleFields.value = JSON.parse(view.visibleFields ?? '[]') as string[];
+        if (!visibleFields.value.length)
+          visibleFields.value = viewFields.map((field) => field.value);
+      } catch {
+        // Invalidated view settings fall back to the default People table configuration.
+      }
+    },
+    { immediate: true },
+  );
+  const filteredPeople = computed(() => {
+    const term = filterValue.value.trim().toLocaleLowerCase();
+    return [...people.value]
+      .filter((person) => {
+        if (!term || !filterField.value) return true;
+        const value =
+          filterField.value === 'name'
+            ? [person.firstName, person.lastName].filter(Boolean).join(' ')
+            : String(person[filterField.value as keyof CrmPerson] ?? '');
+        return value.toLocaleLowerCase().includes(term);
+      })
+      .sort((left, right) => {
+        const direction = sortDirection.value === 'newest' ? -1 : 1;
+        return (
+          (new Date(left.updatedAt).getTime() - new Date(right.updatedAt).getTime()) * direction
+        );
+      });
+  });
+  const saveCurrentView = async (name?: string) => {
+    const config = {
+      layout: viewLayout.value,
+      filters: JSON.stringify({ field: filterField.value, value: filterValue.value }),
+      sorting: JSON.stringify({ field: 'updatedAt', direction: sortDirection.value }),
+      visibleFields: JSON.stringify(visibleFields.value),
+    };
+    if (selectedView.value) {
+      const result = await updateSavedView.mutate({
+        viewId: selectedView.value.id,
+        input: { ...config, name: name ?? selectedView.value.name },
+      });
+      if (result?.data?.updateCrmSavedView)
+        Object.assign(selectedView.value, result.data.updateCrmSavedView);
+    } else {
+      const viewName = name ?? window.prompt('Name this view');
+      if (!viewName?.trim() || !objectId.value) return;
+      const result = await createSavedView.mutate({
+        objectId: objectId.value,
+        input: { ...config, name: viewName.trim() },
+      });
+      const created = result?.data?.createCrmSavedView;
+      if (created) {
+        savedViews.value.push(created);
+        selectedViewId.value = created.id;
+      }
+    }
+  };
+  const removeSavedView = async () => {
+    if (!selectedView.value) return;
+    await deleteSavedView.mutate({ viewId: selectedView.value.id });
+    savedViews.value = savedViews.value.filter((view) => view.id !== selectedViewId.value);
+    selectedViewId.value = 'default';
+  };
+  const toggleFavorite = async () => {
+    if (!selectedView.value) return;
+    favoriteIds.value = favoriteIds.value.includes(selectedView.value.id)
+      ? favoriteIds.value.filter((id) => id !== selectedView.value?.id)
+      : [...favoriteIds.value, selectedView.value.id];
+    await browser.storage.local.set({
+      [`crm-view-favorites:${workspaceId.value}`]: favoriteIds.value,
+    });
+  };
   const companyDialogOpen = ref(false);
   const { records: companies } = useCrmCompanies(computed(() => companyDialogOpen.value));
   const { deletePerson, removingPerson, updatePersonStatus } = useCrmPeopleMutations();
   const { linkPersonToCompany, unlinkPersonFromCompany } = useCrmPersonCompanyRelations();
   const { confirmAction } = useConfirmDialog();
   const { notifyError, notifySuccess, errorText } = useSnackbar();
-  const features = tableFeatures({});
-  const columns: ColumnDef<typeof features, CrmPerson>[] = [
-    { accessorKey: 'firstName' },
-    { accessorKey: 'lastName' },
-    { accessorKey: 'currentTitle' },
-    { accessorKey: 'lifecycleStage' },
-  ];
-  const table = useTable({
-    features,
-    columns,
-    data: people,
-    getRowId: (person: CrmPerson) => person.id,
-  });
-  const rows = computed(() => table.getRowModel().rows);
-  const virtualizer = useWindowVirtualizer(
-    computed(() => ({
-      count: rows.value.length,
-      estimateSize: () => 88,
-      getItemKey: (index: number) => rows.value[index]?.id ?? index,
-      overscan: 8,
-    })),
-  );
   const selectedPerson = ref<CrmPerson | null>(null);
   const selectedCompanyId = ref<string | null>(null);
   const roleTitle = ref('');
@@ -183,11 +333,23 @@ export function useCrmPeopleList() {
 
   return {
     people,
+    savedViews,
+    selectedViewId,
+    selectedView,
+    favoriteIds,
+    filterField,
+    filterValue,
+    sortDirection,
+    viewLayout,
+    visibleFields,
+    viewFields,
+    filteredPeople,
+    saveCurrentView,
+    removeSavedView,
+    toggleFavorite,
     loading,
     error,
     refetch,
-    rows,
-    virtualizer,
     removingPerson,
     lifecycleOptions,
     connectionOptions,

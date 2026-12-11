@@ -1,0 +1,11 @@
+mutation CreateCrmSavedView($objectId: String!, $input: SaveCrmViewInput!) {
+  createCrmSavedView(objectId: $objectId, input: $input) {
+    id
+    objectId
+    name
+    layout
+    filters
+    sorting
+    visibleFields
+  }
+}

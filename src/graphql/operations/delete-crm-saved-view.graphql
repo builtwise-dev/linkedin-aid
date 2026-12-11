@@ -1,0 +1,3 @@
+mutation DeleteCrmSavedView($viewId: String!) {
+  deleteCrmSavedView(viewId: $viewId)
+}
