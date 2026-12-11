@@ -1,0 +1,6 @@
+mutation SaveCrmTagGroup($id: String, $name: String!) {
+  saveCrmTagGroup(id: $id, name: $name) {
+    id
+    name
+  }
+}

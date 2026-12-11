@@ -1,9 +1,53 @@
 import { computed, type MaybeRefOrGetter } from 'vue';
+import { gql, type DocumentNode } from '@apollo/client';
+import { useMutation } from '@vue/apollo-composable';
 import crmTagsSource from '@/graphql/operations/crm-tags.graphql?raw';
-import type { CrmTag } from '@/types/crm/data';
+import crmTagGroupsSource from '@/graphql/operations/crm-tag-groups.graphql?raw';
+import saveCrmTagSource from '@/graphql/operations/save-crm-tag.graphql?raw';
+import deleteCrmTagSource from '@/graphql/operations/delete-crm-tag.graphql?raw';
+import saveCrmTagGroupSource from '@/graphql/operations/save-crm-tag-group.graphql?raw';
+import deleteCrmTagGroupSource from '@/graphql/operations/delete-crm-tag-group.graphql?raw';
+import type { CrmTag, CrmTagGroup } from '@/types/crm/data';
 import { useCrmQuery } from '@/composables/crm/useCrmQuery';
 
 export function useCrmTags(enabled: MaybeRefOrGetter<boolean> = true) {
   const query = useCrmQuery<CrmTag[]>(crmTagsSource, enabled);
   return { ...query, records: computed(() => query.result.value?.crmTags ?? []) };
+}
+
+export function useCrmTagGroups(enabled: MaybeRefOrGetter<boolean> = true) {
+  const query = useCrmQuery<CrmTagGroup[]>(crmTagGroupsSource, enabled);
+  return { ...query, records: computed(() => query.result.value?.crmTagGroups ?? []) };
+}
+
+export interface SaveCrmTagVariables {
+  id?: string;
+  name: string;
+  color: string;
+  description?: string;
+  groupId?: string;
+}
+
+export function useCrmTagMutations() {
+  const saveTag = useMutation<{ saveCrmTag: { id: string } }, SaveCrmTagVariables>(
+    gql(saveCrmTagSource) as DocumentNode,
+  );
+  const deleteTag = useMutation<{ deleteCrmTag: boolean }, { id: string }>(
+    gql(deleteCrmTagSource) as DocumentNode,
+  );
+  const saveGroup = useMutation<{ saveCrmTagGroup: CrmTagGroup }, { id?: string; name: string }>(
+    gql(saveCrmTagGroupSource) as DocumentNode,
+  );
+  const deleteGroup = useMutation<{ deleteCrmTagGroup: boolean }, { id: string }>(
+    gql(deleteCrmTagGroupSource) as DocumentNode,
+  );
+
+  return {
+    saveTag: saveTag.mutate,
+    deleteTag: deleteTag.mutate,
+    saveTagGroup: saveGroup.mutate,
+    deleteTagGroup: deleteGroup.mutate,
+    savingTag: saveTag.loading,
+    savingTagGroup: saveGroup.loading,
+  };
 }

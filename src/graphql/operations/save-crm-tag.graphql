@@ -1,0 +1,11 @@
+mutation SaveCrmTag(
+  $id: String
+  $name: String!
+  $color: String!
+  $description: String
+  $groupId: String
+) {
+  saveCrmTag(id: $id, name: $name, color: $color, description: $description, groupId: $groupId) {
+    id
+  }
+}

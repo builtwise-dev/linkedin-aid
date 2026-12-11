@@ -45,6 +45,25 @@ export interface CrmTag {
   dealsCount: number;
 }
 
+export interface CrmTagGroup {
+  id: string;
+  name: string;
+}
+
+export interface CrmTagFormValues {
+  name: string;
+  color: string;
+  description: string;
+  groupId: string | null;
+}
+
+export interface CrmTagSection {
+  id: string;
+  name: string;
+  group: CrmTagGroup | null;
+  tags: CrmTag[];
+}
+
 export interface CrmDealSummary {
   id: string;
   title: string;

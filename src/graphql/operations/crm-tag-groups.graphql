@@ -1,0 +1,6 @@
+query CrmTagGroups {
+  crmTagGroups {
+    id
+    name
+  }
+}

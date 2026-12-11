@@ -1,0 +1,3 @@
+mutation DeleteCrmTag($id: String!) {
+  deleteCrmTag(id: $id)
+}
