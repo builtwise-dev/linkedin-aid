@@ -4,6 +4,7 @@ query CrmSavedViews($objectId: String!) {
     objectId
     name
     layout
+    isFavorite
     filters
     sorting
     visibleFields

@@ -1,0 +1,254 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import {
+  createRuleId,
+  fieldKind,
+  fieldOptions,
+  isFilterRuleComplete,
+  operatorNeedsValue,
+  operatorsFor,
+  type CrmFilterConjunction,
+  type CrmFilterOperator,
+  type CrmFilterRule,
+  type CrmViewField,
+} from '@/composables/crm/crmViewQuery';
+
+const props = defineProps<{
+  fields: CrmViewField[];
+}>();
+
+const filters = defineModel<CrmFilterRule[]>('filters', { required: true });
+
+const conjunction = defineModel<CrmFilterConjunction>('conjunction', { required: true });
+
+const conjunctionItems = [
+  { title: 'And', value: 'and' },
+  { title: 'Or', value: 'or' },
+];
+
+const booleanItems = [
+  { title: 'Checked', value: 'true' },
+  { title: 'Unchecked', value: 'false' },
+];
+
+const fieldItems = computed(() =>
+  props.fields.map((field) => ({ title: field.label, value: field.key })),
+);
+
+const activeCount = computed(() => filters.value.filter(isFilterRuleComplete).length);
+
+function fieldFor(key: string) {
+  return props.fields.find((field) => field.key === key);
+}
+
+function updateRule(id: string, patch: Partial<CrmFilterRule>) {
+  filters.value = filters.value.map((rule) => (rule.id === id ? { ...rule, ...patch } : rule));
+}
+
+function changeField(rule: CrmFilterRule, key: string) {
+  const operators = operatorsFor(fieldFor(key));
+  const keepsOperator = operators.some((operator) => operator.value === rule.operator);
+
+  updateRule(rule.id, {
+    field: key,
+    operator: keepsOperator ? rule.operator : operators[0].value,
+    value: fieldKind(fieldFor(key)) === fieldKind(fieldFor(rule.field)) ? rule.value : '',
+  });
+}
+
+function changeOperator(rule: CrmFilterRule, operator: CrmFilterOperator) {
+  updateRule(rule.id, { operator, value: operatorNeedsValue(operator) ? rule.value : '' });
+}
+
+function addRule() {
+  const field = props.fields[0];
+  if (!field) return;
+
+  filters.value = [
+    ...filters.value,
+    {
+      id: createRuleId(),
+      field: field.key,
+      operator: operatorsFor(field)[0].value,
+      value: fieldKind(field) === 'boolean' ? 'true' : '',
+    },
+  ];
+}
+
+function removeRule(id: string) {
+  filters.value = filters.value.filter((rule) => rule.id !== id);
+}
+
+function clearRules() {
+  filters.value = [];
+}
+</script>
+
+<template>
+  <v-menu location="bottom start" :close-on-content-click="false">
+    <template #activator="{ props: menuProps }">
+      <v-btn
+        v-bind="menuProps"
+        :variant="activeCount ? 'tonal' : 'text'"
+        :color="activeCount ? 'primary' : undefined"
+        prepend-icon="mdi-filter-variant"
+        class="text-none"
+      >
+        Filter
+        <v-chip v-if="activeCount" size="x-small" color="primary" variant="flat" class="ml-2">
+          {{ activeCount }}
+        </v-chip>
+      </v-btn>
+    </template>
+
+    <v-card min-width="640" max-width="760">
+      <v-card-item>
+        <v-card-title class="text-subtitle-1">Filters</v-card-title>
+      </v-card-item>
+
+      <v-card-text class="pt-0">
+        <div v-if="!filters.length" class="text-body-2 text-medium-emphasis py-2">
+          No filters applied. Add a filter to narrow the records in this view.
+        </div>
+
+        <div v-for="(rule, index) in filters" :key="rule.id" class="filter-row">
+          <div class="filter-conjunction">
+            <span v-if="index === 0" class="text-body-2 text-medium-emphasis">Where</span>
+
+            <v-select
+              v-else-if="index === 1"
+              v-model="conjunction"
+              :items="conjunctionItems"
+              aria-label="Combine filters with"
+              density="compact"
+              variant="outlined"
+              hide-details
+            />
+
+            <span v-else class="text-body-2 text-medium-emphasis">
+              {{ conjunction === 'and' ? 'And' : 'Or' }}
+            </span>
+          </div>
+
+          <v-autocomplete
+            :model-value="rule.field"
+            :items="fieldItems"
+            aria-label="Field"
+            density="compact"
+            variant="outlined"
+            hide-details
+            auto-select-first
+            class="filter-field"
+            @update:model-value="changeField(rule, String($event))"
+          />
+
+          <v-select
+            :model-value="rule.operator"
+            :items="operatorsFor(fieldFor(rule.field))"
+            aria-label="Condition"
+            density="compact"
+            variant="outlined"
+            hide-details
+            class="filter-operator"
+            @update:model-value="changeOperator(rule, $event as CrmFilterOperator)"
+          />
+
+          <div class="filter-value">
+            <template v-if="operatorNeedsValue(rule.operator)">
+              <v-select
+                v-if="fieldKind(fieldFor(rule.field)) === 'select'"
+                :model-value="rule.value || null"
+                :items="fieldOptions(fieldFor(rule.field))"
+                aria-label="Value"
+                placeholder="Select an option"
+                density="compact"
+                variant="outlined"
+                hide-details
+                @update:model-value="updateRule(rule.id, { value: String($event ?? '') })"
+              />
+
+              <v-select
+                v-else-if="fieldKind(fieldFor(rule.field)) === 'boolean'"
+                :model-value="rule.value || 'true'"
+                :items="booleanItems"
+                aria-label="Value"
+                density="compact"
+                variant="outlined"
+                hide-details
+                @update:model-value="updateRule(rule.id, { value: String($event) })"
+              />
+
+              <v-text-field
+                v-else
+                :model-value="rule.value"
+                :type="
+                  fieldKind(fieldFor(rule.field)) === 'date'
+                    ? 'date'
+                    : fieldKind(fieldFor(rule.field)) === 'number'
+                      ? 'number'
+                      : 'text'
+                "
+                aria-label="Value"
+                placeholder="Enter a value"
+                density="compact"
+                variant="outlined"
+                hide-details
+                @update:model-value="updateRule(rule.id, { value: String($event ?? '') })"
+              />
+            </template>
+          </div>
+
+          <v-btn
+            icon="mdi-close"
+            variant="text"
+            size="small"
+            aria-label="Remove filter"
+            @click="removeRule(rule.id)"
+          />
+        </div>
+      </v-card-text>
+
+      <v-divider />
+
+      <v-card-actions>
+        <v-btn
+          prepend-icon="mdi-plus"
+          variant="text"
+          class="text-none"
+          :disabled="!fields.length"
+          @click="addRule"
+        >
+          Add filter
+        </v-btn>
+
+        <v-spacer />
+
+        <v-btn
+          v-if="filters.length"
+          variant="text"
+          color="error"
+          class="text-none"
+          @click="clearRules"
+        >
+          Clear all
+        </v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-menu>
+</template>
+
+<style scoped>
+.filter-row {
+  display: grid;
+  grid-template-columns: 84px minmax(150px, 1.2fr) minmax(130px, 1fr) minmax(150px, 1.2fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.filter-conjunction {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+}
+</style>

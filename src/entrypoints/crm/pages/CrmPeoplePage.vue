@@ -4,7 +4,6 @@ import { useCrmPeopleList } from '@/composables/crm/useCrmPeopleList';
 
 const {
   people,
-  workspaceId,
   objectId,
   objectFields,
   viewRecords,
@@ -31,89 +30,121 @@ const {
   setOutreach,
 } = useCrmPeopleList();
 
+const statusFields: Record<
+  string,
+  {
+    label: string;
+    options: { title: string; value: string }[];
+    update: (personId: string, value: string) => unknown;
+  }
+> = {
+  lifecycleStage: { label: 'Lifecycle stage', options: lifecycleOptions, update: setLifecycle },
+  connectionStatus: { label: 'LinkedIn status', options: connectionOptions, update: setConnection },
+  outreachStatus: { label: 'Outreach status', options: outreachOptions, update: setOutreach },
+};
+
 function updateRecordField(recordId: string, fieldKey: string, value: string) {
-  if (fieldKey === 'lifecycleStage') setLifecycle(recordId, value);
+  statusFields[fieldKey]?.update(recordId, value);
+}
+
+function openCompanies(recordId: unknown) {
+  const person = people.value.find((item) => item.id === recordId);
+  if (person) openCompanyDialog(person);
 }
 </script>
 
 <template>
   <CrmObjectViews
-    :workspace-id="workspaceId ?? ''"
     :object-id="objectId"
     object-label="People"
     object-icon="mdi-account-multiple"
     :fields="objectFields"
     :records="viewRecords"
-    :default-visible-fields="['headline', 'currentTitle', 'currentCompanyName', 'lifecycleStage']"
-    :board-field-keys="['lifecycleStage']"
+    :default-visible-fields="[
+      'currentCompanyName',
+      'lifecycleStage',
+      'connectionStatus',
+      'outreachStatus',
+      'updatedAt',
+    ]"
     :loading="loading"
     :error="error?.message ?? ''"
-    empty-message="No people yet. Save a profile from LinkedIn to add it here."
+    empty-message="Save a profile from LinkedIn to add it here."
     @retry="refetch()"
     @update-record-field="updateRecordField"
   >
     <template #record-name="{ record, name }">
-      <div class="d-flex align-center ga-2">
+      <div class="d-flex align-center ga-3">
         <v-avatar color="primary" variant="tonal" size="32">
           <v-img v-if="record.profileImageUrl" :src="String(record.profileImageUrl)" cover />
+
           <v-icon v-else icon="mdi-account-outline" size="small" />
         </v-avatar>
-        <span>{{ name }}</span>
+
+        <div class="min-width-0">
+          <div class="font-weight-medium text-truncate">{{ name }}</div>
+
+          <div
+            v-if="record.currentTitle || record.headline"
+            class="text-caption text-medium-emphasis text-truncate person-subtitle"
+          >
+            {{ record.currentTitle || record.headline }}
+          </div>
+        </div>
       </div>
     </template>
+
+    <template #cell="{ record, field, value, formatted }">
+      <v-select
+        v-if="statusFields[field.key]"
+        :model-value="value"
+        :items="statusFields[field.key].options"
+        :aria-label="statusFields[field.key].label"
+        density="compact"
+        variant="plain"
+        hide-details
+        class="status-cell"
+        @update:model-value="statusFields[field.key].update(String(record.id), String($event))"
+      />
+
+      <span v-else class="cell-text">{{ formatted }}</span>
+    </template>
+
     <template #actions="{ record }">
-      <div class="d-flex align-center ga-1">
-        <v-select
-          :model-value="record.lifecycleStage"
-          :items="lifecycleOptions"
-          aria-label="Lifecycle stage"
-          density="compact"
-          variant="outlined"
-          hide-details
-          class="status-cell"
-          @update:model-value="setLifecycle(String(record.id), $event)"
-        />
-        <v-select
-          :model-value="record.connectionStatus"
-          :items="connectionOptions"
-          aria-label="LinkedIn status"
-          density="compact"
-          variant="outlined"
-          hide-details
-          class="status-cell"
-          @update:model-value="setConnection(String(record.id), $event)"
-        />
-        <v-select
-          :model-value="record.outreachStatus"
-          :items="outreachOptions"
-          aria-label="Outreach status"
-          density="compact"
-          variant="outlined"
-          hide-details
-          class="status-cell"
-          @update:model-value="setOutreach(String(record.id), $event)"
-        />
-        <v-btn
-          size="small"
-          variant="outlined"
-          icon="mdi-domain"
-          aria-label="Edit company relationships"
-          @click="openCompanyDialog(people.find((person) => person.id === record.id)!)"
-        />
-        <v-btn
-          size="small"
-          variant="text"
-          color="error"
-          :loading="removingPerson"
-          aria-label="Remove person from CRM"
-          @click="removePerson(String(record.id))"
-        >
-          Remove
-        </v-btn>
-      </div>
+      <v-menu location="bottom end">
+        <template #activator="{ props: menuProps }">
+          <v-btn
+            v-bind="menuProps"
+            icon="mdi-dots-horizontal"
+            variant="text"
+            size="small"
+            aria-label="Person actions"
+          />
+        </template>
+
+        <v-list density="compact">
+          <v-list-item
+            prepend-icon="mdi-domain"
+            title="Company relationships"
+            @click="openCompanies(record.id)"
+          />
+
+          <v-divider class="my-1" />
+
+          <v-list-item
+            prepend-icon="mdi-account-remove-outline"
+            title="Remove from CRM"
+            base-color="error"
+            :disabled="removingPerson"
+            @click="removePerson(String(record.id))"
+          />
+        </v-list>
+      </v-menu>
     </template>
+
     <template #board-card="{ record, name }">
       <div class="font-weight-medium">{{ name }}</div>
+
       <div class="text-caption text-medium-emphasis">
         {{ record.currentTitle || record.headline || record.currentCompanyName || 'No details' }}
       </div>
@@ -204,5 +235,22 @@ function updateRecordField(recordId: string, fieldKey: string, value: string) {
 <style scoped>
 .status-cell {
   min-width: 150px;
+}
+
+.person-subtitle {
+  max-width: 280px;
+}
+
+.min-width-0 {
+  min-width: 0;
+}
+
+.cell-text {
+  display: inline-block;
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
 }
 </style>

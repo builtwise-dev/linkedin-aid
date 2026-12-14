@@ -4,6 +4,7 @@ mutation UpdateCrmSavedView($viewId: String!, $input: SaveCrmViewInput!) {
     objectId
     name
     layout
+    isFavorite
     filters
     sorting
     visibleFields
