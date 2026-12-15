@@ -8,7 +8,12 @@ import { useCrmCompanies } from '@/composables/crm/useCrmCompanies';
 import { useCrmPeople, useCrmPeopleMutations } from '@/composables/crm/useCrmPeople';
 import { useCrmPersonCompanyRelations } from '@/composables/crm/useCrmPersonCompanyRelations';
 import type { CrmFieldValue, CrmPerson } from '@/types/crm/data';
-import type { CrmViewField, CrmViewRecord } from '@/composables/crm/crmViewQuery';
+import {
+  fieldKind,
+  formatFieldValue,
+  type CrmViewField,
+  type CrmViewRecord,
+} from '@/composables/crm/crmViewQuery';
 import { useCrmWorkspaceRoute } from '@/composables/crm/useCrmWorkspaceRoute';
 
 interface CrmFieldDefinition {
@@ -94,6 +99,64 @@ const EDITABLE_KEYS = new Set([
   'connectionStatus',
   'outreachStatus',
 ]);
+
+// View field keys whose `Person` property has a different name.
+const PERSON_PROPERTIES: Record<string, keyof CrmPerson> = {
+  title: 'currentTitle',
+  linkedinUrl: 'profileUrl',
+  email: 'emails',
+  phone: 'phones',
+};
+
+const LIST_TYPES = new Set(['multi_select', 'email_addresses', 'phone_numbers']);
+
+/** Builds the custom value row the API would store for `value`, keyed by the field's type. */
+function customValueFor(field: CrmFieldDefinition, value: unknown): CrmFieldValue {
+  // Apollo needs the type name to write the row into its cache.
+  const row: CrmFieldValue & { __typename: string } = {
+    __typename: 'CrmFieldValueRecord',
+    fieldId: field.id,
+    fieldKey: field.key,
+    textValue: null,
+    numberValue: null,
+    booleanValue: null,
+    dateValue: null,
+    listValue: [],
+  };
+
+  if (value === null || value === undefined || value === '') return row;
+
+  switch (field.type) {
+    case 'number':
+    case 'currency':
+      return { ...row, numberValue: Number(value) };
+    case 'checkbox':
+      return { ...row, booleanValue: Boolean(value) };
+    case 'date':
+    case 'date_time':
+      return { ...row, dateValue: String(value) };
+    default:
+      return LIST_TYPES.has(field.type)
+        ? { ...row, listValue: Array.isArray(value) ? value.map(String) : [] }
+        : { ...row, textValue: String(value) };
+  }
+}
+
+/**
+ * The person as the API will return it after `fieldKey` is set to `value`, so
+ * views show the change before the server answers. The server's reply replaces it.
+ */
+function optimisticPerson(person: CrmPerson, field: CrmFieldDefinition, value: unknown): CrmPerson {
+  if (field.kind === 'custom') {
+    const others = (person.customFieldValues ?? []).filter((item) => item.fieldKey !== field.key);
+    return { ...person, customFieldValues: [...others, customValueFor(field, value)] };
+  }
+
+  const property = PERSON_PROPERTIES[field.key] ?? (field.key as keyof CrmPerson);
+  const isList = Array.isArray(person[property]);
+
+  return { ...person, [property]: value ?? (isList ? [] : null) };
+}
 
 // Status columns always hold a value, so they cannot be cleared.
 const REQUIRED_KEYS = ['lifecycleStage', 'connectionStatus', 'outreachStatus'];
@@ -325,19 +388,39 @@ export function useCrmPeopleList() {
       'Person removed from CRM.',
     );
   };
-  const updateField = (personId: string, fieldKey: string, value: unknown) => {
-    const label = objectFields.value.find((field) => field.key === fieldKey)?.label ?? 'field';
+  const updateSuccessText = (person: CrmPerson, field: CrmFieldDefinition, value: unknown) => {
+    const name = [person.firstName, person.lastName].filter(Boolean).join(' ') || 'Person';
+    const viewField = toViewField(field);
 
-    return run(async () => {
-      await updatePersonField({
-        variables: {
-          personId,
-          fieldKey,
-          value: value === undefined || value === null ? null : JSON.stringify(value),
-        },
-      });
-      await refetch();
-    }, `Could not update ${label.toLocaleLowerCase()}.`);
+    if (fieldKind(viewField) === 'select' && value !== null && value !== undefined) {
+      return `${name} moved to ${formatFieldValue(value, viewField)}.`;
+    }
+
+    return `${field.label} updated for ${name}.`;
+  };
+
+  // The mutation returns the whole person, so Apollo's cache updates every view in place:
+  // no refetch, and the optimistic copy is rolled back on its own if the save fails.
+  const updateField = (personId: string, fieldKey: string, value: unknown) => {
+    const field = objectFields.value.find((item) => item.key === fieldKey);
+    const person = people.value.find((item) => item.id === personId);
+    if (!field || !person) return Promise.resolve();
+
+    return run(
+      () =>
+        updatePersonField({
+          variables: {
+            personId,
+            fieldKey,
+            value: value === undefined || value === null ? null : JSON.stringify(value),
+          },
+          optimisticResponse: {
+            updatePersonField: optimisticPerson(person, field, value),
+          },
+        }),
+      `Could not update ${field.label.toLocaleLowerCase()}.`,
+      updateSuccessText(person, field, value),
+    );
   };
 
   return {

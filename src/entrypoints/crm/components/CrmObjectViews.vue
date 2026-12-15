@@ -375,7 +375,7 @@ async function deleteView() {
         </template>
       </v-alert>
 
-      <v-skeleton-loader v-else-if="loading" type="table-thead, table-row@5" />
+      <v-skeleton-loader v-else-if="loading && !records.length" type="table-thead, table-row@5" />
 
       <v-table
         v-else-if="layout === 'table' && visibleRecords.length"
