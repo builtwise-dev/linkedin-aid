@@ -11,6 +11,7 @@ import deleteFieldSource from '@/graphql/operations/delete-crm-field.graphql?raw
 import { useCrmWorkspaces } from '@/composables/crm/useCrmWorkspaces';
 import { useCrmTagGroups } from '@/composables/crm/useCrmTags';
 import { crmCurrencyOptions } from '@/constants/crm-currencies';
+import { crmFieldTypeOptions, getCrmFieldTypeOption } from '@/constants/crm-field-types';
 
 interface FieldDefinition {
   id: string;
@@ -65,27 +66,7 @@ const dataSource = ref('manual');
 const multiple = ref(false);
 const hasPrimary = ref(false);
 const tagGroupId = ref('');
-const fieldTypes = [
-  { title: 'Text', value: 'text' },
-  { title: 'Email', value: 'email' },
-  { title: 'Phone', value: 'phone' },
-  { title: 'Phone numbers', value: 'phone_numbers' },
-  { title: 'Email addresses', value: 'email_addresses' },
-  { title: 'URL', value: 'url' },
-  { title: 'Image', value: 'image' },
-  { title: 'Number', value: 'number' },
-  { title: 'Currency', value: 'currency' },
-  { title: 'Multiline text', value: 'multiline_text' },
-  { title: 'Date', value: 'date' },
-  { title: 'Date and time', value: 'date_time' },
-  { title: 'Single select', value: 'single_select' },
-  { title: 'Multi select', value: 'multi_select' },
-  { title: 'Location', value: 'location' },
-  { title: 'Checkbox', value: 'checkbox' },
-  { title: 'Relationship', value: 'relationship' },
-  { title: 'Workspace member', value: 'workspace_member' },
-  { title: 'Tags', value: 'tags' },
-];
+const fieldTypes = crmFieldTypeOptions;
 const dataSources = [
   { title: 'Manual', value: 'manual' },
   { title: 'LinkedIn', value: 'linkedin' },
@@ -341,7 +322,16 @@ async function removeField(fieldId: string) {
             <tbody>
               <tr v-for="field in object.fields" :key="field.id">
                 <td>{{ field.label }}</td>
-                <td>{{ field.type.replaceAll('_', ' ') }}</td>
+                <td>
+                  <v-chip
+                    :prepend-icon="getCrmFieldTypeOption(field.type).icon"
+                    size="small"
+                    variant="tonal"
+                    label
+                  >
+                    {{ getCrmFieldTypeOption(field.type).title }}
+                  </v-chip>
+                </td>
                 <td>{{ field.kind }}</td>
                 <td>{{ field.dataSource.replaceAll('_', ' ') }}</td>
                 <td>
@@ -446,7 +436,16 @@ async function removeField(fieldId: string) {
           </template>
           <template v-else>
             <v-text-field v-model="fieldName" label="Field name" autofocus />
-            <v-select v-model="fieldType" :items="fieldTypes" label="Field type" />
+            <v-select
+              v-model="fieldType"
+              :items="fieldTypes"
+              :prepend-inner-icon="getCrmFieldTypeOption(fieldType).icon"
+              label="Field type"
+            >
+              <template #item="{ props: itemProps, item }">
+                <v-list-item v-bind="itemProps" :prepend-icon="item.icon" />
+              </template>
+            </v-select>
             <v-select v-model="dataSource" :items="dataSources" label="Value source" />
             <v-select
               v-if="fieldType === 'tags'"
