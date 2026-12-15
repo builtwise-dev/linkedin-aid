@@ -103,14 +103,6 @@ function openCompanies(recordId: unknown) {
         </v-list>
       </v-menu>
     </template>
-
-    <template #board-card="{ record, name }">
-      <div class="font-weight-medium">{{ name }}</div>
-
-      <div class="text-caption text-medium-emphasis">
-        {{ record.currentTitle || record.headline || record.currentCompanyName || 'No details' }}
-      </div>
-    </template>
   </CrmObjectViews>
 
   <v-dialog v-model="companyDialogOpen" max-width="560">

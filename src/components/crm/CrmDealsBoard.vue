@@ -1,60 +1,51 @@
 <script setup lang="ts">
-import { DragDropProvider, type DragEndEvent } from '@dnd-kit/vue';
-import CrmDealColumn from '@/components/crm/CrmDealColumn.vue';
+import CrmBoard from '@/components/crm/board/CrmBoard.vue';
+import CrmBoardColumn from '@/components/crm/board/CrmBoardColumn.vue';
+import CrmDealCard from '@/components/crm/CrmDealCard.vue';
 import type { Deal, DealStage } from '@/types/crm/deals';
 
-defineProps<{
+const props = defineProps<{
   stages: DealStage[];
   deals: Deal[];
   busy: boolean;
 }>();
 
 const emit = defineEmits<{
-  dragEnd: [event: DragEndEvent];
   editDeal: [deal: Deal];
   deleteDeal: [deal: Deal];
   moveDeal: [deal: Deal, stageId: string];
 }>();
+
+function stageDeals(stageId: string) {
+  return props.deals.filter((deal) => deal.stageId === stageId);
+}
+
+function dropDeal(dealId: string, stageId: string) {
+  const deal = props.deals.find((item) => item.id === dealId);
+  if (deal) emit('moveDeal', deal, stageId);
+}
 </script>
 
 <template>
-  <div class="deal-board-frame">
-    <DragDropProvider @drag-end="emit('dragEnd', $event)">
-      <div class="deal-board">
-        <CrmDealColumn
-          v-for="stage in stages"
-          :key="stage.id"
-          :stage="stage"
-          :deals="deals.filter((deal) => deal.stageId === stage.id)"
-          :stages="stages"
-          :disabled="busy"
-          @edit="emit('editDeal', $event)"
-          @delete="emit('deleteDeal', $event)"
-          @move="(deal, stageId) => emit('moveDeal', deal, stageId)"
-        />
-      </div>
-    </DragDropProvider>
-  </div>
+  <CrmBoard @move="dropDeal">
+    <CrmBoardColumn
+      v-for="stage in stages"
+      :key="stage.id"
+      :column-id="stage.id"
+      :title="stage.name"
+      :count="stageDeals(stage.id).length"
+      empty-text="Drop a deal here"
+    >
+      <CrmDealCard
+        v-for="deal in stageDeals(stage.id)"
+        :key="deal.id"
+        :deal="deal"
+        :stages="stages"
+        :disabled="busy"
+        @edit="emit('editDeal', $event)"
+        @delete="emit('deleteDeal', $event)"
+        @move="(deal, stageId) => emit('moveDeal', deal, stageId)"
+      />
+    </CrmBoardColumn>
+  </CrmBoard>
 </template>
-
-<style scoped>
-.deal-board-frame {
-  display: flex;
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 0;
-}
-
-.deal-board {
-  display: grid;
-  grid-auto-columns: minmax(255px, 1fr);
-  grid-auto-flow: column;
-  gap: 14px;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  overflow-x: auto;
-  padding-bottom: 12px;
-  align-items: stretch;
-}
-</style>

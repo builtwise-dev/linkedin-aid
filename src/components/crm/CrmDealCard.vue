@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import type { ComponentPublicInstance } from 'vue';
-import { useDraggable } from '@dnd-kit/vue';
+import CrmBoardCard from '@/components/crm/board/CrmBoardCard.vue';
 import type { Deal, DealPerson, DealStage } from '@/types/crm/deals';
 
-const props = defineProps<{
+defineProps<{
   deal: Deal;
   stages: DealStage[];
   disabled: boolean;
@@ -15,13 +13,6 @@ const emit = defineEmits<{
   delete: [deal: Deal];
   move: [deal: Deal, stageId: string];
 }>();
-
-const draggableElement = ref<HTMLElement | ComponentPublicInstance | null>(null);
-const { isDragging } = useDraggable({
-  id: computed(() => props.deal.id),
-  data: computed(() => ({ dealId: props.deal.id })),
-  element: draggableElement,
-});
 
 function personName(person: DealPerson) {
   return [person.firstName, person.lastName].filter(Boolean).join(' ') || 'Unnamed person';
@@ -36,14 +27,7 @@ function formatAmount(deal: Deal) {
 </script>
 
 <template>
-  <v-card
-    ref="draggableElement"
-    class="deal-card mb-3"
-    :class="{ 'deal-card--dragging': isDragging }"
-    rounded="lg"
-    elevation="0"
-    border
-  >
+  <CrmBoardCard :item-id="deal.id">
     <v-card-text class="pa-3">
       <div class="d-flex align-start justify-space-between ga-2">
         <button class="deal-title text-left" @click="emit('edit', deal)">{{ deal.title }}</button>
@@ -93,20 +77,10 @@ function formatAmount(deal: Deal) {
         @update:model-value="emit('move', deal, $event)"
       />
     </v-card-text>
-  </v-card>
+  </CrmBoardCard>
 </template>
 
 <style scoped>
-.deal-card {
-  background: rgb(var(--v-theme-surface));
-  cursor: grab;
-}
-.deal-card:active {
-  cursor: grabbing;
-}
-.deal-card--dragging {
-  opacity: 0.45;
-}
 .deal-title {
   color: rgb(var(--v-theme-on-surface));
   font-weight: 600;

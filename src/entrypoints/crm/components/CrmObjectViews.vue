@@ -4,7 +4,6 @@ import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useCrmSavedViews } from '@/composables/crm/useCrmSavedViews';
 import {
   fieldKind,
-  fieldOptions,
   filterRecords,
   formatFieldValue,
   sortRecords,
@@ -16,6 +15,7 @@ import CrmViewFilterMenu from './views/CrmViewFilterMenu.vue';
 import CrmViewSortMenu from './views/CrmViewSortMenu.vue';
 import CrmViewFieldsMenu from './views/CrmViewFieldsMenu.vue';
 import CrmFieldCell from './views/CrmFieldCell.vue';
+import CrmObjectBoard from './views/CrmObjectBoard.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -29,6 +29,8 @@ const props = withDefaults(
     loading?: boolean;
     error?: string;
     emptyMessage?: string;
+    // A prop rather than an emit so the board can await the save before settling a move.
+    onUpdateRecordField?: (recordId: string, fieldKey: string, value: unknown) => unknown;
   }>(),
   {
     nameField: 'name',
@@ -36,12 +38,12 @@ const props = withDefaults(
     loading: false,
     error: '',
     emptyMessage: 'No records yet.',
+    onUpdateRecordField: undefined,
   },
 );
 
 const emit = defineEmits<{
   retry: [];
-  'update-record-field': [recordId: string, fieldKey: string, value: unknown];
 }>();
 
 const { confirmAction } = useConfirmDialog();
@@ -159,35 +161,10 @@ const groupingField = computed(
   () => boardFields.value.find((field) => field.key === groupBy.value) ?? boardFields.value[0],
 );
 
-const boardColumns = computed(() => {
-  const field = groupingField.value;
-  if (!field) return [];
-
-  const options = fieldOptions(field);
-  if (options.length) return options;
-
-  return [
-    ...new Set(
-      visibleRecords.value.map((record) => String(record[field.key] ?? '')).filter(Boolean),
-    ),
-  ].map((value) => ({ title: value, value }));
-});
-
-const draggedRecordId = ref('');
-
-function laneRecords(value: string) {
-  const key = groupingField.value?.key;
-  if (!key) return [];
-
-  return visibleRecords.value.filter((record) => String(record[key] ?? '') === value);
-}
-
-function dropRecord(value: string) {
-  if (!draggedRecordId.value || !groupingField.value || groupingField.value.readonly) return;
-
-  emit('update-record-field', draggedRecordId.value, groupingField.value.key, value);
-  draggedRecordId.value = '';
-}
+// The grouping field is already shown by the column, so cards skip it.
+const boardCardFields = computed(() =>
+  columns.value.filter((field) => field.key !== groupingField.value?.key),
+);
 
 watch(boardFields, (fields) => {
   if (!fields.length && layout.value === 'board') layout.value = 'table';
@@ -357,7 +334,7 @@ async function deleteView() {
             value="board"
             icon="mdi-view-column"
             aria-label="Board layout"
-            title="Board"
+            :title="boardFields.length ? 'Board' : 'Add a select field to use the board'"
             :disabled="!boardFields.length"
           />
         </v-btn-toggle>
@@ -455,7 +432,7 @@ async function deleteView() {
                   :field="field"
                   :value="record[field.key]"
                   :formatted="formatFieldValue(record[field.key], field)"
-                  @update="emit('update-record-field', String(record.id), field.key, $event)"
+                  @update="onUpdateRecordField?.(String(record.id), field.key, $event)"
                 />
               </slot>
             </td>
@@ -468,49 +445,26 @@ async function deleteView() {
       </v-table>
 
       <div
-        v-else-if="layout === 'board' && boardColumns.length && visibleRecords.length"
-        class="board d-flex ga-3 pa-3"
+        v-else-if="layout === 'board' && groupingField && visibleRecords.length"
+        class="board-area d-flex pa-3"
       >
-        <v-card
-          v-for="column in boardColumns"
-          :key="column.value"
-          rounded="lg"
-          variant="tonal"
-          class="board-lane flex-shrink-0"
-          @dragover.prevent
-          @drop.prevent="dropRecord(column.value)"
+        <CrmObjectBoard
+          :records="visibleRecords"
+          :group-field="groupingField"
+          :card-fields="boardCardFields"
+          :record-name="recordName"
+          :update-record-field="onUpdateRecordField"
         >
-          <v-card-title class="d-flex align-center text-subtitle-1">
-            {{ column.title }}
+          <template #title="{ record, name }">
+            <slot name="record-name" :record="record" :name="name">
+              <span class="font-weight-medium">{{ name }}</span>
+            </slot>
+          </template>
 
-            <v-chip size="x-small" class="ml-2">{{ laneRecords(column.value).length }}</v-chip>
-          </v-card-title>
-
-          <v-card-text class="d-flex flex-column ga-2">
-            <v-card
-              v-for="record in laneRecords(column.value)"
-              :key="String(record.id)"
-              draggable="true"
-              variant="flat"
-              border
-              @dragstart="draggedRecordId = String(record.id)"
-            >
-              <v-card-text class="py-3">
-                <slot name="board-card" :record="record" :name="recordName(record)">
-                  <div class="font-weight-medium">{{ recordName(record) }}</div>
-
-                  <div
-                    v-for="field in columns.slice(0, 3)"
-                    :key="field.key"
-                    class="text-caption text-medium-emphasis"
-                  >
-                    {{ field.label }}: {{ formatFieldValue(record[field.key], field) }}
-                  </div>
-                </slot>
-              </v-card-text>
-            </v-card>
-          </v-card-text>
-        </v-card>
+          <template v-if="$slots.actions" #actions="{ record }">
+            <slot name="actions" :record="record" />
+          </template>
+        </CrmObjectBoard>
       </div>
 
       <v-empty-state
@@ -595,12 +549,8 @@ async function deleteView() {
   text-align: end;
 }
 
-.board {
-  overflow-x: auto;
-}
-
-.board-lane {
-  width: 300px;
-  min-height: 320px;
+.board-area {
+  height: calc(100vh - 220px);
+  min-height: 360px;
 }
 </style>

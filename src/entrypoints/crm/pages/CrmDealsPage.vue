@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import type { DragEndEvent } from '@dnd-kit/vue';
 import { gql, type DocumentNode } from '@apollo/client';
 import { useMutation, useQuery } from '@vue/apollo-composable';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
@@ -210,14 +209,6 @@ async function deletePipeline() {
     notifyError(errorText(error, 'Could not delete pipeline.'));
   }
 }
-
-async function handleDragEnd(event: DragEndEvent) {
-  if (event.canceled) return;
-  const dealId = event.operation.source?.data.dealId;
-  const targetStageId = event.operation.target?.data.stageId;
-  const deal = deals.value.find((item) => item.id === dealId);
-  if (deal && typeof targetStageId === 'string') await moveDeal(deal, targetStageId);
-}
 </script>
 
 <template>
@@ -269,7 +260,6 @@ async function handleDragEnd(event: DragEndEvent) {
         :stages="activePipeline.stages"
         :deals="deals"
         :busy="busy"
-        @drag-end="handleDragEnd"
         @edit-deal="openDeal"
         @delete-deal="removeDeal"
         @move-deal="moveDeal"
