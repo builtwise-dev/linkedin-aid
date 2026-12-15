@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import { useLeads } from '@/composables/useLeads';
 import { useAuth } from '@/composables/useAuth';
 import { useCrmPeopleMutations, useCrmPersonStatus } from '@/composables/crm/useCrmPeople';
-import { buildSavePersonInput } from '@/helpers/crm-person-helper';
+import { buildSavePersonInput, getLeadPersonIds } from '@/helpers/crm-person-helper';
 import CrmSaveControl from '@/components/crm-indicators/CrmSaveControl.vue';
 import LeadPreview from '../../../components/leads/LeadPreview.vue';
 import { usePopupConfirm } from '@/entrypoints/popup/composables/usePopupConfirm';
@@ -27,8 +27,8 @@ const {
   loading: statusLoading,
   error: statusError,
 } = useCrmPersonStatus(
-  computed(() => currentUrlLead.value?.entityUrn),
-  computed(() => !!user.value && !!currentUrlLead.value?.entityUrn),
+  computed(() => (currentUrlLead.value ? getLeadPersonIds(currentUrlLead.value) : {})),
+  computed(() => !!user.value),
 );
 const isSaved = computed(
   () => savedByMutationUrn.value === currentUrlLead.value?.entityUrn || apiIsSaved.value,

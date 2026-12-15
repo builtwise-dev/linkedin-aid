@@ -38,8 +38,6 @@ export interface CrmPerson {
   linkedinMemberId?: string | null;
   salesNavigatorId?: string | null;
   linkedinProfileId?: string | null;
-  /** `urn:li:member:<linkedinMemberId>`, computed by the API. */
-  linkedinUrn?: string | null;
   publicIdentifier?: string | null;
   profileUrl?: string | null;
   profileImageUrl?: string | null;

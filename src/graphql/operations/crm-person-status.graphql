@@ -1,6 +1,7 @@
-query CrmPersonStatus($linkedinUrn: String!) {
-  person(linkedinUrn: $linkedinUrn) {
+query CrmPersonStatus($linkedinMemberId: String, $salesNavigatorId: String) {
+  person(linkedinMemberId: $linkedinMemberId, salesNavigatorId: $salesNavigatorId) {
     id
-    linkedinUrn
+    linkedinMemberId
+    salesNavigatorId
   }
 }

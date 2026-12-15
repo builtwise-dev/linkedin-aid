@@ -9,6 +9,7 @@ import updatePersonStatusSource from '@/graphql/operations/update-person-status.
 import updatePersonFieldSource from '@/graphql/operations/update-person-field.graphql?raw';
 import personStatusSource from '@/graphql/operations/crm-person-status.graphql?raw';
 import type { CrmPerson } from '@/types/crm/data';
+import type { LinkedInPersonIds } from '@/helpers/crm-person-helper';
 import { useCrmQuery } from '@/composables/crm/useCrmQuery';
 
 export function useCrmPeople(enabled: MaybeRefOrGetter<boolean> = true) {
@@ -74,7 +75,8 @@ export function useCrmPeopleMutations() {
     {
       savePerson: {
         id: string;
-        linkedinUrn?: string | null;
+        linkedinMemberId?: string | null;
+        salesNavigatorId?: string | null;
         lifecycleStage: string;
         connectionStatus: string;
         outreachStatus: string;
@@ -119,25 +121,38 @@ export function useCrmPeopleMutations() {
 
 interface SavedPerson {
   id: string;
-  linkedinUrn: string;
+  linkedinMemberId?: string | null;
+  salesNavigatorId?: string | null;
 }
 
-interface LookupVariables {
-  linkedinUrn: string;
-}
-
+/**
+ * Looks up whether a LinkedIn member is saved in the CRM by their stable IDs,
+ * so the answer holds even after their name or profile URL changes.
+ */
 export function useCrmPersonStatus(
-  linkedinUrn: MaybeRefOrGetter<string | undefined>,
+  ids: MaybeRefOrGetter<LinkedInPersonIds>,
   enabled: MaybeRefOrGetter<boolean>,
 ) {
-  const query = useQuery<{ person: SavedPerson | null }, LookupVariables>(
-    gql(personStatusSource) as DocumentNode,
-    {
-      variables: computed(() => ({ linkedinUrn: toValue(linkedinUrn) || '' })),
-      fetchPolicy: 'network-only',
-      enabled,
-    },
-  );
+  const variables = computed(() => {
+    const { linkedinMemberId, salesNavigatorId } = toValue(ids);
+    return {
+      linkedinMemberId: linkedinMemberId ?? null,
+      salesNavigatorId: salesNavigatorId ?? null,
+    };
+  });
+
+  const query = useQuery<
+    { person: SavedPerson | null },
+    { linkedinMemberId: string | null; salesNavigatorId: string | null }
+  >(gql(personStatusSource) as DocumentNode, {
+    variables,
+    fetchPolicy: 'network-only',
+    enabled: computed(
+      () =>
+        toValue(enabled) &&
+        Boolean(variables.value.linkedinMemberId || variables.value.salesNavigatorId),
+    ),
+  });
 
   return {
     isSaved: computed(() => !!query.result.value?.person),

@@ -4,7 +4,6 @@ mutation UpdatePersonField($personId: String!, $fieldKey: String!, $value: Strin
     linkedinMemberId
     salesNavigatorId
     linkedinProfileId
-    linkedinUrn
     publicIdentifier
     profileUrl
     profileImageUrl

@@ -1,7 +1,8 @@
 mutation SaveCrmPerson($input: SavePersonInput!) {
   savePerson(input: $input) {
     id
-    linkedinUrn
+    linkedinMemberId
+    salesNavigatorId
     lifecycleStage
     connectionStatus
     outreachStatus

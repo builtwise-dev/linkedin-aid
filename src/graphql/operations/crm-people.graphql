@@ -4,7 +4,6 @@ query CrmPeople {
     linkedinMemberId
     salesNavigatorId
     linkedinProfileId
-    linkedinUrn
     publicIdentifier
     profileUrl
     profileImageUrl
