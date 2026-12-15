@@ -35,8 +35,9 @@ function handleDragEnd(event: DragEndEvent) {
 
 .board {
   display: grid;
-  grid-auto-columns: minmax(255px, 1fr);
+  grid-auto-columns: 320px;
   grid-auto-flow: column;
+  justify-content: start;
   gap: 14px;
   width: 100%;
   height: 100%;
