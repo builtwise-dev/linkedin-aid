@@ -6,6 +6,7 @@ import crmPeopleSource from '@/graphql/operations/crm-people.graphql?raw';
 import saveCrmPersonSource from '@/graphql/operations/save-crm-person.graphql?raw';
 import deleteCrmPersonSource from '@/graphql/operations/delete-crm-person.graphql?raw';
 import updatePersonStatusSource from '@/graphql/operations/update-person-status.graphql?raw';
+import updatePersonFieldSource from '@/graphql/operations/update-person-field.graphql?raw';
 import personStatusSource from '@/graphql/operations/crm-person-status.graphql?raw';
 import type { CrmPerson } from '@/types/crm/data';
 import { useCrmQuery } from '@/composables/crm/useCrmQuery';
@@ -15,17 +16,57 @@ export function useCrmPeople(enabled: MaybeRefOrGetter<boolean> = true) {
   return { ...query, records: computed(() => query.result.value?.people ?? []) };
 }
 
+export interface SaveCrmPersonPositionInput {
+  linkedinPositionId: string;
+  title?: string;
+  companyName?: string;
+  companyLinkedinUrn?: string;
+  location?: string;
+  description?: string;
+  startYear?: number;
+  startMonth?: number;
+  endYear?: number;
+  endMonth?: number;
+  isCurrent: boolean;
+}
+
+export interface SaveCrmPersonEducationInput {
+  linkedinEducationId: string;
+  schoolName?: string;
+  schoolLinkedinUrn?: string;
+  degree?: string;
+  fieldsOfStudy?: string[];
+  startYear?: number;
+  endYear?: number;
+}
+
+/**
+ * Profile data to save. At least one stable identifier is required; omitted
+ * fields keep their saved value, and `positions` / `educations` replace the
+ * saved list when given.
+ */
 export interface SaveCrmPersonInput {
-  linkedinUrn: string;
+  linkedinMemberId?: string;
+  salesNavigatorId?: string;
+  linkedinProfileId?: string;
+  publicIdentifier?: string;
   profileUrl?: string;
   firstName?: string;
   lastName?: string;
   headline?: string;
+  summary?: string;
   location?: string;
   currentTitle?: string;
   currentCompanyName?: string;
   currentCompanyLinkedinUrn?: string;
   profileImageUrl?: string;
+  skills?: string[];
+  languages?: string[];
+  isPremium?: boolean;
+  isOpenLink?: boolean;
+  isJobSeeker?: boolean;
+  positions?: SaveCrmPersonPositionInput[];
+  educations?: SaveCrmPersonEducationInput[];
 }
 
 export function useCrmPeopleMutations() {
@@ -33,7 +74,7 @@ export function useCrmPeopleMutations() {
     {
       savePerson: {
         id: string;
-        linkedinUrn: string;
+        linkedinUrn?: string | null;
         lifecycleStage: string;
         connectionStatus: string;
         outreachStatus: string;
@@ -61,10 +102,16 @@ export function useCrmPeopleMutations() {
     }
   >(gql(updatePersonStatusSource) as DocumentNode);
 
+  const updateField = useMutation<
+    { updatePersonField: Partial<CrmPerson> & { id: string } },
+    { personId: string; fieldKey: string; value: string | null }
+  >(gql(updatePersonFieldSource) as DocumentNode);
+
   return {
     savePerson: save.mutate,
     deletePerson: remove.mutate,
     updatePersonStatus: updateStatus.mutate,
+    updatePersonField: updateField.mutate,
     savingPerson: save.loading,
     removingPerson: remove.loading,
   };

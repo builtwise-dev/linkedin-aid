@@ -1,16 +1,65 @@
 query CrmPeople {
   people {
     id
+    linkedinMemberId
+    salesNavigatorId
+    linkedinProfileId
     linkedinUrn
+    publicIdentifier
+    profileUrl
     profileImageUrl
     firstName
     lastName
     headline
+    summary
+    location
     currentTitle
     currentCompanyName
+    skills
+    languages
+    isPremium
+    isOpenLink
+    isJobSeeker
+    emails
+    phones
+    leadSource
+    persona
+    labels
+    convertedAt
     lifecycleStage
     connectionStatus
     outreachStatus
+    positions {
+      id
+      linkedinPositionId
+      title
+      companyName
+      companyLinkedinUrn
+      location
+      startYear
+      startMonth
+      endYear
+      endMonth
+      isCurrent
+    }
+    educations {
+      id
+      linkedinEducationId
+      schoolName
+      degree
+      fieldsOfStudy
+      startYear
+      endYear
+    }
+    customFieldValues {
+      fieldId
+      fieldKey
+      textValue
+      numberValue
+      booleanValue
+      dateValue
+      listValue
+    }
     companyRelationships {
       companyId
       roleTitle
@@ -21,6 +70,7 @@ query CrmPeople {
         name
       }
     }
+    createdAt
     updatedAt
   }
 }

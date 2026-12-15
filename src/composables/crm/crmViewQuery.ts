@@ -4,6 +4,10 @@ export interface CrmViewField {
   label: string;
   type: string;
   options?: string | null;
+  /** Values can be shown but not edited from the view. */
+  readonly?: boolean;
+  /** An empty value is not allowed, so editors do not offer to clear it. */
+  required?: boolean;
 }
 
 export type CrmViewRecord = Record<string, unknown>;
@@ -304,8 +308,19 @@ export function formatFieldValue(value: unknown, field: CrmViewField): string {
     return option?.title || String(value);
   }
 
+  if (field.type === 'multi_select' && Array.isArray(value)) {
+    const options = fieldOptions(field);
+    return value
+      .map((item) => options.find((option) => option.value === item)?.title ?? textValue(item))
+      .join(', ');
+  }
+
   if (kind === 'date') {
-    const date = new Date(String(value));
+    // A plain calendar day ("2026-12-15") is shown as that day in every time zone.
+    const day = String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const date = day
+      ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3]))
+      : new Date(String(value));
     if (Number.isNaN(date.getTime())) return String(value);
     return field.type === 'date' ? date.toLocaleDateString() : date.toLocaleString();
   }

@@ -7,7 +7,8 @@ import { useSnackbar } from '@/composables/useSnackbar';
 import { useCrmCompanies } from '@/composables/crm/useCrmCompanies';
 import { useCrmPeople, useCrmPeopleMutations } from '@/composables/crm/useCrmPeople';
 import { useCrmPersonCompanyRelations } from '@/composables/crm/useCrmPersonCompanyRelations';
-import type { CrmPerson } from '@/types/crm/data';
+import type { CrmFieldValue, CrmPerson } from '@/types/crm/data';
+import type { CrmViewField, CrmViewRecord } from '@/composables/crm/crmViewQuery';
 import { useCrmWorkspaceRoute } from '@/composables/crm/useCrmWorkspaceRoute';
 
 interface CrmFieldDefinition {
@@ -15,24 +16,160 @@ interface CrmFieldDefinition {
   key: string;
   label: string;
   type: string;
+  kind?: string | null;
+  required?: boolean | null;
   options?: string | null;
 }
 
-const lifecycleOptions = [
-  { title: 'Lead', value: 'lead' },
-  { title: 'Qualified', value: 'qualified' },
-  { title: 'Customer', value: 'customer' },
-];
-const connectionOptions = [
-  { title: 'Not connected', value: 'not_connected' },
-  { title: 'Request sent', value: 'connection_requested' },
-  { title: 'Connected', value: 'connected' },
-];
-const outreachOptions = [
-  { title: 'Not contacted', value: 'not_contacted' },
-  { title: 'Contacted', value: 'contacted' },
-  { title: 'Replied', value: 'replied' },
-];
+// Custom field types the API can store; mirrors `isCustomFieldTypeSupported`.
+const CUSTOM_VALUE_TYPES = new Set([
+  'text',
+  'multiline_text',
+  'location',
+  'phone',
+  'email',
+  'url',
+  'urn',
+  'single_select',
+  'number',
+  'currency',
+  'checkbox',
+  'date',
+  'date_time',
+  'multi_select',
+  'email_addresses',
+  'phone_numbers',
+]);
+
+function isEditable(field: CrmFieldDefinition) {
+  if (EDITABLE_KEYS.has(field.key)) return true;
+  return field.kind === 'custom' && CUSTOM_VALUE_TYPES.has(field.type);
+}
+
+/** Reads a custom value from the column that matches the field's type. */
+function customFieldValue(value: CrmFieldValue, type: string | undefined): unknown {
+  switch (type) {
+    case 'number':
+    case 'currency':
+      return value.numberValue ?? null;
+    case 'checkbox':
+      return value.booleanValue ?? null;
+    case 'date':
+      // Dates are stored at midnight UTC; keep only the calendar day.
+      return value.dateValue?.slice(0, 10) ?? null;
+    case 'date_time':
+      return value.dateValue ?? null;
+    case 'multi_select':
+    case 'email_addresses':
+    case 'phone_numbers':
+      return value.listValue;
+    default:
+      return value.textValue ?? null;
+  }
+}
+
+// People fields stored in their own column that can be edited from a view.
+// Mirrors the API's column map; everything else is computed or not stored.
+const EDITABLE_KEYS = new Set([
+  'firstName',
+  'lastName',
+  'headline',
+  'summary',
+  'location',
+  'title',
+  'currentCompanyName',
+  'linkedinUrl',
+  'email',
+  'phone',
+  'leadSource',
+  'persona',
+  'labels',
+  'convertedAt',
+  'skills',
+  'languages',
+  'isPremium',
+  'isOpenLink',
+  'isJobSeeker',
+  'lifecycleStage',
+  'connectionStatus',
+  'outreachStatus',
+]);
+
+// Status columns always hold a value, so they cannot be cleared.
+const REQUIRED_KEYS = ['lifecycleStage', 'connectionStatus', 'outreachStatus'];
+
+const SALES_NAVIGATOR_LEAD_URL = 'https://www.linkedin.com/sales/lead/';
+
+function toViewField(field: CrmFieldDefinition): CrmViewField {
+  return {
+    id: field.id,
+    key: field.key,
+    label: field.label,
+    type: field.type,
+    options: field.options,
+    readonly: !isEditable(field),
+    required: REQUIRED_KEYS.includes(field.key) || Boolean(field.required),
+  };
+}
+
+function formatPeriod(startYear?: number | null, endYear?: number | null, isCurrent = false) {
+  if (!startYear && !endYear) return isCurrent ? 'present' : '';
+  return `${startYear ?? '?'}–${isCurrent ? 'present' : (endYear ?? '?')}`;
+}
+
+function formatPositions(person: CrmPerson) {
+  return (person.positions ?? []).map((position) => {
+    const role = [position.title, position.companyName].filter(Boolean).join(' · ');
+    const period = formatPeriod(position.startYear, position.endYear, position.isCurrent);
+    return period ? `${role} (${period})` : role;
+  });
+}
+
+function formatEducations(person: CrmPerson) {
+  return (person.educations ?? []).map((education) => {
+    const study = [education.degree, ...education.fieldsOfStudy].filter(Boolean).join(', ');
+    const school = [education.schoolName, study].filter(Boolean).join(' · ');
+    const period = formatPeriod(education.startYear, education.endYear);
+    return period ? `${school} (${period})` : school;
+  });
+}
+
+/** Maps a person onto the keys of the People object definition. */
+function toViewRecord(person: CrmPerson, fieldTypes: Map<string, string>): CrmViewRecord {
+  const customValues = Object.fromEntries(
+    (person.customFieldValues ?? []).map((value) => [
+      value.fieldKey,
+      customFieldValue(value, fieldTypes.get(value.fieldKey)),
+    ]),
+  );
+  const primaryCompany = person.companyRelationships.find((relationship) => relationship.isPrimary);
+  const companyNames = person.companyRelationships.map((relationship) => relationship.company.name);
+
+  return {
+    // Custom field keys never match standard ones: field keys are unique per object.
+    ...customValues,
+    ...person,
+    name:
+      [person.firstName, person.lastName].filter(Boolean).join(' ') ||
+      person.publicIdentifier ||
+      'Unnamed person',
+    title: person.currentTitle,
+    linkedinUrl: person.profileUrl,
+    linkedinSnProfile: person.salesNavigatorId
+      ? `${SALES_NAVIGATOR_LEAD_URL}${person.salesNavigatorId}`
+      : null,
+    profileImage: person.profileImageUrl,
+    recordId: person.id,
+    email: person.emails ?? [],
+    phone: person.phones ?? [],
+    positions: formatPositions(person),
+    education: formatEducations(person),
+    company: primaryCompany?.company.name ?? null,
+    companies: companyNames,
+    currentCompanyName:
+      primaryCompany?.company.name || companyNames.join(', ') || person.currentCompanyName,
+  };
+}
 
 export function useCrmPeopleList() {
   const { records: people, loading, error, refetch } = useCrmPeople();
@@ -66,19 +203,14 @@ export function useCrmPeopleList() {
     },
     { immediate: true },
   );
-  const viewRecords = computed(() =>
-    people.value.map((person) => ({
-      ...person,
-      name: [person.firstName, person.lastName].filter(Boolean).join(' ') || person.linkedinUrn,
-      currentCompanyName:
-        person.companyRelationships.find((relationship) => relationship.isPrimary)?.company.name ||
-        person.companyRelationships.map((relationship) => relationship.company.name).join(', ') ||
-        person.currentCompanyName,
-    })),
-  );
+  const viewFields = computed(() => objectFields.value.map(toViewField));
+  const viewRecords = computed(() => {
+    const fieldTypes = new Map(objectFields.value.map((field) => [field.key, field.type]));
+    return people.value.map((person) => toViewRecord(person, fieldTypes));
+  });
   const companyDialogOpen = ref(false);
   const { records: companies } = useCrmCompanies(computed(() => companyDialogOpen.value));
-  const { deletePerson, removingPerson, updatePersonStatus } = useCrmPeopleMutations();
+  const { deletePerson, removingPerson, updatePersonField } = useCrmPeopleMutations();
   const { linkPersonToCompany, unlinkPersonFromCompany } = useCrmPersonCompanyRelations();
   const { confirmAction } = useConfirmDialog();
   const { notifyError, notifySuccess, errorText } = useSnackbar();
@@ -193,35 +325,31 @@ export function useCrmPeopleList() {
       'Person removed from CRM.',
     );
   };
-  const setLifecycle = (personId: string, lifecycleStage: string) =>
-    run(async () => {
-      await updatePersonStatus({ variables: { personId, lifecycleStage } });
+  const updateField = (personId: string, fieldKey: string, value: unknown) => {
+    const label = objectFields.value.find((field) => field.key === fieldKey)?.label ?? 'field';
+
+    return run(async () => {
+      await updatePersonField({
+        variables: {
+          personId,
+          fieldKey,
+          value: value === undefined || value === null ? null : JSON.stringify(value),
+        },
+      });
       await refetch();
-    }, 'Could not update lifecycle stage.');
-  const setConnection = (personId: string, connectionStatus: string) =>
-    run(async () => {
-      await updatePersonStatus({ variables: { personId, connectionStatus } });
-      await refetch();
-    }, 'Could not update connection status.');
-  const setOutreach = (personId: string, outreachStatus: string) =>
-    run(async () => {
-      await updatePersonStatus({ variables: { personId, outreachStatus } });
-      await refetch();
-    }, 'Could not update outreach status.');
+    }, `Could not update ${label.toLocaleLowerCase()}.`);
+  };
 
   return {
     people,
     workspaceId,
     objectId,
-    objectFields,
+    viewFields,
     viewRecords,
     loading,
     error,
     refetch,
     removingPerson,
-    lifecycleOptions,
-    connectionOptions,
-    outreachOptions,
     companyDialogOpen,
     selectedPerson,
     selectedCompanyId,
@@ -233,8 +361,6 @@ export function useCrmPeopleList() {
     removeCompanyRelationship,
     setPrimaryCompany,
     removePerson,
-    setLifecycle,
-    setConnection,
-    setOutreach,
+    updateField,
   };
 }

@@ -124,7 +124,9 @@ const items = computed(() => {
   const personItems = people.value
     .map((person) => {
       const title =
-        [person.firstName, person.lastName].filter(Boolean).join(' ') || person.linkedinUrn;
+        [person.firstName, person.lastName].filter(Boolean).join(' ') ||
+        person.publicIdentifier ||
+        'Unnamed person';
       const detail =
         [person.currentTitle || person.headline, person.currentCompanyName]
           .filter(Boolean)

@@ -31,7 +31,11 @@ defineProps<{
       <v-list-item
         v-for="person in people"
         :key="person.id"
-        :title="[person.firstName, person.lastName].filter(Boolean).join(' ') || person.linkedinUrn"
+        :title="
+          [person.firstName, person.lastName].filter(Boolean).join(' ') ||
+          person.publicIdentifier ||
+          'Unnamed person'
+        "
         :subtitle="
           [person.currentTitle || person.headline, person.currentCompanyName]
             .filter(Boolean)

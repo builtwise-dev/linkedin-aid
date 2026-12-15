@@ -15,8 +15,7 @@ import CrmViewSelector from './views/CrmViewSelector.vue';
 import CrmViewFilterMenu from './views/CrmViewFilterMenu.vue';
 import CrmViewSortMenu from './views/CrmViewSortMenu.vue';
 import CrmViewFieldsMenu from './views/CrmViewFieldsMenu.vue';
-
-const HIDDEN_FIELD_TYPES = ['relationship', 'image', 'multiline_text'];
+import CrmFieldCell from './views/CrmFieldCell.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -42,7 +41,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   retry: [];
-  'update-record-field': [recordId: string, fieldKey: string, value: string];
+  'update-record-field': [recordId: string, fieldKey: string, value: unknown];
 }>();
 
 const { confirmAction } = useConfirmDialog();
@@ -56,15 +55,17 @@ const nameLabel = computed(
 const availableFields = computed<CrmViewField[]>(() => {
   const sample = props.records[0];
 
-  const fields = props.fields.filter(
-    (field) =>
-      field.key !== props.nameField &&
-      !HIDDEN_FIELD_TYPES.includes(field.type) &&
-      (!sample || field.key in sample),
-  );
+  // Offer every defined field, even ones no record has a value for yet.
+  const fields = props.fields.filter((field) => field.key !== props.nameField);
 
   if (sample && 'updatedAt' in sample && !fields.some((field) => field.key === 'updatedAt')) {
-    fields.push({ id: 'updatedAt', key: 'updatedAt', label: 'Last updated', type: 'date_time' });
+    fields.push({
+      id: 'updatedAt',
+      key: 'updatedAt',
+      label: 'Last updated',
+      type: 'date_time',
+      readonly: true,
+    });
   }
 
   return fields;
@@ -182,7 +183,7 @@ function laneRecords(value: string) {
 }
 
 function dropRecord(value: string) {
-  if (!draggedRecordId.value || !groupingField.value) return;
+  if (!draggedRecordId.value || !groupingField.value || groupingField.value.readonly) return;
 
   emit('update-record-field', draggedRecordId.value, groupingField.value.key, value);
   draggedRecordId.value = '';
@@ -450,7 +451,12 @@ async function deleteView() {
                 :value="record[field.key]"
                 :formatted="formatFieldValue(record[field.key], field)"
               >
-                <span class="cell-text">{{ formatFieldValue(record[field.key], field) }}</span>
+                <CrmFieldCell
+                  :field="field"
+                  :value="record[field.key]"
+                  :formatted="formatFieldValue(record[field.key], field)"
+                  @update="emit('update-record-field', String(record.id), field.key, $event)"
+                />
               </slot>
             </td>
 
@@ -587,15 +593,6 @@ async function deleteView() {
   width: 1%;
   white-space: nowrap;
   text-align: end;
-}
-
-.cell-text {
-  display: inline-block;
-  max-width: 280px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: middle;
 }
 
 .board {

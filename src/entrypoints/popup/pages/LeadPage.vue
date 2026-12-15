@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import { useLeads } from '@/composables/useLeads';
 import { useAuth } from '@/composables/useAuth';
 import { useCrmPeopleMutations, useCrmPersonStatus } from '@/composables/crm/useCrmPeople';
-import { getLeadAvatarUrl } from '@/helpers/lead-helper';
+import { buildSavePersonInput } from '@/helpers/crm-person-helper';
 import CrmSaveControl from '@/components/crm-indicators/CrmSaveControl.vue';
 import LeadPreview from '../../../components/leads/LeadPreview.vue';
 import { usePopupConfirm } from '@/entrypoints/popup/composables/usePopupConfirm';
@@ -38,38 +38,22 @@ const crmSaved = computed(
   () => isSaved.value && locallyRemovedUrn.value !== currentUrlLead.value?.entityUrn,
 );
 
-const validWebUrl = (value?: string | null) =>
-  value && /^https?:\/\//i.test(value) ? value : undefined;
-
 const saveCurrentLead = async () => {
   const lead = currentUrlLead.value;
   if (!lead || !user.value) return;
 
-  const position =
-    lead.main?.positions?.find((item) => item.current) ||
-    lead.searchResult?.currentPositions?.find((item) => item.current) ||
-    lead.main?.positions?.[0] ||
-    lead.searchResult?.currentPositions?.[0];
-
   saveMessage.value = '';
   saveError.value = false;
+
+  const input = buildSavePersonInput(lead);
+  if (!input) {
+    saveError.value = true;
+    saveMessage.value = 'Open the full lead profile so it can be identified, then try again.';
+    return;
+  }
+
   try {
-    const result = await savePerson({
-      variables: {
-        input: {
-          linkedinUrn: lead.entityUrn,
-          profileUrl: validWebUrl(lead.profileUrl),
-          firstName: lead.main?.firstName || lead.searchResult?.firstName,
-          lastName: lead.main?.lastName || lead.searchResult?.lastName,
-          headline: lead.main?.headline,
-          location: lead.main?.location || lead.searchResult?.geoRegion,
-          currentTitle: position?.title,
-          currentCompanyName: position?.companyName,
-          currentCompanyLinkedinUrn: position?.companyUrn,
-          profileImageUrl: validWebUrl(getLeadAvatarUrl(lead)),
-        },
-      },
-    });
+    const result = await savePerson({ variables: { input } });
     savedByMutationUrn.value = lead.entityUrn;
     savedByMutationId.value = result?.data?.savePerson.id || null;
     locallyRemovedUrn.value = null;

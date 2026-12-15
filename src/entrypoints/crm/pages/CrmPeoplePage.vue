@@ -5,15 +5,12 @@ import { useCrmPeopleList } from '@/composables/crm/useCrmPeopleList';
 const {
   people,
   objectId,
-  objectFields,
+  viewFields,
   viewRecords,
   loading,
   error,
   refetch,
   removingPerson,
-  lifecycleOptions,
-  connectionOptions,
-  outreachOptions,
   companyDialogOpen,
   selectedPerson,
   selectedCompanyId,
@@ -25,27 +22,8 @@ const {
   removeCompanyRelationship,
   setPrimaryCompany,
   removePerson,
-  setLifecycle,
-  setConnection,
-  setOutreach,
+  updateField,
 } = useCrmPeopleList();
-
-const statusFields: Record<
-  string,
-  {
-    label: string;
-    options: { title: string; value: string }[];
-    update: (personId: string, value: string) => unknown;
-  }
-> = {
-  lifecycleStage: { label: 'Lifecycle stage', options: lifecycleOptions, update: setLifecycle },
-  connectionStatus: { label: 'LinkedIn status', options: connectionOptions, update: setConnection },
-  outreachStatus: { label: 'Outreach status', options: outreachOptions, update: setOutreach },
-};
-
-function updateRecordField(recordId: string, fieldKey: string, value: string) {
-  statusFields[fieldKey]?.update(recordId, value);
-}
 
 function openCompanies(recordId: unknown) {
   const person = people.value.find((item) => item.id === recordId);
@@ -58,7 +36,7 @@ function openCompanies(recordId: unknown) {
     :object-id="objectId"
     object-label="People"
     object-icon="mdi-account-multiple"
-    :fields="objectFields"
+    :fields="viewFields"
     :records="viewRecords"
     :default-visible-fields="[
       'currentCompanyName',
@@ -71,7 +49,7 @@ function openCompanies(recordId: unknown) {
     :error="error?.message ?? ''"
     empty-message="Save a profile from LinkedIn to add it here."
     @retry="refetch()"
-    @update-record-field="updateRecordField"
+    @update-record-field="updateField"
   >
     <template #record-name="{ record, name }">
       <div class="d-flex align-center ga-3">
@@ -92,22 +70,6 @@ function openCompanies(recordId: unknown) {
           </div>
         </div>
       </div>
-    </template>
-
-    <template #cell="{ record, field, value, formatted }">
-      <v-select
-        v-if="statusFields[field.key]"
-        :model-value="value"
-        :items="statusFields[field.key].options"
-        :aria-label="statusFields[field.key].label"
-        density="compact"
-        variant="plain"
-        hide-details
-        class="status-cell"
-        @update:model-value="statusFields[field.key].update(String(record.id), String($event))"
-      />
-
-      <span v-else class="cell-text">{{ formatted }}</span>
     </template>
 
     <template #actions="{ record }">
@@ -156,7 +118,8 @@ function openCompanies(recordId: unknown) {
       <v-card-subtitle>
         {{
           [selectedPerson.firstName, selectedPerson.lastName].filter(Boolean).join(' ') ||
-          selectedPerson.linkedinUrn
+          selectedPerson.publicIdentifier ||
+          'Unnamed person'
         }}
       </v-card-subtitle>
       <v-card-text>
@@ -233,24 +196,11 @@ function openCompanies(recordId: unknown) {
 </template>
 
 <style scoped>
-.status-cell {
-  min-width: 150px;
-}
-
 .person-subtitle {
   max-width: 280px;
 }
 
 .min-width-0 {
   min-width: 0;
-}
-
-.cell-text {
-  display: inline-block;
-  max-width: 280px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: middle;
 }
 </style>

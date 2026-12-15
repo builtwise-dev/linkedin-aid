@@ -1,15 +1,71 @@
+export interface CrmPersonPosition {
+  id: string;
+  linkedinPositionId: string;
+  title?: string | null;
+  companyName?: string | null;
+  companyLinkedinUrn?: string | null;
+  location?: string | null;
+  startYear?: number | null;
+  startMonth?: number | null;
+  endYear?: number | null;
+  endMonth?: number | null;
+  isCurrent: boolean;
+}
+
+export interface CrmPersonEducation {
+  id: string;
+  linkedinEducationId: string;
+  schoolName?: string | null;
+  degree?: string | null;
+  fieldsOfStudy: string[];
+  startYear?: number | null;
+  endYear?: number | null;
+}
+
+/** A custom field value; only the property matching the field's type is set. */
+export interface CrmFieldValue {
+  fieldId: string;
+  fieldKey: string;
+  textValue?: string | null;
+  numberValue?: number | null;
+  booleanValue?: boolean | null;
+  dateValue?: string | null;
+  listValue: string[];
+}
+
 export interface CrmPerson {
   id: string;
-  linkedinUrn: string;
+  linkedinMemberId?: string | null;
+  salesNavigatorId?: string | null;
+  linkedinProfileId?: string | null;
+  /** `urn:li:member:<linkedinMemberId>`, computed by the API. */
+  linkedinUrn?: string | null;
+  publicIdentifier?: string | null;
+  profileUrl?: string | null;
   profileImageUrl?: string | null;
   firstName?: string | null;
   lastName?: string | null;
   headline?: string | null;
+  summary?: string | null;
+  location?: string | null;
   currentTitle?: string | null;
   currentCompanyName?: string | null;
+  skills?: string[];
+  languages?: string[];
+  isPremium?: boolean | null;
+  isOpenLink?: boolean | null;
+  isJobSeeker?: boolean | null;
+  emails?: string[];
+  phones?: string[];
+  leadSource?: string | null;
+  persona?: string | null;
+  labels?: string[];
+  convertedAt?: string | null;
   lifecycleStage: string;
   connectionStatus: string;
   outreachStatus: string;
+  positions?: CrmPersonPosition[];
+  educations?: CrmPersonEducation[];
   companyRelationships: {
     companyId: string;
     roleTitle?: string | null;
@@ -17,6 +73,9 @@ export interface CrmPerson {
     isPrimary: boolean;
     company: { id: string; name: string };
   }[];
+  /** Values of custom fields the workspace defined for People. */
+  customFieldValues?: CrmFieldValue[];
+  createdAt?: string;
   updatedAt: string;
 }
 
