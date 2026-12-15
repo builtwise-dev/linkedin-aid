@@ -9,6 +9,7 @@ import {
   type CrmViewField,
   type CrmViewRecord,
 } from '@/composables/crm/crmViewQuery';
+import { getCrmFieldTypeOption } from '@/constants/crm-field-types';
 
 // Records without a value for the grouping field land in this column.
 const EMPTY_COLUMN = '__empty__';
@@ -22,7 +23,7 @@ const props = defineProps<{
 }>();
 
 defineSlots<{
-  title(props: { record: CrmViewRecord; name: string }): unknown;
+  title(props: { record: CrmViewRecord; label: string }): unknown;
   actions?(props: { record: CrmViewRecord }): unknown;
 }>();
 
@@ -142,7 +143,7 @@ function visibleCardFields(record: CrmViewRecord) {
         <v-card-text class="pa-3">
           <div class="d-flex align-start justify-space-between ga-2">
             <div class="card-title">
-              <slot name="title" :record="record" :name="recordName(record)" />
+              <slot name="title" :record="record" :label="recordName(record)" />
             </div>
 
             <slot name="actions" :record="record" />
@@ -150,9 +151,25 @@ function visibleCardFields(record: CrmViewRecord) {
 
           <dl v-if="visibleCardFields(record).length" class="card-fields mt-3">
             <template v-for="field in visibleCardFields(record)" :key="field.key">
-              <dt class="text-caption text-medium-emphasis">{{ field.label }}</dt>
+              <dt class="card-field-icon">
+                <v-tooltip :text="field.label" location="start">
+                  <template #activator="{ props: tooltipProps }">
+                    <v-icon
+                      v-bind="tooltipProps"
+                      :icon="getCrmFieldTypeOption(field.type).icon"
+                      size="small"
+                      color="medium-emphasis"
+                    />
+                  </template>
+                </v-tooltip>
 
-              <dd class="text-body-2 text-truncate">
+                <span class="d-sr-only">{{ field.label }}</span>
+              </dt>
+
+              <dd
+                class="text-body-2 text-truncate"
+                :title="formatFieldValue(record[field.key], field)"
+              >
                 {{ formatFieldValue(record[field.key], field) }}
               </dd>
             </template>
@@ -185,10 +202,19 @@ function visibleCardFields(record: CrmViewRecord) {
 
 .card-fields {
   display: grid;
-  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
-  column-gap: 12px;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 8px;
   row-gap: 4px;
-  align-items: baseline;
+  align-items: center;
+}
+
+.card-field-icon {
+  display: flex;
+}
+
+.card-fields dt,
+.card-fields dd {
+  margin: 0;
 }
 
 .card-fields dd {

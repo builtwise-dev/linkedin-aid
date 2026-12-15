@@ -51,7 +51,7 @@ function openCompanies(recordId: unknown) {
     @retry="refetch()"
     @update-record-field="updateField"
   >
-    <template #record-name="{ record, name }">
+    <template #record-name="{ record, label }">
       <div class="d-flex align-center ga-3">
         <v-avatar color="primary" variant="tonal" size="32">
           <v-img v-if="record.profileImageUrl" :src="String(record.profileImageUrl)" cover />
@@ -60,7 +60,7 @@ function openCompanies(recordId: unknown) {
         </v-avatar>
 
         <div class="min-width-0">
-          <div class="font-weight-medium text-truncate">{{ name }}</div>
+          <div class="font-weight-medium text-truncate">{{ label }}</div>
 
           <div
             v-if="record.currentTitle || record.headline"

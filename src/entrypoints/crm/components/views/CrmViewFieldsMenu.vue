@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { CrmViewField } from '@/composables/crm/crmViewQuery';
+import { getCrmFieldTypeOption } from '@/constants/crm-field-types';
 
 const props = defineProps<{
   fields: CrmViewField[];
@@ -100,6 +101,13 @@ function hideAll() {
         >
           <template #prepend>
             <v-checkbox-btn :model-value="true" density="compact" tabindex="-1" />
+
+            <v-icon
+              :icon="getCrmFieldTypeOption(field.type).icon"
+              size="small"
+              color="medium-emphasis"
+              class="ml-1 mr-3"
+            />
           </template>
 
           <template #append>
@@ -139,6 +147,13 @@ function hideAll() {
         >
           <template #prepend>
             <v-checkbox-btn :model-value="false" density="compact" tabindex="-1" />
+
+            <v-icon
+              :icon="getCrmFieldTypeOption(field.type).icon"
+              size="small"
+              color="medium-emphasis"
+              class="ml-1 mr-3"
+            />
           </template>
         </v-list-item>
 

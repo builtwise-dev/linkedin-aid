@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { createRuleId, type CrmSortRule, type CrmViewField } from '@/composables/crm/crmViewQuery';
+import { getCrmFieldTypeOption } from '@/constants/crm-field-types';
 
 const props = defineProps<{
   fields: CrmViewField[];
@@ -20,7 +21,17 @@ function fieldItemsFor(rule: CrmSortRule) {
       (field) =>
         field.key === rule.field || !sorts.value.some((other) => other.field === field.key),
     )
-    .map((field) => ({ title: field.label, value: field.key }));
+    .map((field) => ({
+      title: field.label,
+      value: field.key,
+      icon: getCrmFieldTypeOption(field.type).icon,
+    }));
+}
+
+function fieldIconFor(key: string) {
+  const field = props.fields.find((item) => item.key === key);
+
+  return field ? getCrmFieldTypeOption(field.type).icon : undefined;
 }
 
 function updateRule(id: string, patch: Partial<CrmSortRule>) {
@@ -84,13 +95,18 @@ function moveRule(index: number, offset: number) {
           <v-autocomplete
             :model-value="rule.field"
             :items="fieldItemsFor(rule)"
+            :prepend-inner-icon="fieldIconFor(rule.field)"
             aria-label="Field"
             density="compact"
             variant="outlined"
             hide-details
             auto-select-first
             @update:model-value="updateRule(rule.id, { field: String($event) })"
-          />
+          >
+            <template #item="{ props: itemProps, item }">
+              <v-list-item v-bind="itemProps" :prepend-icon="item.icon" />
+            </template>
+          </v-autocomplete>
 
           <v-btn-toggle
             :model-value="rule.direction"
@@ -159,6 +175,7 @@ function moveRule(index: number, offset: number) {
               v-for="field in unusedFields"
               :key="field.key"
               :title="field.label"
+              :prepend-icon="getCrmFieldTypeOption(field.type).icon"
               @click="addRule(field.key)"
             />
           </v-list>

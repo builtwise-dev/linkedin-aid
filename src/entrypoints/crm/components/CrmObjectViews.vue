@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useCrmSavedViews } from '@/composables/crm/useCrmSavedViews';
+import { getCrmFieldTypeOption } from '@/constants/crm-field-types';
 import {
   fieldKind,
   filterRecords,
@@ -397,6 +398,13 @@ async function deleteView() {
             </th>
 
             <th v-for="field in columns" :key="field.key" class="text-no-wrap">
+              <v-icon
+                :icon="getCrmFieldTypeOption(field.type).icon"
+                size="small"
+                color="medium-emphasis"
+                class="mr-1"
+              />
+
               {{ field.label }}
               <v-icon
                 v-if="sortDirectionFor(field.key)"
@@ -415,7 +423,7 @@ async function deleteView() {
         <tbody>
           <tr v-for="record in visibleRecords" :key="String(record.id)">
             <td class="name-column">
-              <slot name="record-name" :record="record" :name="recordName(record)">
+              <slot name="record-name" :record="record" :label="recordName(record)">
                 <span class="font-weight-medium">{{ recordName(record) }}</span>
               </slot>
             </td>
@@ -455,9 +463,9 @@ async function deleteView() {
           :record-name="recordName"
           :update-record-field="onUpdateRecordField"
         >
-          <template #title="{ record, name }">
-            <slot name="record-name" :record="record" :name="name">
-              <span class="font-weight-medium">{{ name }}</span>
+          <template #title="{ record, label }">
+            <slot name="record-name" :record="record" :label="label">
+              <span class="font-weight-medium">{{ label }}</span>
             </slot>
           </template>
 

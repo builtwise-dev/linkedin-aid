@@ -12,6 +12,7 @@ import {
   type CrmFilterRule,
   type CrmViewField,
 } from '@/composables/crm/crmViewQuery';
+import { getCrmFieldTypeOption } from '@/constants/crm-field-types';
 
 const props = defineProps<{
   fields: CrmViewField[];
@@ -32,13 +33,23 @@ const booleanItems = [
 ];
 
 const fieldItems = computed(() =>
-  props.fields.map((field) => ({ title: field.label, value: field.key })),
+  props.fields.map((field) => ({
+    title: field.label,
+    value: field.key,
+    icon: getCrmFieldTypeOption(field.type).icon,
+  })),
 );
 
 const activeCount = computed(() => filters.value.filter(isFilterRuleComplete).length);
 
 function fieldFor(key: string) {
   return props.fields.find((field) => field.key === key);
+}
+
+function fieldIconFor(key: string) {
+  const field = fieldFor(key);
+
+  return field ? getCrmFieldTypeOption(field.type).icon : undefined;
 }
 
 function updateRule(id: string, patch: Partial<CrmFilterRule>) {
@@ -133,6 +144,7 @@ function clearRules() {
           <v-autocomplete
             :model-value="rule.field"
             :items="fieldItems"
+            :prepend-inner-icon="fieldIconFor(rule.field)"
             aria-label="Field"
             density="compact"
             variant="outlined"
@@ -140,7 +152,11 @@ function clearRules() {
             auto-select-first
             class="filter-field"
             @update:model-value="changeField(rule, String($event))"
-          />
+          >
+            <template #item="{ props: itemProps, item }">
+              <v-list-item v-bind="itemProps" :prepend-icon="item.icon" />
+            </template>
+          </v-autocomplete>
 
           <v-select
             :model-value="rule.operator"
