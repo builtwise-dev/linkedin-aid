@@ -69,7 +69,8 @@ function customFieldValue(value: CrmFieldValue, type: string | undefined): unkno
 }
 
 // People fields stored in their own column that can be edited from a view.
-// Mirrors the API's column map; everything else is computed or not stored.
+// Mirrors the API's column map; everything else is computed, not stored, or
+// points at another record (companies, deals, the current company).
 const EDITABLE_KEYS = new Set([
   'firstName',
   'lastName',
@@ -77,7 +78,6 @@ const EDITABLE_KEYS = new Set([
   'summary',
   'location',
   'title',
-  'currentCompanyName',
   'linkedinUrl',
   'email',
   'phone',
