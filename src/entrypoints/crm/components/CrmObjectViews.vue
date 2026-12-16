@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, reactive, ref, useSlots, watch } from 'vue';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useCrmSavedViews } from '@/composables/crm/useCrmSavedViews';
 import { getCrmFieldTypeOption } from '@/constants/crm-field-types';
@@ -116,7 +116,7 @@ const {
 
 const search = ref('');
 
-const { table, rows, headers, filteredRecords, fieldByKey } = useCrmObjectTable({
+const { table, headers, filteredRecords, fieldByKey } = useCrmObjectTable({
   fields: queryFields,
   records: () => props.records,
   nameField: () => props.nameField,
@@ -132,6 +132,44 @@ const columns = computed(() =>
     .map((key) => availableFields.value.find((field) => field.key === key))
     .filter((field): field is CrmViewField => Boolean(field)),
 );
+
+const slots = useSlots();
+
+// TanStack has already filtered, sorted and ordered the rows and columns; the data
+// table only draws them, so its own sorting and paging stay off.
+const tableHeaders = computed(() => [
+  ...headers.value.map((header) => {
+    const key = header.column.id;
+    const isName = key === props.nameField;
+    const sorted = header.column.getIsSorted();
+
+    return {
+      key,
+      title: fieldByKey.value.get(key)?.label ?? nameLabel.value,
+      value: (record: CrmViewRecord) => record[key],
+      sortable: false,
+      nowrap: true,
+      fixed: isName ? ('start' as const) : undefined,
+      minWidth: isName ? 240 : undefined,
+      maxWidth: isName ? 320 : undefined,
+      headerProps: {
+        'aria-sort': sorted ? (sorted === 'asc' ? 'ascending' : 'descending') : undefined,
+      },
+    };
+  }),
+  ...(slots.actions
+    ? [
+        {
+          key: 'actions',
+          title: 'Actions',
+          sortable: false,
+          fixed: 'end' as const,
+          align: 'end' as const,
+          width: 1,
+        },
+      ]
+    : []),
+]);
 
 const hasQuery = computed(() => Boolean(search.value.trim()) || filters.value.length > 0);
 
@@ -410,92 +448,72 @@ async function deleteView() {
 
       <v-skeleton-loader v-else-if="loading && !records.length" type="table-thead, table-row@5" />
 
-      <v-table
-        v-else-if="layout === 'table' && rows.length"
+      <v-data-table
+        v-else-if="layout === 'table' && filteredRecords.length"
+        :headers="tableHeaders"
+        :items="filteredRecords"
+        item-value="id"
+        :items-per-page="-1"
         density="compact"
+        gridlines="all"
         fixed-header
+        hover
+        disable-sort
+        hide-default-footer
         class="records-table"
       >
-        <thead>
-          <tr>
-            <th
-              v-for="header in headers"
-              :key="header.id"
-              :class="{ 'name-column': header.column.id === nameField }"
-              :aria-sort="
-                header.column.getIsSorted()
-                  ? header.column.getIsSorted() === 'asc'
-                    ? 'ascending'
-                    : 'descending'
-                  : undefined
-              "
-            >
-              <CrmColumnMenu
-                v-if="fieldByKey.get(header.column.id)"
-                :field="fieldByKey.get(header.column.id)!"
-                :sorted="header.column.getIsSorted()"
-                :sort-position="sortPosition(header.column.id)"
-                :show-icon="header.column.id !== nameField"
-                :can-hide="header.column.id !== nameField"
-                :can-move-left="visibleFields.indexOf(header.column.id) > 0"
-                :can-move-right="
-                  visibleFields.includes(header.column.id) &&
-                  visibleFields.indexOf(header.column.id) < visibleFields.length - 1
-                "
-                @sort="sortColumn(header.column.id, $event)"
-                @clear-sort="clearColumnSort(header.column.id)"
-                @filter="filterByColumn(header.column.id)"
-                @move="moveColumn(header.column.id, $event)"
-                @hide="hideColumn(header.column.id)"
-              />
-            </th>
+        <template v-for="header in headers" :key="header.id" #[`header.${header.column.id}`]>
+          <CrmColumnMenu
+            v-if="fieldByKey.get(header.column.id)"
+            :field="fieldByKey.get(header.column.id)!"
+            :sorted="header.column.getIsSorted()"
+            :sort-position="sortPosition(header.column.id)"
+            :show-icon="header.column.id !== nameField"
+            :can-hide="header.column.id !== nameField"
+            :can-move-left="visibleFields.indexOf(header.column.id) > 0"
+            :can-move-right="
+              visibleFields.includes(header.column.id) &&
+              visibleFields.indexOf(header.column.id) < visibleFields.length - 1
+            "
+            @sort="sortColumn(header.column.id, $event)"
+            @clear-sort="clearColumnSort(header.column.id)"
+            @filter="filterByColumn(header.column.id)"
+            @move="moveColumn(header.column.id, $event)"
+            @hide="hideColumn(header.column.id)"
+          />
+        </template>
 
-            <th v-if="$slots.actions" class="actions-column">
-              <span class="d-sr-only">Actions</span>
-            </th>
-          </tr>
-        </thead>
+        <template #[`header.actions`]>
+          <span class="d-sr-only">Actions</span>
+        </template>
 
-        <tbody>
-          <tr v-for="row in rows" :key="row.id">
-            <template v-for="cell in row.getVisibleCells()" :key="cell.id">
-              <td v-if="cell.column.id === nameField" class="name-column">
-                <slot name="record-name" :record="row.original" :label="recordName(row.original)">
-                  <span class="font-weight-medium">{{ recordName(row.original) }}</span>
-                </slot>
-              </td>
+        <template #[`item.${nameField}`]="{ item }">
+          <slot name="record-name" :record="item" :label="recordName(item)">
+            <span class="font-weight-medium">{{ recordName(item) }}</span>
+          </slot>
+        </template>
 
-              <td v-else-if="fieldByKey.get(cell.column.id)">
-                <slot
-                  name="cell"
-                  :record="row.original"
-                  :field="fieldByKey.get(cell.column.id)!"
-                  :value="row.original[cell.column.id]"
-                  :formatted="
-                    formatFieldValue(row.original[cell.column.id], fieldByKey.get(cell.column.id)!)
-                  "
-                >
-                  <CrmFieldCell
-                    :field="fieldByKey.get(cell.column.id)!"
-                    :value="row.original[cell.column.id]"
-                    :formatted="
-                      formatFieldValue(
-                        row.original[cell.column.id],
-                        fieldByKey.get(cell.column.id)!,
-                      )
-                    "
-                    @update="onUpdateRecordField?.(row.id, cell.column.id, $event)"
-                  />
-                </slot>
-              </td>
-            </template>
+        <template v-for="field in columns" :key="field.key" #[`item.${field.key}`]="{ item }">
+          <slot
+            name="cell"
+            :record="item"
+            :field="field"
+            :value="item[field.key]"
+            :formatted="formatFieldValue(item[field.key], field)"
+          >
+            <CrmFieldCell
+              :field="field"
+              :value="item[field.key]"
+              :formatted="formatFieldValue(item[field.key], field)"
+              @update="onUpdateRecordField?.(String(item.id), field.key, $event)"
+            />
+          </slot>
+        </template>
 
-            <td v-if="$slots.actions" class="actions-column">
-              <slot name="actions" :record="row.original" />
-            </td>
-          </tr>
-        </tbody>
-      </v-table>
+        <template #[`item.actions`]="{ item }">
+          <slot name="actions" :record="item" />
+        </template>
+      </v-data-table>
 
       <div
         v-else-if="layout === 'board' && groupingField && filteredRecords.length"
@@ -585,74 +603,7 @@ async function deleteView() {
 }
 
 .records-table {
-  --records-grid: rgba(var(--v-border-color), var(--v-border-opacity));
-  --records-header: rgba(var(--v-theme-on-surface), 0.04);
-  --records-hover: rgba(var(--v-theme-on-surface), var(--v-hover-opacity));
-
   max-height: calc(100vh - 220px);
-}
-
-.records-table :deep(table) {
-  border-collapse: separate;
-  border-spacing: 0;
-}
-
-/* Sticky cells need an opaque background, so tints are layered over the surface. */
-.records-table th,
-.records-table td {
-  border-right: thin solid var(--records-grid);
-  background: rgb(var(--v-theme-surface));
-  white-space: nowrap;
-}
-
-.records-table th:last-child,
-.records-table td:last-child {
-  border-right: 0;
-}
-
-.records-table th {
-  height: 40px !important;
-  border-bottom: thin solid var(--records-grid) !important;
-  background:
-    linear-gradient(var(--records-header), var(--records-header)), rgb(var(--v-theme-surface)) !important;
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-  font-size: 0.8125rem;
-  font-weight: 600;
-  box-shadow: none !important;
-  z-index: 2 !important;
-}
-
-.records-table td {
-  height: 48px !important;
-}
-
-.records-table tbody tr:hover > td {
-  background:
-    linear-gradient(var(--records-hover), var(--records-hover)), rgb(var(--v-theme-surface));
-}
-
-.name-column {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  min-width: 240px;
-  max-width: 320px;
-}
-
-th.name-column {
-  z-index: 3 !important;
-}
-
-.actions-column {
-  position: sticky;
-  right: 0;
-  z-index: 1;
-  width: 1%;
-  text-align: end;
-}
-
-th.actions-column {
-  z-index: 3 !important;
 }
 
 .board-area {

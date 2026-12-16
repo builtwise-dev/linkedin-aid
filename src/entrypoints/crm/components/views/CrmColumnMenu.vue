@@ -154,8 +154,6 @@ const canMove = computed(() => props.canMoveLeft || props.canMoveRight);
 /* Fills the header cell edge to edge, with the label at the start like other table headers. */
 .column-button {
   justify-content: flex-start;
-  margin: 0 -8px;
-  width: calc(100% + 16px);
   font-size: inherit;
   font-weight: inherit;
   letter-spacing: normal;
