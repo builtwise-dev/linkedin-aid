@@ -143,16 +143,18 @@ function clear() {
     min-width="280"
   >
     <template #activator="{ props: menuProps }">
-      <button
+      <v-btn
         v-bind="menuProps"
-        type="button"
-        class="cell-button"
+        :active="menuOpen"
         :class="{ 'text-disabled': isEmpty }"
         :title="formatted"
         :aria-label="`Edit ${field.label}`"
+        variant="text"
+        size="small"
+        class="cell-button text-none"
       >
         <span class="cell-text">{{ formatted }}</span>
-      </button>
+      </v-btn>
     </template>
 
     <v-card rounded="lg" :title="field.label">
@@ -241,23 +243,15 @@ function clear() {
   vertical-align: middle;
 }
 
+/* Reads as cell text: body type, aligned with the text in neighboring cells. */
 .cell-button {
-  display: inline-flex;
   min-width: 48px;
-  min-height: 28px;
-  align-items: center;
-  margin: 0 -6px;
-  padding: 0 6px;
-  border-radius: 4px;
-  color: inherit;
-  text-align: left;
-  cursor: text;
-}
-
-.cell-button:hover,
-.cell-button:focus-visible {
-  background: rgba(var(--v-theme-on-surface), var(--v-hover-opacity));
-  outline: none;
+  justify-content: flex-start;
+  margin: 0 -8px;
+  padding: 0 8px;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: normal;
 }
 
 .select-cell {
