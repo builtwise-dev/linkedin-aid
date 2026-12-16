@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { DragDropProvider, type DragEndEvent } from '@dnd-kit/vue';
+import { isSortable } from '@dnd-kit/vue/sortable';
 import type { CrmViewField } from '@/composables/crm/crmViewQuery';
-import { getCrmFieldTypeOption } from '@/constants/crm-field-types';
+import CrmViewFieldsMenuItem from './CrmViewFieldsMenuItem.vue';
 
 const props = defineProps<{
   fields: CrmViewField[];
@@ -26,7 +28,12 @@ const hiddenFields = computed(() =>
   props.fields.filter((field) => !visibleFields.value.includes(field.key) && matchesSearch(field)),
 );
 
+const filteredShownFields = computed(() => shownFields.value.filter(matchesSearch));
+
 const shownCount = computed(() => shownFields.value.length);
+
+// Positions only match the full list, so reordering waits until the search is cleared.
+const canReorder = computed(() => !search.value?.trim());
 
 function show(key: string) {
   visibleFields.value = [...visibleFields.value, key];
@@ -36,13 +43,19 @@ function hide(key: string) {
   visibleFields.value = visibleFields.value.filter((item) => item !== key);
 }
 
-function move(key: string, offset: number) {
-  const keys = shownFields.value.map((field) => field.key);
-  const index = keys.indexOf(key);
-  const target = index + offset;
-  if (index < 0 || target < 0 || target >= keys.length) return;
+function handleDragEnd(event: DragEndEvent) {
+  if (event.canceled) return;
 
-  [keys[index], keys[target]] = [keys[target], keys[index]];
+  const { source } = event.operation;
+  if (!isSortable(source)) return;
+
+  const from = source.initialIndex;
+  const to = source.index;
+  if (from === to) return;
+
+  const keys = shownFields.value.map((field) => field.key);
+  const [key] = keys.splice(from, 1);
+  keys.splice(to, 0, key);
   visibleFields.value = keys;
 }
 
@@ -91,75 +104,39 @@ function hideAll() {
       </v-card-text>
 
       <v-list density="compact" max-height="420" class="py-1">
-        <v-list-subheader class="d-flex align-center">Shown in table</v-list-subheader>
+        <DragDropProvider @drag-end="handleDragEnd">
+          <v-list-subheader class="d-flex align-center">Shown in table</v-list-subheader>
 
-        <v-list-item
-          v-for="(field, index) in shownFields.filter(matchesSearch)"
-          :key="field.key"
-          :title="field.label"
-          @click="hide(field.key)"
-        >
-          <template #prepend>
-            <v-checkbox-btn :model-value="true" density="compact" tabindex="-1" />
+          <CrmViewFieldsMenuItem
+            v-for="(field, index) in filteredShownFields"
+            :key="field.key"
+            :field="field"
+            :index="index"
+            :sortable="canReorder"
+            shown
+            @toggle="hide(field.key)"
+          />
 
-            <v-icon
-              :icon="getCrmFieldTypeOption(field.type).icon"
-              size="small"
-              color="medium-emphasis"
-              class="ml-1 mr-3"
-            />
-          </template>
+          <v-list-item v-if="!filteredShownFields.length" disabled>
+            <v-list-item-subtitle>Only the name column is shown.</v-list-item-subtitle>
+          </v-list-item>
 
-          <template #append>
-            <v-btn
-              icon="mdi-chevron-up"
-              variant="text"
-              size="x-small"
-              :aria-label="`Move ${field.label} left`"
-              :disabled="index === 0 || Boolean(search)"
-              @click.stop="move(field.key, -1)"
-            />
+          <v-divider class="my-1" />
 
-            <v-btn
-              icon="mdi-chevron-down"
-              variant="text"
-              size="x-small"
-              :aria-label="`Move ${field.label} right`"
-              :disabled="index === shownFields.length - 1 || Boolean(search)"
-              @click.stop="move(field.key, 1)"
-            />
-          </template>
-        </v-list-item>
+          <v-list-subheader>Hidden</v-list-subheader>
 
-        <v-list-item v-if="!shownFields.filter(matchesSearch).length" disabled>
-          <v-list-item-subtitle>Only the name column is shown.</v-list-item-subtitle>
-        </v-list-item>
+          <CrmViewFieldsMenuItem
+            v-for="field in hiddenFields"
+            :key="field.key"
+            :field="field"
+            :shown="false"
+            @toggle="show(field.key)"
+          />
 
-        <v-divider class="my-1" />
-
-        <v-list-subheader>Hidden</v-list-subheader>
-
-        <v-list-item
-          v-for="field in hiddenFields"
-          :key="field.key"
-          :title="field.label"
-          @click="show(field.key)"
-        >
-          <template #prepend>
-            <v-checkbox-btn :model-value="false" density="compact" tabindex="-1" />
-
-            <v-icon
-              :icon="getCrmFieldTypeOption(field.type).icon"
-              size="small"
-              color="medium-emphasis"
-              class="ml-1 mr-3"
-            />
-          </template>
-        </v-list-item>
-
-        <v-list-item v-if="!hiddenFields.length" disabled>
-          <v-list-item-subtitle>No hidden fields.</v-list-item-subtitle>
-        </v-list-item>
+          <v-list-item v-if="!hiddenFields.length" disabled>
+            <v-list-item-subtitle>No hidden fields.</v-list-item-subtitle>
+          </v-list-item>
+        </DragDropProvider>
       </v-list>
 
       <v-divider />
