@@ -64,7 +64,8 @@ const canMove = computed(() => props.canMoveLeft || props.canMoveRight);
         :active="isActive"
         :aria-label="`${field.label} column actions`"
         variant="text"
-        size="small"
+        rounded="0"
+        :ripple="false"
         block
         class="column-button text-none"
       >
@@ -151,9 +152,14 @@ const canMove = computed(() => props.canMoveLeft || props.canMoveRight);
 </template>
 
 <style scoped>
-/* Fills the header cell edge to edge, with the label at the start like other table headers. */
+/*
+ * Fills the whole header cell, which drops its own padding for it (see `column-header`
+ * in CrmObjectViews), so the label lines up with the text in the cells below.
+ */
 .column-button {
+  height: var(--v-table-header-height, 40px);
   justify-content: flex-start;
+  padding: 0 16px;
   font-size: inherit;
   font-weight: inherit;
   letter-spacing: normal;

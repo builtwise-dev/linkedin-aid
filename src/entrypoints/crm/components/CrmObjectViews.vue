@@ -164,6 +164,7 @@ const tableHeaders = computed(() => [
       minWidth: isName ? 240 : undefined,
       maxWidth: isName ? 320 : undefined,
       headerProps: {
+        class: 'column-header',
         'aria-sort': sorted ? (sorted === 'asc' ? 'ascending' : 'descending') : undefined,
       },
     };
@@ -501,6 +502,7 @@ async function deleteView() {
         :model-value="selectedIds"
         item-value="id"
         show-select
+        :header-props="{ class: 'bg-surface-light' }"
         :row-props="selectedRowProps"
         :items-per-page="-1"
         density="compact"
@@ -658,6 +660,11 @@ async function deleteView() {
 
 .records-table {
   max-height: calc(100vh - 220px);
+}
+
+/* The column menu button fills these cells, so they leave the padding to it. */
+.records-table :deep(.column-header) {
+  padding: 0 !important;
 }
 
 /* Pinned cells are opaque, so the tint is layered over the surface for every cell. */
