@@ -30,7 +30,17 @@ function formatAmount(deal: Deal) {
   <CrmBoardCard :item-id="deal.id">
     <v-card-text class="pa-3">
       <div class="d-flex align-start justify-space-between ga-2">
-        <button class="deal-title text-left" @click="emit('edit', deal)">{{ deal.title }}</button>
+        <v-btn
+          variant="text"
+          size="small"
+          height="auto"
+          class="deal-title text-none"
+          :aria-label="`Edit ${deal.title}`"
+          @click="emit('edit', deal)"
+        >
+          {{ deal.title }}
+        </v-btn>
+
         <v-menu>
           <template #activator="{ props: menuProps }">
             <v-btn
@@ -81,9 +91,21 @@ function formatAmount(deal: Deal) {
 </template>
 
 <style scoped>
+/* Long titles wrap, and the text lines up with the rest of the card. */
 .deal-title {
-  color: rgb(var(--v-theme-on-surface));
+  min-width: 0;
+  justify-content: flex-start;
+  margin: -4px 0 0 -8px;
+  padding: 4px 8px;
+  font-size: 0.875rem;
   font-weight: 600;
+  letter-spacing: normal;
   line-height: 1.35;
+  text-align: left;
+}
+
+.deal-title :deep(.v-btn__content) {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 </style>
