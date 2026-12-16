@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import {
-  createRuleId,
+  createFilterRule,
   fieldKind,
   fieldOptions,
   isFilterRuleComplete,
@@ -21,6 +21,9 @@ const props = defineProps<{
 const filters = defineModel<CrmFilterRule[]>('filters', { required: true });
 
 const conjunction = defineModel<CrmFilterConjunction>('conjunction', { required: true });
+
+// Lets the table's column menus open this menu after adding a rule.
+const open = defineModel<boolean>('open', { default: false });
 
 const conjunctionItems = [
   { title: 'And', value: 'and' },
@@ -75,15 +78,7 @@ function addRule() {
   const field = props.fields[0];
   if (!field) return;
 
-  filters.value = [
-    ...filters.value,
-    {
-      id: createRuleId(),
-      field: field.key,
-      operator: operatorsFor(field)[0].value,
-      value: fieldKind(field) === 'boolean' ? 'true' : '',
-    },
-  ];
+  filters.value = [...filters.value, createFilterRule(field)];
 }
 
 function removeRule(id: string) {
@@ -96,7 +91,7 @@ function clearRules() {
 </script>
 
 <template>
-  <v-menu location="bottom start" :close-on-content-click="false">
+  <v-menu v-model="open" location="bottom start" :close-on-content-click="false">
     <template #activator="{ props: menuProps }">
       <v-btn
         v-bind="menuProps"

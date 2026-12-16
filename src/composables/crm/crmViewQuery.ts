@@ -132,6 +132,16 @@ export function fieldOptions(field: CrmViewField | undefined): CrmFieldOption[] 
   }
 }
 
+/** A new filter rule for the field, with the field's first operator. */
+export function createFilterRule(field: CrmViewField): CrmFilterRule {
+  return {
+    id: createRuleId(),
+    field: field.key,
+    operator: operatorsFor(field)[0].value,
+    value: fieldKind(field) === 'boolean' ? 'true' : '',
+  };
+}
+
 export function isFilterRuleComplete(rule: CrmFilterRule) {
   return Boolean(rule.field) && (!operatorNeedsValue(rule.operator) || rule.value !== '');
 }
@@ -227,23 +237,24 @@ function matchesRule(record: CrmViewRecord, rule: CrmFilterRule, field: CrmViewF
   }
 }
 
-export function filterRecords(
-  records: CrmViewRecord[],
+/** Whether a record passes the view's filter rules, joined by the conjunction. */
+export function matchesFilterRules(
+  record: CrmViewRecord,
   rules: CrmFilterRule[],
   conjunction: CrmFilterConjunction,
-  fields: CrmViewField[],
+  fieldByKey: Map<string, CrmViewField>,
 ) {
   const activeRules = rules.filter(isFilterRuleComplete);
-  if (!activeRules.length) return records;
+  if (!activeRules.length) return true;
 
-  const fieldByKey = new Map(fields.map((field) => [field.key, field]));
+  const matches = (rule: CrmFilterRule) => matchesRule(record, rule, fieldByKey.get(rule.field));
 
-  return records.filter((record) => {
-    const results = activeRules.map((rule) =>
-      matchesRule(record, rule, fieldByKey.get(rule.field)),
-    );
-    return conjunction === 'and' ? results.every(Boolean) : results.some(Boolean);
-  });
+  return conjunction === 'and' ? activeRules.every(matches) : activeRules.some(matches);
+}
+
+/** Whether any of the values contains the search term, ignoring case. */
+export function matchesSearch(value: unknown, term: string) {
+  return textValue(value).toLocaleLowerCase().includes(term.trim().toLocaleLowerCase());
 }
 
 function comparable(value: unknown, kind: CrmFieldKind): string | number | null {
@@ -264,38 +275,27 @@ function comparable(value: unknown, kind: CrmFieldKind): string | number | null 
   return textValue(value).toLocaleLowerCase();
 }
 
-export function sortRecords(
-  records: CrmViewRecord[],
-  rules: CrmSortRule[],
-  fields: CrmViewField[],
-) {
-  const activeRules = rules.filter((rule) => rule.field);
-  if (!activeRules.length) return records;
+/**
+ * The value a field sorts by, or `undefined` when it has none: empty values,
+ * numbers that are not numbers and dates that are not dates.
+ */
+export function sortableValue(value: unknown, field: CrmViewField | undefined) {
+  return comparable(value, fieldKind(field)) ?? undefined;
+}
 
-  const fieldByKey = new Map(fields.map((field) => [field.key, field]));
+/** Compares two values of a field that both have a sortable value, in ascending order. */
+export function compareFieldValues(left: unknown, right: unknown, field: CrmViewField | undefined) {
+  const kind = fieldKind(field);
+  const leftValue = comparable(left, kind);
+  const rightValue = comparable(right, kind);
 
-  return [...records].sort((left, right) => {
-    for (const rule of activeRules) {
-      const kind = fieldKind(fieldByKey.get(rule.field));
-      const leftValue = comparable(left[rule.field], kind);
-      const rightValue = comparable(right[rule.field], kind);
+  if (leftValue === rightValue) return 0;
+  if (leftValue === null) return 1;
+  if (rightValue === null) return -1;
 
-      if (leftValue === rightValue) continue;
-
-      // Empty values always go last, whatever the direction.
-      if (leftValue === null) return 1;
-      if (rightValue === null) return -1;
-
-      const result =
-        typeof leftValue === 'number' && typeof rightValue === 'number'
-          ? leftValue - rightValue
-          : String(leftValue).localeCompare(String(rightValue), undefined, { numeric: true });
-
-      if (result !== 0) return rule.direction === 'asc' ? result : -result;
-    }
-
-    return 0;
-  });
+  return typeof leftValue === 'number' && typeof rightValue === 'number'
+    ? leftValue - rightValue
+    : String(leftValue).localeCompare(String(rightValue), undefined, { numeric: true });
 }
 
 export function formatFieldValue(value: unknown, field: CrmViewField): string {
