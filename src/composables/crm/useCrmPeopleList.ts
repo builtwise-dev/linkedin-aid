@@ -388,6 +388,38 @@ export function useCrmPeopleList() {
       'Person removed from CRM.',
     );
   };
+  /** Removes several people after one confirmation; resolves to whether any were removed. */
+  const removePeople = async (personIds: string[]) => {
+    if (!personIds.length) return false;
+
+    const count = personIds.length;
+    const noun = count === 1 ? 'person' : 'people';
+
+    if (
+      !(await confirmAction({
+        title: `Remove ${count} ${noun} from your CRM?`,
+        message: 'Their CRM records and linked activity will be removed.',
+        confirmText: 'Remove',
+      }))
+    )
+      return false;
+
+    const results = await Promise.allSettled(
+      personIds.map((personId) => deletePerson({ variables: { personId } })),
+    );
+    const failed = results.filter((result) => result.status === 'rejected').length;
+
+    await refetch();
+
+    if (failed) {
+      notifyError(`Could not remove ${failed} of ${count} ${noun}.`);
+    } else {
+      notifySuccess(`${count} ${noun} removed from CRM.`);
+    }
+
+    return failed < count;
+  };
+
   const updateSuccessText = (person: CrmPerson, field: CrmFieldDefinition, value: unknown) => {
     const name = [person.firstName, person.lastName].filter(Boolean).join(' ') || 'Person';
     const viewField = toViewField(field);
@@ -444,6 +476,7 @@ export function useCrmPeopleList() {
     removeCompanyRelationship,
     setPrimaryCompany,
     removePerson,
+    removePeople,
     updateField,
   };
 }

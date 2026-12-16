@@ -22,8 +22,14 @@ const {
   removeCompanyRelationship,
   setPrimaryCompany,
   removePerson,
+  removePeople,
   updateField,
 } = useCrmPeopleList();
+
+async function removeSelected(records: Array<Record<string, unknown>>, clear: () => void) {
+  const removed = await removePeople(records.map((record) => String(record.id)));
+  if (removed) clear();
+}
 
 function openCompanies(recordId: unknown) {
   const person = people.value.find((item) => item.id === recordId);
@@ -70,6 +76,19 @@ function openCompanies(recordId: unknown) {
           </div>
         </div>
       </div>
+    </template>
+
+    <template #bulk-actions="{ records, clear }">
+      <v-btn
+        color="error"
+        variant="text"
+        prepend-icon="mdi-account-remove-outline"
+        class="text-none"
+        :loading="removingPerson"
+        @click="removeSelected(records, clear)"
+      >
+        Remove from CRM
+      </v-btn>
     </template>
 
     <template #actions="{ record }">

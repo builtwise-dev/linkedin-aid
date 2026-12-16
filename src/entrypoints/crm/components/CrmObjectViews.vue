@@ -116,7 +116,16 @@ const {
 
 const search = ref('');
 
-const { table, headers, filteredRecords, fieldByKey } = useCrmObjectTable({
+const {
+  table,
+  headers,
+  filteredRecords,
+  fieldByKey,
+  selectedRecords,
+  selectedIds,
+  selectIds,
+  clearSelection,
+} = useCrmObjectTable({
   fields: queryFields,
   records: () => props.records,
   nameField: () => props.nameField,
@@ -138,6 +147,8 @@ const slots = useSlots();
 // TanStack has already filtered, sorted and ordered the rows and columns; the data
 // table only draws them, so its own sorting and paging stay off.
 const tableHeaders = computed(() => [
+  // Pins the selection checkboxes beside the name column.
+  { key: 'data-table-select', fixed: 'start' as const },
   ...headers.value.map((header) => {
     const key = header.column.id;
     const isName = key === props.nameField;
@@ -170,6 +181,15 @@ const tableHeaders = computed(() => [
       ]
     : []),
 ]);
+
+// Selection
+
+// Selection belongs to the table layout and the view it was made in.
+watch([layout, selectedViewId], () => clearSelection());
+
+function selectedRowProps({ item }: { item: CrmViewRecord }) {
+  return selectedIds.value.includes(String(item.id)) ? { class: 'selected-row' } : {};
+}
 
 const hasQuery = computed(() => Boolean(search.value.trim()) || filters.value.length > 0);
 
@@ -377,7 +397,33 @@ async function deleteView() {
 
       <v-divider />
 
-      <div class="d-flex flex-wrap align-center ga-1 px-3 py-2">
+      <v-card
+        v-if="selectedRecords.length"
+        variant="tonal"
+        color="primary"
+        rounded="0"
+        flat
+        class="selection-bar d-flex flex-wrap align-center ga-2 px-3 py-2"
+      >
+        <v-btn
+          icon="mdi-close"
+          variant="text"
+          density="comfortable"
+          aria-label="Clear selection"
+          title="Clear selection"
+          @click="clearSelection"
+        />
+
+        <span class="text-body-2 font-weight-medium" aria-live="polite">
+          {{ selectedRecords.length }} selected
+        </span>
+
+        <v-spacer />
+
+        <slot name="bulk-actions" :records="selectedRecords" :clear="clearSelection" />
+      </v-card>
+
+      <div v-else class="d-flex flex-wrap align-center ga-1 px-3 py-2">
         <CrmViewFilterMenu
           v-model:open="filterMenuOpen"
           v-model:filters="filters"
@@ -395,7 +441,7 @@ async function deleteView() {
           v-model="layout"
           mandatory
           divided
-          density="compact"
+          density="comfortable"
           variant="text"
           color="primary"
         >
@@ -452,7 +498,10 @@ async function deleteView() {
         v-else-if="layout === 'table' && filteredRecords.length"
         :headers="tableHeaders"
         :items="filteredRecords"
+        :model-value="selectedIds"
         item-value="id"
+        show-select
+        :row-props="selectedRowProps"
         :items-per-page="-1"
         density="compact"
         gridlines="all"
@@ -461,6 +510,7 @@ async function deleteView() {
         disable-sort
         hide-default-footer
         class="records-table"
+        @update:model-value="selectIds($event.map(String))"
       >
         <template v-for="header in headers" :key="header.id" #[`header.${header.column.id}`]>
           <CrmColumnMenu
@@ -602,8 +652,22 @@ async function deleteView() {
   min-width: 200px;
 }
 
+.selection-bar {
+  min-height: 56px;
+}
+
 .records-table {
   max-height: calc(100vh - 220px);
+}
+
+/* Pinned cells are opaque, so the tint is layered over the surface for every cell. */
+.records-table :deep(.selected-row > td) {
+  background:
+    linear-gradient(
+      rgba(var(--v-theme-primary), var(--v-activated-opacity)),
+      rgba(var(--v-theme-primary), var(--v-activated-opacity))
+    ),
+    rgb(var(--v-theme-surface));
 }
 
 .board-area {

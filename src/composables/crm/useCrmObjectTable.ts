@@ -1,4 +1,4 @@
-import { computed, toValue, type MaybeRefOrGetter, type Ref } from 'vue';
+import { computed, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue';
 import {
   columnFilteringFeature,
   columnOrderingFeature,
@@ -7,12 +7,14 @@ import {
   createSortedRowModel,
   functionalUpdate,
   globalFilteringFeature,
+  rowSelectionFeature,
   rowSortingFeature,
   tableFeatures,
   useTable,
   type ColumnDef,
   type ColumnFiltersState,
   type ColumnVisibilityState,
+  type RowSelectionState,
   type SortingState,
   type Updater,
 } from '@tanstack/vue-table';
@@ -33,6 +35,7 @@ const features = tableFeatures({
   columnFilteringFeature,
   globalFilteringFeature,
   rowSortingFeature,
+  rowSelectionFeature,
   columnVisibilityFeature,
   columnOrderingFeature,
   filteredRowModel: createFilteredRowModel(),
@@ -143,6 +146,12 @@ export function useCrmObjectTable(options: CrmObjectTableOptions) {
     }));
   }
 
+  const rowSelection = ref<RowSelectionState>({});
+
+  function setRowSelection(updater: Updater<RowSelectionState>) {
+    rowSelection.value = functionalUpdate(updater, rowSelection.value);
+  }
+
   const table = useTable({
     features,
     columns,
@@ -154,8 +163,10 @@ export function useCrmObjectTable(options: CrmObjectTableOptions) {
       globalFilter: globalFilter.value,
       columnOrder: columnOrder.value,
       columnVisibility: columnVisibility.value,
+      rowSelection: rowSelection.value,
     })),
     onSortingChange: setSorting,
+    onRowSelectionChange: setRowSelection,
     globalFilterFn: (row, columnId, value: SearchValue) =>
       value.columns.includes(columnId) && matchesSearch(row.original[columnId], value.term),
   });
@@ -164,5 +175,37 @@ export function useCrmObjectTable(options: CrmObjectTableOptions) {
   const filteredRecords = computed(() => rows.value.map((row) => row.original));
   const headers = computed(() => table.getHeaderGroups()[0]?.headers ?? []);
 
-  return { table, rows, headers, filteredRecords, fieldByKey };
+  // Only rows the view shows count as selected, so actions never reach hidden records.
+  // Hidden rows keep their selection and come back selected when the view shows them again.
+  const selectedRecords = computed(() =>
+    table.getFilteredSelectedRowModel().rows.map((row) => row.original),
+  );
+
+  const selectedIds = computed(() => selectedRecords.value.map((record) => String(record.id)));
+
+  /** Sets which shown rows are selected; rows the view hides keep their selection. */
+  function selectIds(ids: string[]) {
+    const shown = new Set(rows.value.map((row) => row.id));
+
+    table.setRowSelection((current) => ({
+      ...Object.fromEntries(Object.entries(current).filter(([id]) => !shown.has(id))),
+      ...Object.fromEntries(ids.map((id) => [id, true])),
+    }));
+  }
+
+  function clearSelection() {
+    table.resetRowSelection(true);
+  }
+
+  return {
+    table,
+    rows,
+    headers,
+    filteredRecords,
+    fieldByKey,
+    selectedRecords,
+    selectedIds,
+    selectIds,
+    clearSelection,
+  };
 }
