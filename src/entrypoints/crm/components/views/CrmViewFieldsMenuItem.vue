@@ -65,9 +65,6 @@ const { isDragging } = useSortable({
         @click.stop
       />
 
-      <!-- Keeps hidden fields' checkboxes in line with the shown ones. -->
-      <span v-else class="drag-handle-placeholder" aria-hidden="true" />
-
       <v-checkbox-btn :model-value="shown" density="compact" tabindex="-1" />
 
       <v-icon :icon="getCrmFieldTypeOption(field.type).icon" size="small" class="ml-1" />
@@ -95,11 +92,6 @@ const { isDragging } = useSortable({
 .drag-handle--disabled:active {
   cursor: default;
   opacity: var(--v-disabled-opacity);
-}
-
-/* Matches the handle button's width. */
-.drag-handle-placeholder {
-  width: 28px;
 }
 
 .fields-menu-item--dragging {
