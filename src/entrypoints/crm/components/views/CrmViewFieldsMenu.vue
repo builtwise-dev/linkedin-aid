@@ -11,12 +11,15 @@ const props = defineProps<{
 
 const visibleFields = defineModel<string[]>('visibleFields', { required: true });
 
-const search = ref('');
+// The clearable search field sets this to null when cleared.
+const search = ref<string | null>('');
+
+const searchTerm = computed(() => search.value?.trim().toLocaleLowerCase() ?? '');
 
 const fieldByKey = computed(() => new Map(props.fields.map((field) => [field.key, field])));
 
 const matchesSearch = (field: CrmViewField) =>
-  field.label.toLocaleLowerCase().includes(search.value.trim().toLocaleLowerCase());
+  field.label.toLocaleLowerCase().includes(searchTerm.value);
 
 const shownFields = computed(() =>
   visibleFields.value
@@ -33,7 +36,7 @@ const filteredShownFields = computed(() => shownFields.value.filter(matchesSearc
 const shownCount = computed(() => shownFields.value.length);
 
 // Positions only match the full list, so reordering waits until the search is cleared.
-const canReorder = computed(() => !search.value?.trim());
+const canReorder = computed(() => !searchTerm.value);
 
 function show(key: string) {
   visibleFields.value = [...visibleFields.value, key];

@@ -114,7 +114,8 @@ const {
 
 // Table
 
-const search = ref('');
+// The clearable search field sets this to null when cleared.
+const search = ref<string | null>('');
 
 const {
   table,
@@ -192,7 +193,7 @@ function selectedRowProps({ item }: { item: CrmViewRecord }) {
   return selectedIds.value.includes(String(item.id)) ? { class: 'selected-row' } : {};
 }
 
-const hasQuery = computed(() => Boolean(search.value.trim()) || filters.value.length > 0);
+const hasQuery = computed(() => Boolean(search.value?.trim()) || filters.value.length > 0);
 
 // Column actions
 

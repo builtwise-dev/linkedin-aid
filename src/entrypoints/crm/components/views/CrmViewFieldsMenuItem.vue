@@ -67,7 +67,7 @@ const { isDragging } = useSortable({
 
       <v-checkbox-btn :model-value="shown" density="compact" tabindex="-1" />
 
-      <v-icon :icon="getCrmFieldTypeOption(field.type).icon" size="small" class="ml-1" />
+      <v-icon :icon="getCrmFieldTypeOption(field.type).icon" size="small" class="ml-2" />
     </template>
   </v-list-item>
 </template>

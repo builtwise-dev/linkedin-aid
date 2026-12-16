@@ -64,7 +64,8 @@ export interface CrmObjectTableOptions {
   fields: MaybeRefOrGetter<CrmViewField[]>;
   records: MaybeRefOrGetter<CrmViewRecord[]>;
   nameField: MaybeRefOrGetter<string>;
-  search: Ref<string>;
+  /** A clearable search field sets this to null when cleared. */
+  search: Ref<string | null>;
   filters: Ref<CrmFilterRule[]>;
   conjunction: Ref<CrmFilterConjunction>;
   sorts: Ref<CrmSortRule[]>;
@@ -118,7 +119,7 @@ export function useCrmObjectTable(options: CrmObjectTableOptions) {
   );
 
   const globalFilter = computed<SearchValue | undefined>(() => {
-    const term = options.search.value.trim();
+    const term = options.search.value?.trim() ?? '';
     if (!term) return undefined;
 
     return { term, columns: [toValue(options.nameField), ...options.visibleFields.value] };
