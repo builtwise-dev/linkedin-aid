@@ -9,7 +9,7 @@ const {
   viewRecords,
   loading,
   error,
-  refetch,
+  retry,
   removingPerson,
   companyDialogOpen,
   selectedPerson,
@@ -54,7 +54,7 @@ function openCompanies(recordId: unknown) {
     :loading="loading"
     :error="error?.message ?? ''"
     empty-message="Save a profile from LinkedIn to add it here."
-    @retry="refetch()"
+    @retry="retry"
     @update-record-field="updateField"
   >
     <template #record-name="{ record, label }">

@@ -1,6 +1,6 @@
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import { gql, type DocumentNode } from '@apollo/client';
-import { apolloClient } from '@/graphql/client';
+import { useQuery } from '@vue/apollo-composable';
 import definitionsSource from '@/graphql/operations/crm-object-definitions.graphql?raw';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useSnackbar } from '@/composables/useSnackbar';
@@ -25,6 +25,16 @@ interface CrmFieldDefinition {
   required?: boolean | null;
   options?: string | null;
 }
+
+interface CrmObjectDefinitionsResult {
+  crmObjectDefinitions: Array<{
+    id: string;
+    key: string;
+    fields: CrmFieldDefinition[];
+  }>;
+}
+
+const definitionsDocument = gql(definitionsSource) as DocumentNode;
 
 // Custom field types the API can store; mirrors `isCustomFieldTypeSupported`.
 const CUSTOM_VALUE_TYPES = new Set([
@@ -235,39 +245,52 @@ function toViewRecord(person: CrmPerson, fieldTypes: Map<string, string>): CrmVi
 }
 
 export function useCrmPeopleList() {
-  const { records: people, loading, error, refetch } = useCrmPeople();
+  const {
+    records: people,
+    loading: recordsLoading,
+    error: recordsError,
+    refetch,
+  } = useCrmPeople();
+
   const { workspaceId } = useCrmWorkspaceRoute();
-  const objectId = ref('');
-  const objectFields = ref<CrmFieldDefinition[]>([]);
-  watch(
-    workspaceId,
-    async (id) => {
-      if (!id) return;
-      try {
-        const result = await apolloClient.query<{
-          crmObjectDefinitions: Array<{
-            id: string;
-            key: string;
-            fields: CrmFieldDefinition[];
-          }>;
-        }>({
-          query: gql(definitionsSource) as DocumentNode,
-          variables: { workspaceId: id },
-          fetchPolicy: 'network-only',
-        });
-        const peopleDefinition = result.data?.crmObjectDefinitions.find(
-          (definition) => definition.key === 'people',
-        );
-        objectId.value = peopleDefinition?.id ?? '';
-        objectFields.value = peopleDefinition?.fields ?? [];
-      } catch (caught) {
-        console.error('Could not load People object fields.', caught);
-      }
+
+  // The definitions change rarely, so cached ones render at once while a fresh copy loads.
+  const definitionsQuery = useQuery<CrmObjectDefinitionsResult, { workspaceId: string }>(
+    definitionsDocument,
+    {
+      variables: computed(() => ({ workspaceId: workspaceId.value ?? '' })),
+      fetchPolicy: 'cache-and-network',
+      enabled: computed(() => Boolean(workspaceId.value)),
     },
-    { immediate: true },
   );
+
+  const peopleDefinition = computed(() =>
+    definitionsQuery.result.value?.crmObjectDefinitions.find(
+      (definition) => definition.key === 'people',
+    ),
+  );
+
+  const objectId = computed(() => peopleDefinition.value?.id ?? '');
+  const objectFields = computed(() => peopleDefinition.value?.fields ?? []);
+
+  // Records are typed and shown through their fields, so the list waits for both.
+  const fieldsReady = computed(() => Boolean(definitionsQuery.result.value));
+
+  const loading = computed(
+    () => recordsLoading.value || (!fieldsReady.value && !definitionsQuery.error.value),
+  );
+
+  const error = computed(() => recordsError.value ?? definitionsQuery.error.value ?? null);
+
+  function retry() {
+    if (recordsError.value) void refetch();
+    if (definitionsQuery.error.value) void definitionsQuery.refetch();
+  }
+
   const viewFields = computed(() => objectFields.value.map(toViewField));
   const viewRecords = computed(() => {
+    if (!fieldsReady.value) return [];
+
     const fieldTypes = new Map(objectFields.value.map((field) => [field.key, field.type]));
     return people.value.map((person) => toViewRecord(person, fieldTypes));
   });
@@ -463,7 +486,7 @@ export function useCrmPeopleList() {
     viewRecords,
     loading,
     error,
-    refetch,
+    retry,
     removingPerson,
     companyDialogOpen,
     selectedPerson,
