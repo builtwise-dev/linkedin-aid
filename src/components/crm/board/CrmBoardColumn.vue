@@ -54,7 +54,7 @@ const { isDropTarget } = useDroppable({
   min-height: 300px;
   border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
   border-radius: 14px;
-  background: rgba(var(--v-theme-surface), 0.55);
+  background: rgba(var(--v-theme-surface-light), 0.55);
   transition:
     border-color 120ms ease,
     background-color 120ms ease;
