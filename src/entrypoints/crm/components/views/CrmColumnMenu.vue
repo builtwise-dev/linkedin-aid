@@ -165,13 +165,15 @@ const canMove = computed(() => props.canMoveLeft || props.canMoveRight);
   letter-spacing: normal;
 }
 
+/*
+ * The content takes the free space, which pushes the chevron to the end while it keeps
+ * its own start margin, so it never touches a long label.
+ */
 .column-button :deep(.v-btn__content) {
+  flex: 1 1 auto;
+  justify-content: flex-start;
   min-width: 0;
   gap: 4px;
-}
-
-.column-button :deep(.v-btn__append) {
-  margin-left: auto;
 }
 
 .column-label {

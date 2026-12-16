@@ -149,7 +149,12 @@ const slots = useSlots();
 // table only draws them, so its own sorting and paging stay off.
 const tableHeaders = computed(() => [
   // Pins the selection checkboxes beside the name column.
-  { key: 'data-table-select', fixed: 'start' as const },
+  {
+    key: 'data-table-select',
+    fixed: 'start' as const,
+    headerProps: { class: 'column-header' },
+    cellProps: { class: 'selection-cell' },
+  },
   ...headers.value.map((header) => {
     const key = header.column.id;
     const isName = key === props.nameField;
@@ -168,6 +173,8 @@ const tableHeaders = computed(() => [
         class: 'column-header',
         'aria-sort': sorted ? (sorted === 'asc' ? 'ascending' : 'descending') : undefined,
       },
+      // The built-in field cell fills these cells edge to edge; a custom `cell` slot keeps the padding.
+      cellProps: !isName && !slots.cell ? { class: 'field-cell' } : undefined,
     };
   }),
   ...(slots.actions
@@ -536,6 +543,33 @@ async function deleteView() {
           />
         </template>
 
+        <!--
+          The selection checkboxes fill their whole cell, like the column menus and field
+          cells: a click anywhere in it toggles the checkbox, which itself just shows state.
+        -->
+        <template #[`header.data-table-select`]="{ allSelected, someSelected, selectAll }">
+          <div class="selection-fill selection-fill--header" @click="selectAll(!allSelected)">
+            <v-checkbox-btn
+              :model-value="allSelected"
+              :indeterminate="someSelected && !allSelected"
+              aria-label="Select all"
+              density="compact"
+            />
+          </div>
+        </template>
+
+        <template
+          #[`item.data-table-select`]="{ internalItem, index, isSelected, toggleSelect }"
+        >
+          <div class="selection-fill" @click="toggleSelect(internalItem, index, $event)">
+            <v-checkbox-btn
+              :model-value="isSelected([internalItem])"
+              :aria-label="`Select ${recordName(internalItem.raw)}`"
+              density="compact"
+            />
+          </div>
+        </template>
+
         <template #[`header.actions`]>
           <span class="d-sr-only">Actions</span>
         </template>
@@ -663,9 +697,44 @@ async function deleteView() {
   max-height: calc(100vh - 220px);
 }
 
-/* The column menu button fills these cells, so they leave the padding to it. */
+/* The column menu buttons and the select-all fill these cells, so they leave the padding to them. */
 .records-table :deep(.column-header) {
   padding: 0 !important;
+}
+
+/*
+ * The field cell control fills these cells the same way. The 1px height is the usual
+ * table trick that lets the control's `height: 100%` follow the row's actual height.
+ */
+.records-table :deep(.field-cell),
+.records-table :deep(.selection-cell) {
+  height: 1px;
+  padding: 0 !important;
+}
+
+/*
+ * No inset of its own: the checkbox sits centered at its natural size, so the column
+ * keeps Vuetify's 48px width for selection columns.
+ */
+.selection-fill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: var(--v-table-row-height, 36px);
+  cursor: pointer;
+}
+
+.selection-fill :deep(.v-selection-control) {
+  flex: 0 0 auto;
+}
+
+.selection-fill--header {
+  height: var(--v-table-header-height, 40px);
+}
+
+.selection-fill:hover {
+  background: rgba(var(--v-theme-on-surface), var(--v-hover-opacity));
 }
 
 /* Pinned cells are opaque, so the tint is layered over the surface for every cell. */

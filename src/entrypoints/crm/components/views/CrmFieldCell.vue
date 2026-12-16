@@ -108,18 +108,22 @@ function clear() {
 </script>
 
 <template>
-  <span v-if="!editable" class="cell-text text-medium-emphasis" :title="formatted">
-    {{ formatted }}
-  </span>
+  <div v-if="!editable" class="cell-fill">
+    <span class="cell-text text-medium-emphasis" :title="formatted">
+      {{ formatted }}
+    </span>
+  </div>
 
-  <v-checkbox-btn
-    v-else-if="field.type === 'checkbox'"
-    :model-value="Boolean(value)"
-    :aria-label="field.label"
-    density="compact"
-    color="primary"
-    @update:model-value="emit('update', Boolean($event))"
-  />
+  <!-- The label lets a click anywhere in the cell toggle the checkbox. -->
+  <label v-else-if="field.type === 'checkbox'" class="cell-fill checkbox-cell">
+    <v-checkbox-btn
+      :model-value="Boolean(value)"
+      :aria-label="field.label"
+      density="compact"
+      color="primary"
+      @update:model-value="emit('update', Boolean($event))"
+    />
+  </label>
 
   <v-select
     v-else-if="isInlineSelect"
@@ -150,7 +154,9 @@ function clear() {
         :title="formatted"
         :aria-label="`Edit ${field.label}`"
         variant="text"
-        size="small"
+        rounded="0"
+        :ripple="false"
+        block
         class="cell-button text-none"
       >
         <span class="cell-text">{{ formatted }}</span>
@@ -243,18 +249,68 @@ function clear() {
   vertical-align: middle;
 }
 
+/*
+ * Every variant fills the whole table cell, which drops its own padding for it (see
+ * `field-cell` in CrmObjectViews), so each one brings the cell's 16px inset back.
+ */
+.cell-fill {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  min-height: var(--v-table-row-height, 36px);
+  padding: 0 16px;
+}
+
+.checkbox-cell {
+  cursor: pointer;
+}
+
 /* Reads as cell text: body type, aligned with the text in neighboring cells. */
 .cell-button {
-  min-width: 48px;
+  width: 100%;
+  height: 100%;
+  min-height: var(--v-table-row-height, 36px);
+  min-width: 80px;
   justify-content: flex-start;
-  margin: 0 -8px;
-  padding: 0 8px;
+  padding: 0 16px;
   font-size: inherit;
   font-weight: inherit;
   letter-spacing: normal;
 }
 
+/* The inset sits inside the field, so the whole cell opens the select. */
 .select-cell {
+  height: 100%;
   min-width: 150px;
+  font-size: inherit;
+}
+
+/* Matches the cell text beside it rather than the field's larger input type. */
+.select-cell :deep(.v-field) {
+  font-size: inherit;
+}
+
+.select-cell :deep(.v-input__control),
+.select-cell :deep(.v-field) {
+  height: 100%;
+}
+
+.select-cell :deep(.v-field) {
+  --v-field-padding-start: 16px;
+  --v-field-padding-end: 16px;
+}
+
+/* Centers the value and icons in rows taller than the field, like the other cells. */
+.select-cell :deep(.v-field__field),
+.select-cell :deep(.v-field__clearable),
+.select-cell :deep(.v-field__append-inner) {
+  align-items: center;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.select-cell :deep(.v-field__input) {
+  padding-top: 0;
+  padding-bottom: 0;
 }
 </style>
