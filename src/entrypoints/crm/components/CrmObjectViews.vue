@@ -307,8 +307,8 @@ async function deleteView() {
 </script>
 
 <template>
-  <div class="pa-3">
-    <v-card flat border rounded="lg">
+  <div class="fill-height d-flex flex-column pa-3">
+    <v-card flat border rounded="lg" class="object-views-card d-flex flex-column">
       <div class="d-flex flex-wrap align-center ga-3 px-4 py-3">
         <div class="d-flex align-center ga-2 mr-2">
           <v-icon v-if="objectIcon" :icon="objectIcon" color="primary" />
@@ -693,8 +693,23 @@ async function deleteView() {
   min-height: 56px;
 }
 
+.object-views-card {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Vuetify's table is a flex column whose wrapper scrolls, keeping the fixed header in view. */
 .records-table {
-  max-height: calc(100vh - 220px);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/*
+ * Vuetify's gridlines skip the last row, expecting the table's edge to close it. The table
+ * now fills the card, so short lists leave that row open above empty space.
+ */
+.records-table :deep(tbody > tr:last-child > td) {
+  border-bottom: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
 
 /* The column menu buttons and the select-all fill these cells, so they leave the padding to them. */
@@ -748,7 +763,7 @@ async function deleteView() {
 }
 
 .board-area {
-  height: calc(100vh - 220px);
-  min-height: 360px;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 </style>
