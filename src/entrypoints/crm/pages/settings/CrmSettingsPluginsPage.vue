@@ -14,40 +14,38 @@ const plugins = [
 </script>
 
 <template>
-  <v-container>
-    <CrmPageHeading
-      eyebrow="CRM TOOLS"
-      title="Plugins"
-      description="Extend your CRM with focused tools for your daily workflow."
-    />
+  <CrmPageHeading
+    eyebrow="CRM TOOLS"
+    title="Plugins"
+    description="Extend your CRM with focused tools for your daily workflow."
+  />
 
-    <div class="plugin-list">
-      <v-card
-        v-for="plugin in plugins"
-        :key="plugin.id"
-        :to="{ name: 'crm-settings-plugin-detail', params: { id: plugin.id } }"
-        class="plugin-card"
-        rounded="xl"
-        elevation="0"
-        aria-label="Open Attach AI chat link plugin"
-      >
-        <v-card-text class="pa-5">
-          <div class="d-flex align-start justify-space-between ga-3 mb-5">
-            <v-avatar size="42" rounded="lg" class="plugin-icon">
-              <v-icon :icon="plugin.icon" size="23" />
-            </v-avatar>
-            <v-chip size="x-small" variant="tonal" color="primary">{{ plugin.status }}</v-chip>
-          </div>
-          <h2 class="text-title-medium font-weight-bold mb-1">{{ plugin.name }}</h2>
-          <p class="plugin-description">{{ plugin.description }}</p>
-          <div class="d-flex align-center text-primary text-body-medium font-weight-medium mt-5">
-            View plugin
-            <v-icon icon="mdi-arrow-right" size="16" class="ml-1" />
-          </div>
-        </v-card-text>
-      </v-card>
-    </div>
-  </v-container>
+  <div class="plugin-list">
+    <v-card
+      v-for="plugin in plugins"
+      :key="plugin.id"
+      :to="{ name: 'crm-settings-plugin-detail', params: { id: plugin.id } }"
+      class="plugin-card"
+      rounded="xl"
+      elevation="0"
+      aria-label="Open Attach AI chat link plugin"
+    >
+      <v-card-text class="pa-5">
+        <div class="d-flex align-start justify-space-between ga-3 mb-5">
+          <v-avatar size="42" rounded="lg" class="plugin-icon">
+            <v-icon :icon="plugin.icon" size="23" />
+          </v-avatar>
+          <v-chip size="x-small" variant="tonal" color="primary">{{ plugin.status }}</v-chip>
+        </div>
+        <h2 class="text-title-medium font-weight-bold mb-1">{{ plugin.name }}</h2>
+        <p class="plugin-description">{{ plugin.description }}</p>
+        <div class="d-flex align-center text-primary text-body-medium font-weight-medium mt-5">
+          View plugin
+          <v-icon icon="mdi-arrow-right" size="16" class="ml-1" />
+        </div>
+      </v-card-text>
+    </v-card>
+  </div>
 </template>
 
 <style scoped>

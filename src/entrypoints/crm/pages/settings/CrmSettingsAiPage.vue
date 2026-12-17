@@ -3,20 +3,18 @@ import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
 </script>
 
 <template>
-  <v-container>
-    <CrmPageHeading
-      eyebrow="CRM TOOLS"
-      title="AI"
-      description="Configure how AI can support your CRM workflow."
-    />
-    <v-card title="AI Configuration" class="mb-4">
-      <v-card-text>
-        <div class="placeholder-content">
-          AI assistant configuration and features will be available here soon.
-        </div>
-      </v-card-text>
-    </v-card>
-  </v-container>
+  <CrmPageHeading
+    eyebrow="CRM TOOLS"
+    title="AI"
+    description="Configure how AI can support your CRM workflow."
+  />
+  <v-card title="AI Configuration" class="mb-4">
+    <v-card-text>
+      <div class="placeholder-content">
+        AI assistant configuration and features will be available here soon.
+      </div>
+    </v-card-text>
+  </v-card>
 </template>
 
 <style scoped>

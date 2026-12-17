@@ -4,7 +4,11 @@ import CrmSettingsNavigationDrawer from '@/components/crm/CrmSettingsNavigationD
 
 <template>
   <CrmSettingsNavigationDrawer />
+
   <v-main>
-    <router-view />
+    <!-- Every settings page shares this width, so pages don't set their own container. -->
+    <v-container max-width="1100" class="py-8">
+      <router-view />
+    </v-container>
   </v-main>
 </template>

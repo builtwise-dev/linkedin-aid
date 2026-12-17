@@ -31,7 +31,7 @@ function removeDomain(domain: string) {
 </script>
 
 <template>
-  <v-container v-if="id === 'attach-ai-chat-link'">
+  <template v-if="id === 'attach-ai-chat-link'">
     <CrmPageHeading
       eyebrow="CRM TOOLS"
       title="Attach AI chat link"
@@ -45,7 +45,7 @@ function removeDomain(domain: string) {
     </CrmPageHeading>
 
     <v-alert
-      class="prototype-note mb-6"
+      class="mb-6"
       type="info"
       variant="tonal"
       rounded="lg"
@@ -175,8 +175,9 @@ function removeDomain(domain: string) {
       The plugin controls are a UI prototype; enabling and domain changes currently stay in this
       page session.
     </div>
-  </v-container>
-  <v-container v-else>
+  </template>
+
+  <template v-else>
     <CrmPageHeading
       eyebrow="WORKSPACE TOOLS"
       title="Plugin not found"
@@ -185,16 +186,11 @@ function removeDomain(domain: string) {
     <v-btn :to="{ name: 'crm-settings-plugins' }" variant="text" prepend-icon="mdi-arrow-left">
       All plugins
     </v-btn>
-  </v-container>
+  </template>
 </template>
 
 <style scoped>
-.prototype-note {
-  max-width: 760px;
-}
-
 .plugin-card {
-  max-width: 760px;
   border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
   background: rgb(var(--v-theme-surface));
 }

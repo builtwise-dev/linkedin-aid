@@ -347,318 +347,316 @@ async function removeField(field: FieldDefinition) {
 </script>
 
 <template>
-  <v-container max-width="1000" class="py-8">
-    <CrmPageHeading
-      :eyebrow="workspace?.name ?? 'Workspace'"
-      title="Objects and fields"
-      description="Configure the records and fields available in this workspace."
-    >
-      <template #actions>
-        <v-btn
-          prepend-icon="mdi-plus"
-          color="primary"
-          :disabled="!canManage"
-          @click="openObjectDialog"
-        >
-          Add custom object
-        </v-btn>
-      </template>
-    </CrmPageHeading>
-
-    <v-alert
-      v-if="workspace && !canManage"
-      type="info"
-      variant="tonal"
-      icon="mdi-lock-outline"
-      class="mb-4"
-    >
-      You can view this workspace’s objects and fields. Only owners and admins can change them.
-    </v-alert>
-
-    <v-alert
-      v-if="errorMessage"
-      type="error"
-      variant="tonal"
-      class="mb-4"
-      closable
-      @click:close="errorMessage = ''"
-    >
-      {{ errorMessage }}
-    </v-alert>
-    <v-progress-linear v-if="loading" indeterminate class="mb-4" />
-
-    <v-expansion-panels v-model="expandedObjects" multiple>
-      <v-expansion-panel
-        v-for="object in definitions"
-        :key="object.id"
-        :value="object.id"
-        class="mb-3"
+  <CrmPageHeading
+    :eyebrow="workspace?.name ?? 'Workspace'"
+    title="Objects and fields"
+    description="Configure the records and fields available in this workspace."
+  >
+    <template #actions>
+      <v-btn
+        prepend-icon="mdi-plus"
+        color="primary"
+        :disabled="!canManage"
+        @click="openObjectDialog"
       >
-        <v-expansion-panel-title>
-          <div class="d-flex align-center ga-3">
-            <span class="text-title-medium font-weight-medium">{{ object.pluralLabel }}</span>
-            <v-chip size="small" variant="tonal">{{ object.kind }}</v-chip>
-            <span class="text-label-medium text-medium-emphasis">{{ object.fields.length }} fields</span>
-          </div>
-        </v-expansion-panel-title>
-        <v-expansion-panel-text>
-          <p v-if="object.description" class="text-body-medium text-medium-emphasis mb-3">
-            {{ object.description }}
-          </p>
-          <v-table density="comfortable">
-            <thead>
-              <tr>
-                <th>Field</th>
-                <th>Type</th>
-                <th>Kind</th>
-                <th>Value source</th>
-                <th>Rules</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="field in object.fields" :key="field.id">
-                <td>{{ field.label }}</td>
-                <td>
-                  <v-chip
-                    :prepend-icon="getCrmFieldTypeOption(field.type).icon"
-                    size="small"
-                    variant="tonal"
-                    label
-                  >
-                    {{ getCrmFieldTypeOption(field.type).title }}
-                  </v-chip>
-                </td>
-                <td>{{ field.kind }}</td>
-                <td>{{ field.dataSource.replaceAll('_', ' ') }}</td>
-                <td>
-                  <span v-if="field.required">Required</span>
-                  <span v-if="field.required && field.unique">·</span>
-                  <span v-if="field.unique">Unique</span>
-                  <span v-if="field.multiple">Multiple values</span>
-                  <span v-if="field.hasPrimary">Primary value</span>
-                  <span v-if="field.defaultCurrencyCode">
-                    {{ field.defaultCurrencyCode }}
-                  </span>
-                  <span v-if="field.defaultValue">Default: {{ field.defaultValue }}</span>
-                  <span v-if="field.relatedObjectKey">
-                    {{ field.relationCardinality?.replaceAll('_', ' ') }} →
-                    {{
-                      definitions.find((item) => item.key === field.relatedObjectKey)
-                        ?.pluralLabel ?? field.relatedObjectKey
-                    }}
-                  </span>
-                  <span v-if="field.options">
-                    {{ describeFieldOptions(field.options) }}
-                  </span>
-                  <span v-if="field.type === 'tags'">
-                    {{ tagGroupName(field.tagGroupId) ?? 'All tags' }}
-                  </span>
+        Add custom object
+      </v-btn>
+    </template>
+  </CrmPageHeading>
 
-                  <span v-if="field.type === 'tags' && field.defaultTagIds.length">
-                    · Default: {{ describeDefaultTags(field) }}
-                  </span>
-                  <span
-                    v-if="
-                      !field.required &&
-                      !field.unique &&
-                      !field.multiple &&
-                      !field.hasPrimary &&
-                      !field.defaultCurrencyCode &&
-                      !field.defaultValue &&
-                      !field.relatedObjectKey &&
-                      !field.options &&
-                      field.type !== 'tags'
-                    "
-                    class="text-medium-emphasis"
-                  >
-                    —
-                  </span>
-                </td>
-                <td class="text-right text-no-wrap">
-                  <v-tooltip v-if="field.type === 'tags'" text="Default tags">
-                    <template #activator="{ props: tooltipProps }">
-                      <v-btn
-                        v-bind="tooltipProps"
-                        icon="mdi-tag-edit-outline"
-                        variant="text"
-                        size="small"
-                        aria-label="Edit default tags"
-                        :disabled="!canManage"
-                        @click="openDefaultTagsDialog(field)"
-                      />
-                    </template>
-                  </v-tooltip>
+  <v-alert
+    v-if="workspace && !canManage"
+    type="info"
+    variant="tonal"
+    icon="mdi-lock-outline"
+    class="mb-4"
+  >
+    You can view this workspace’s objects and fields. Only owners and admins can change them.
+  </v-alert>
 
-                  <v-btn
-                    v-if="field.kind === 'custom'"
-                    icon="mdi-delete-outline"
-                    variant="text"
-                    size="small"
-                    aria-label="Delete field"
-                    :disabled="!canManage"
-                    @click="removeField(field)"
-                  />
-                  <v-tooltip v-else text="System fields are protected">
-                    <template #activator="{ props }">
-                      <v-icon
-                        v-bind="props"
-                        icon="mdi-lock-outline"
-                        size="small"
-                        color="medium-emphasis"
-                      />
-                    </template>
-                  </v-tooltip>
-                </td>
-              </tr>
-            </tbody>
-          </v-table>
-          <div class="d-flex justify-end ga-2 mt-3">
-            <v-btn
-              v-if="object.kind === 'custom'"
-              variant="text"
-              color="error"
-              :disabled="!canManage"
-              @click="removeObject(object.id)"
-            >
-              Delete object
-            </v-btn>
-            <v-btn
-              variant="tonal"
-              prepend-icon="mdi-plus"
-              :disabled="!canManage"
-              @click="openFieldDialog(object.id)"
-            >
-              Add field
-            </v-btn>
-          </div>
-        </v-expansion-panel-text>
-      </v-expansion-panel>
-    </v-expansion-panels>
+  <v-alert
+    v-if="errorMessage"
+    type="error"
+    variant="tonal"
+    class="mb-4"
+    closable
+    @click:close="errorMessage = ''"
+  >
+    {{ errorMessage }}
+  </v-alert>
+  <v-progress-linear v-if="loading" indeterminate class="mb-4" />
 
-    <v-dialog
-      :model-value="dialog !== null"
-      max-width="480"
-      @update:model-value="!$event && (dialog = null)"
+  <v-expansion-panels v-model="expandedObjects" multiple>
+    <v-expansion-panel
+      v-for="object in definitions"
+      :key="object.id"
+      :value="object.id"
+      class="mb-3"
     >
-      <v-card :title="dialog ? dialogTitles[dialog] : ''">
-        <v-card-text>
-          <template v-if="dialog === 'object'">
-            <v-text-field v-model="objectName" label="Singular name" autofocus />
-            <v-text-field v-model="objectPlural" label="Plural name" />
-          </template>
+      <v-expansion-panel-title>
+        <div class="d-flex align-center ga-3">
+          <span class="text-title-medium font-weight-medium">{{ object.pluralLabel }}</span>
+          <v-chip size="small" variant="tonal">{{ object.kind }}</v-chip>
+          <span class="text-label-medium text-medium-emphasis">{{ object.fields.length }} fields</span>
+        </div>
+      </v-expansion-panel-title>
+      <v-expansion-panel-text>
+        <p v-if="object.description" class="text-body-medium text-medium-emphasis mb-3">
+          {{ object.description }}
+        </p>
+        <v-table density="comfortable">
+          <thead>
+            <tr>
+              <th>Field</th>
+              <th>Type</th>
+              <th>Kind</th>
+              <th>Value source</th>
+              <th>Rules</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="field in object.fields" :key="field.id">
+              <td>{{ field.label }}</td>
+              <td>
+                <v-chip
+                  :prepend-icon="getCrmFieldTypeOption(field.type).icon"
+                  size="small"
+                  variant="tonal"
+                  label
+                >
+                  {{ getCrmFieldTypeOption(field.type).title }}
+                </v-chip>
+              </td>
+              <td>{{ field.kind }}</td>
+              <td>{{ field.dataSource.replaceAll('_', ' ') }}</td>
+              <td>
+                <span v-if="field.required">Required</span>
+                <span v-if="field.required && field.unique">·</span>
+                <span v-if="field.unique">Unique</span>
+                <span v-if="field.multiple">Multiple values</span>
+                <span v-if="field.hasPrimary">Primary value</span>
+                <span v-if="field.defaultCurrencyCode">
+                  {{ field.defaultCurrencyCode }}
+                </span>
+                <span v-if="field.defaultValue">Default: {{ field.defaultValue }}</span>
+                <span v-if="field.relatedObjectKey">
+                  {{ field.relationCardinality?.replaceAll('_', ' ') }} →
+                  {{
+                    definitions.find((item) => item.key === field.relatedObjectKey)
+                      ?.pluralLabel ?? field.relatedObjectKey
+                  }}
+                </span>
+                <span v-if="field.options">
+                  {{ describeFieldOptions(field.options) }}
+                </span>
+                <span v-if="field.type === 'tags'">
+                  {{ tagGroupName(field.tagGroupId) ?? 'All tags' }}
+                </span>
 
-          <template v-else-if="dialog === 'defaultTags' && editingField">
-            <p class="text-body-medium text-medium-emphasis mb-4">
-              New records get these tags in “{{ editingField.label }}”.
-            </p>
+                <span v-if="field.type === 'tags' && field.defaultTagIds.length">
+                  · Default: {{ describeDefaultTags(field) }}
+                </span>
+                <span
+                  v-if="
+                    !field.required &&
+                    !field.unique &&
+                    !field.multiple &&
+                    !field.hasPrimary &&
+                    !field.defaultCurrencyCode &&
+                    !field.defaultValue &&
+                    !field.relatedObjectKey &&
+                    !field.options &&
+                    field.type !== 'tags'
+                  "
+                  class="text-medium-emphasis"
+                >
+                  —
+                </span>
+              </td>
+              <td class="text-right text-no-wrap">
+                <v-tooltip v-if="field.type === 'tags'" text="Default tags">
+                  <template #activator="{ props: tooltipProps }">
+                    <v-btn
+                      v-bind="tooltipProps"
+                      icon="mdi-tag-edit-outline"
+                      variant="text"
+                      size="small"
+                      aria-label="Edit default tags"
+                      :disabled="!canManage"
+                      @click="openDefaultTagsDialog(field)"
+                    />
+                  </template>
+                </v-tooltip>
 
-            <CrmTagsInput
-              v-model="fieldDefaultTags"
-              :tags="tags"
-              :tag-group-id="editingField.tagGroupId"
-              :group-name="tagGroupName(editingField.tagGroupId)"
-              label="Default tags"
-              autofocus
-            />
-          </template>
-          <template v-else>
-            <v-text-field v-model="fieldName" label="Field name" autofocus />
-            <v-select
-              v-model="fieldType"
-              :items="fieldTypes"
-              :prepend-inner-icon="getCrmFieldTypeOption(fieldType).icon"
-              label="Field type"
-            >
-              <template #item="{ props: itemProps, item }">
-                <v-list-item v-bind="itemProps" :prepend-icon="item.icon" />
-              </template>
-            </v-select>
-            <v-select v-model="dataSource" :items="dataSources" label="Value source" />
-            <v-select
-              v-if="fieldType === 'tags'"
-              v-model="tagGroupId"
-              :items="[
-                { title: 'All tags', value: '' },
-                ...tagGroups.map((group) => ({ title: group.name, value: group.id })),
-              ]"
-              label="Available tags"
-              hint="Choose all tags or limit this field to one group."
-              persistent-hint
-            />
-            <CrmTagsInput
-              v-if="fieldType === 'tags'"
-              v-model="fieldDefaultTags"
-              :tags="tags"
-              :tag-group-id="tagGroupId || null"
-              :group-name="tagGroupName(tagGroupId)"
-              label="Default tags"
-              class="mb-4"
-            />
-
-            <v-text-field
-              v-else-if="fieldType !== 'relationship' && fieldType !== 'multi_select'"
-              v-model="fieldDefaultValue"
-              label="Default value"
-              hint="Automatically populated when a record is created."
-              persistent-hint
-            />
-            <v-checkbox
-              v-if="fieldType === 'workspace_member'"
-              v-model="multiple"
-              label="Allow multiple members"
-              hide-details
-            />
-            <v-checkbox
-              v-if="fieldType === 'email_addresses' || fieldType === 'phone_numbers'"
-              v-model="hasPrimary"
-              label="Allow one primary value"
-              hide-details
-            />
-            <template v-if="fieldType === 'relationship'">
-              <v-select
-                v-model="relatedObjectKey"
-                :items="relatedObjects"
-                label="Related object"
-                :disabled="relatedObjects.length === 0"
-              />
-              <v-select
-                v-model="relationCardinality"
-                :items="relationCardinalities"
-                label="Relationship cardinality"
-              />
-            </template>
-            <v-select
-              v-if="fieldType === 'currency'"
-              v-model="defaultCurrencyCode"
-              :items="crmCurrencyOptions"
-              label="Default currency"
-            />
-            <v-text-field
-              v-if="fieldType === 'single_select' || fieldType === 'multi_select'"
-              v-model="fieldOptions"
-              label="Options (JSON)"
-              placeholder='[{"label":"New","value":"new"}]'
-              hint="Enter a JSON array of labels and values."
-              persistent-hint
-            />
-            <v-checkbox v-model="fieldUnique" label="Values must be unique" hide-details />
-            <v-checkbox v-model="fieldRequired" label="Require a value" hide-details />
-          </template>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" @click="dialog = null">Cancel</v-btn>
+                <v-btn
+                  v-if="field.kind === 'custom'"
+                  icon="mdi-delete-outline"
+                  variant="text"
+                  size="small"
+                  aria-label="Delete field"
+                  :disabled="!canManage"
+                  @click="removeField(field)"
+                />
+                <v-tooltip v-else text="System fields are protected">
+                  <template #activator="{ props }">
+                    <v-icon
+                      v-bind="props"
+                      icon="mdi-lock-outline"
+                      size="small"
+                      color="medium-emphasis"
+                    />
+                  </template>
+                </v-tooltip>
+              </td>
+            </tr>
+          </tbody>
+        </v-table>
+        <div class="d-flex justify-end ga-2 mt-3">
           <v-btn
-            color="primary"
-            :disabled="dialogInvalid"
-            :loading="dialogSaving"
-            @click="saveDialog"
+            v-if="object.kind === 'custom'"
+            variant="text"
+            color="error"
+            :disabled="!canManage"
+            @click="removeObject(object.id)"
           >
-            Save
+            Delete object
           </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
-  </v-container>
+          <v-btn
+            variant="tonal"
+            prepend-icon="mdi-plus"
+            :disabled="!canManage"
+            @click="openFieldDialog(object.id)"
+          >
+            Add field
+          </v-btn>
+        </div>
+      </v-expansion-panel-text>
+    </v-expansion-panel>
+  </v-expansion-panels>
+
+  <v-dialog
+    :model-value="dialog !== null"
+    max-width="480"
+    @update:model-value="!$event && (dialog = null)"
+  >
+    <v-card :title="dialog ? dialogTitles[dialog] : ''">
+      <v-card-text>
+        <template v-if="dialog === 'object'">
+          <v-text-field v-model="objectName" label="Singular name" autofocus />
+          <v-text-field v-model="objectPlural" label="Plural name" />
+        </template>
+
+        <template v-else-if="dialog === 'defaultTags' && editingField">
+          <p class="text-body-medium text-medium-emphasis mb-4">
+            New records get these tags in “{{ editingField.label }}”.
+          </p>
+
+          <CrmTagsInput
+            v-model="fieldDefaultTags"
+            :tags="tags"
+            :tag-group-id="editingField.tagGroupId"
+            :group-name="tagGroupName(editingField.tagGroupId)"
+            label="Default tags"
+            autofocus
+          />
+        </template>
+        <template v-else>
+          <v-text-field v-model="fieldName" label="Field name" autofocus />
+          <v-select
+            v-model="fieldType"
+            :items="fieldTypes"
+            :prepend-inner-icon="getCrmFieldTypeOption(fieldType).icon"
+            label="Field type"
+          >
+            <template #item="{ props: itemProps, item }">
+              <v-list-item v-bind="itemProps" :prepend-icon="item.icon" />
+            </template>
+          </v-select>
+          <v-select v-model="dataSource" :items="dataSources" label="Value source" />
+          <v-select
+            v-if="fieldType === 'tags'"
+            v-model="tagGroupId"
+            :items="[
+              { title: 'All tags', value: '' },
+              ...tagGroups.map((group) => ({ title: group.name, value: group.id })),
+            ]"
+            label="Available tags"
+            hint="Choose all tags or limit this field to one group."
+            persistent-hint
+          />
+          <CrmTagsInput
+            v-if="fieldType === 'tags'"
+            v-model="fieldDefaultTags"
+            :tags="tags"
+            :tag-group-id="tagGroupId || null"
+            :group-name="tagGroupName(tagGroupId)"
+            label="Default tags"
+            class="mb-4"
+          />
+
+          <v-text-field
+            v-else-if="fieldType !== 'relationship' && fieldType !== 'multi_select'"
+            v-model="fieldDefaultValue"
+            label="Default value"
+            hint="Automatically populated when a record is created."
+            persistent-hint
+          />
+          <v-checkbox
+            v-if="fieldType === 'workspace_member'"
+            v-model="multiple"
+            label="Allow multiple members"
+            hide-details
+          />
+          <v-checkbox
+            v-if="fieldType === 'email_addresses' || fieldType === 'phone_numbers'"
+            v-model="hasPrimary"
+            label="Allow one primary value"
+            hide-details
+          />
+          <template v-if="fieldType === 'relationship'">
+            <v-select
+              v-model="relatedObjectKey"
+              :items="relatedObjects"
+              label="Related object"
+              :disabled="relatedObjects.length === 0"
+            />
+            <v-select
+              v-model="relationCardinality"
+              :items="relationCardinalities"
+              label="Relationship cardinality"
+            />
+          </template>
+          <v-select
+            v-if="fieldType === 'currency'"
+            v-model="defaultCurrencyCode"
+            :items="crmCurrencyOptions"
+            label="Default currency"
+          />
+          <v-text-field
+            v-if="fieldType === 'single_select' || fieldType === 'multi_select'"
+            v-model="fieldOptions"
+            label="Options (JSON)"
+            placeholder='[{"label":"New","value":"new"}]'
+            hint="Enter a JSON array of labels and values."
+            persistent-hint
+          />
+          <v-checkbox v-model="fieldUnique" label="Values must be unique" hide-details />
+          <v-checkbox v-model="fieldRequired" label="Require a value" hide-details />
+        </template>
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn variant="text" @click="dialog = null">Cancel</v-btn>
+        <v-btn
+          color="primary"
+          :disabled="dialogInvalid"
+          :loading="dialogSaving"
+          @click="saveDialog"
+        >
+          Save
+        </v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>

@@ -250,119 +250,117 @@ async function confirmRemoveGroup(deleteTags: boolean) {
 </script>
 
 <template>
-  <v-container max-width="1000" class="py-8">
-    <CrmPageHeading
-      :eyebrow="workspace?.name ?? 'Workspace'"
-      title="Tags"
-      description="Label people, companies and deals. Groups keep related tags together and can limit what a tags field offers."
+  <CrmPageHeading
+    :eyebrow="workspace?.name ?? 'Workspace'"
+    title="Tags"
+    description="Label people, companies and deals. Groups keep related tags together and can limit what a tags field offers."
+  />
+
+  <v-alert v-if="error" type="error" variant="tonal" class="mb-4">
+    Could not load tags: {{ error.message }}
+
+    <template #append>
+      <v-btn size="small" variant="text" class="text-none" @click="refetchAll()">Retry</v-btn>
+    </template>
+  </v-alert>
+
+  <div class="d-flex align-center flex-wrap ga-2 mb-4">
+    <v-text-field
+      v-model="search"
+      placeholder="Search tags"
+      prepend-inner-icon="mdi-magnify"
+      density="compact"
+      variant="outlined"
+      hide-details
+      clearable
+      class="search"
     />
 
-    <v-alert v-if="error" type="error" variant="tonal" class="mb-4">
-      Could not load tags: {{ error.message }}
+    <v-spacer />
 
-      <template #append>
-        <v-btn size="small" variant="text" class="text-none" @click="refetchAll()">Retry</v-btn>
-      </template>
-    </v-alert>
+    <v-btn
+      variant="tonal"
+      class="text-none"
+      prepend-icon="mdi-folder-plus-outline"
+      @click="openGroup()"
+    >
+      New group
+    </v-btn>
 
-    <div class="d-flex align-center flex-wrap ga-2 mb-4">
-      <v-text-field
-        v-model="search"
-        placeholder="Search tags"
-        prepend-inner-icon="mdi-magnify"
-        density="compact"
-        variant="outlined"
-        hide-details
-        clearable
-        class="search"
-      />
+    <v-btn color="primary" class="text-none" prepend-icon="mdi-plus" @click="openTag()">
+      New tag
+    </v-btn>
+  </div>
 
-      <v-spacer />
+  <v-card border rounded="lg" elevation="0">
+    <v-skeleton-loader
+      v-if="loading && !tags.length && !groups.length"
+      type="list-item, list-item, list-item"
+    />
 
-      <v-btn
-        variant="tonal"
-        class="text-none"
-        prepend-icon="mdi-folder-plus-outline"
-        @click="openGroup()"
-      >
-        New group
-      </v-btn>
+    <div v-else-if="!tags.length && !groups.length" class="empty text-center pa-10">
+      <v-icon icon="mdi-tag-multiple-outline" size="40" class="text-medium-emphasis mb-3" />
+
+      <h2 class="text-title-medium font-weight-medium">No tags yet</h2>
+
+      <p class="text-body-medium text-medium-emphasis mt-1 mb-4">
+        Create tags to sort people, companies and deals by role, urgency, ICP or anything else.
+      </p>
 
       <v-btn color="primary" class="text-none" prepend-icon="mdi-plus" @click="openTag()">
         New tag
       </v-btn>
     </div>
 
-    <v-card border rounded="lg" elevation="0">
-      <v-skeleton-loader
-        v-if="loading && !tags.length && !groups.length"
-        type="list-item, list-item, list-item"
+    <p
+      v-else-if="!sections.length"
+      class="text-body-medium text-medium-emphasis text-center pa-8 mb-0"
+    >
+      No tags match “{{ search?.trim() }}”.
+    </p>
+
+    <template v-for="(section, index) in sections" v-else :key="section.id">
+      <v-divider v-if="index" />
+
+      <CrmTagGroupSection
+        :section="section"
+        :groups="groups"
+        :expanded="isExpanded(section)"
+        @update:expanded="setExpanded(section, $event)"
+        @add-tag="openTag(undefined, $event.group?.id ?? null)"
+        @edit-tag="openTag"
+        @delete-tag="removeTag"
+        @move-tag="moveTag"
+        @rename-group="openGroup"
+        @delete-group="removeGroup"
       />
+    </template>
+  </v-card>
 
-      <div v-else-if="!tags.length && !groups.length" class="empty text-center pa-10">
-        <v-icon icon="mdi-tag-multiple-outline" size="40" class="text-medium-emphasis mb-3" />
+  <CrmTagDialog
+    v-model:open="tagDialog"
+    :tag="editingTag"
+    :groups="groups"
+    :default-group-id="newTagGroupId"
+    :saving="savingTag"
+    @save="submitTag"
+  />
 
-        <h2 class="text-title-medium font-weight-medium">No tags yet</h2>
+  <CrmTagGroupDialog
+    v-model:open="groupDialog"
+    :group="editingGroup"
+    :saving="savingTagGroup"
+    @save="submitGroup"
+  />
 
-        <p class="text-body-medium text-medium-emphasis mt-1 mb-4">
-          Create tags to sort people, companies and deals by role, urgency, ICP or anything else.
-        </p>
-
-        <v-btn color="primary" class="text-none" prepend-icon="mdi-plus" @click="openTag()">
-          New tag
-        </v-btn>
-      </div>
-
-      <p
-        v-else-if="!sections.length"
-        class="text-body-medium text-medium-emphasis text-center pa-8 mb-0"
-      >
-        No tags match “{{ search?.trim() }}”.
-      </p>
-
-      <template v-for="(section, index) in sections" v-else :key="section.id">
-        <v-divider v-if="index" />
-
-        <CrmTagGroupSection
-          :section="section"
-          :groups="groups"
-          :expanded="isExpanded(section)"
-          @update:expanded="setExpanded(section, $event)"
-          @add-tag="openTag(undefined, $event.group?.id ?? null)"
-          @edit-tag="openTag"
-          @delete-tag="removeTag"
-          @move-tag="moveTag"
-          @rename-group="openGroup"
-          @delete-group="removeGroup"
-        />
-      </template>
-    </v-card>
-
-    <CrmTagDialog
-      v-model:open="tagDialog"
-      :tag="editingTag"
-      :groups="groups"
-      :default-group-id="newTagGroupId"
-      :saving="savingTag"
-      @save="submitTag"
-    />
-
-    <CrmTagGroupDialog
-      v-model:open="groupDialog"
-      :group="editingGroup"
-      :saving="savingTagGroup"
-      @save="submitGroup"
-    />
-
-    <CrmTagGroupDeleteDialog
-      v-model:open="groupDeleteDialog"
-      :group="deletingGroup"
-      :impact="groupImpact"
-      :loading="loadingGroupImpact"
-      :deleting="deletingTagGroup"
-      @confirm="confirmRemoveGroup"
-    />
-  </v-container>
+  <CrmTagGroupDeleteDialog
+    v-model:open="groupDeleteDialog"
+    :group="deletingGroup"
+    :impact="groupImpact"
+    :loading="loadingGroupImpact"
+    :deleting="deletingTagGroup"
+    @confirm="confirmRemoveGroup"
+  />
 </template>
 
 <style scoped>
