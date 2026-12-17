@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { ref, watch } from 'vue';
+import { useFlagSelection } from '@/composables/useFlagSelection';
 import { useDataStore } from '@/store/data-store';
 import { storageService } from '@/services/storage-service';
 import {
@@ -91,6 +92,103 @@ const profileDestinationOptions = [
   { title: 'Sales Navigator profile', value: 'sales-navigator' },
 ];
 
+// Checkbox groups: each lists the flags it toggles, in display order
+
+const modalVisibilityOptions = [
+  { title: 'Lead Basic Info', value: 'leadBasicInfo' },
+  { title: 'Current Position Fields', value: 'currentPositionFields' },
+  {
+    title: 'Company Fields',
+    value: 'companiesFields',
+    hint: 'Hides the company step if all companies are already loaded',
+  },
+  { title: 'Skills', value: 'skills' },
+  { title: 'Title Settings', value: 'titleSettings' },
+] as const;
+
+const copyActionOptions = [
+  { title: 'Generate and store lead title (Recommended)', value: 'generateLeadTitle' },
+  { title: 'Save title preferences', value: 'saveTitlePreferences' },
+  { title: 'Open LinkedIn profile page', value: 'openLinkedInProfile' },
+] as const;
+
+const leadInfoOptions = [
+  { title: 'Full Name', value: 'fullName' },
+  { title: 'Headline', value: 'headline' },
+  { title: 'Location', value: 'location' },
+  { title: 'Summary', value: 'summary' },
+  { title: 'Recent Activity', value: 'recentActivity' },
+  { title: 'Mutual Connections', value: 'mutualConnections' },
+] as const;
+
+const bulkLeadInfoOptions = [
+  { title: 'Full Name', value: 'fullName' },
+  { title: 'Location', value: 'location' },
+  { title: 'Summary', value: 'summary' },
+  { title: 'Recent Activity', value: 'recentActivity' },
+  { title: 'Mutual Connections', value: 'mutualConnections' },
+  { title: 'Company Highlight', value: 'heroCard' },
+] as const;
+
+const positionInfoOptions = [
+  { title: 'Title', value: 'title' },
+  { title: 'Company Name', value: 'companyName' },
+  { title: 'Industry', value: 'industry' },
+  { title: 'Location', value: 'location' },
+  { title: 'Started On', value: 'startedOn' },
+  { title: 'Description', value: 'description' },
+] as const;
+
+const companyInfoOptions = [
+  { title: 'Name', value: 'name' },
+  { title: 'Description', value: 'description' },
+  { title: 'Industry', value: 'industry' },
+  { title: 'Location', value: 'location' },
+  { title: 'Revenue', value: 'revenueRange' },
+  { title: 'Specialties', value: 'specialties' },
+  { title: 'Type', value: 'type' },
+  { title: 'Founded', value: 'yearFounded' },
+  { title: 'Headcount', value: 'employeeCount' },
+] as const;
+
+const valuesOf = <V extends string>(options: readonly { value: V }[]) =>
+  options.map((option) => option.value);
+
+const modalVisibility = useFlagSelection(
+  () => localCopySettings.value.modalVisibility,
+  valuesOf(modalVisibilityOptions),
+);
+
+const copyActions = useFlagSelection(
+  () => localCopySettings.value.actions,
+  valuesOf(copyActionOptions),
+);
+
+const singleLeadInfo = useFlagSelection(
+  () => localCopySettings.value.leadFields,
+  valuesOf(leadInfoOptions),
+);
+
+const singlePositionInfo = useFlagSelection(
+  () => localCopySettings.value.leadFields.position,
+  valuesOf(positionInfoOptions),
+);
+
+const singleCompanyInfo = useFlagSelection(
+  () => localCopySettings.value.companyFields,
+  valuesOf(companyInfoOptions),
+);
+
+const bulkLeadInfo = useFlagSelection(
+  () => localBulkCopySettings.value.leadFields,
+  valuesOf(bulkLeadInfoOptions),
+);
+
+const bulkPositionInfo = useFlagSelection(
+  () => localBulkCopySettings.value.leadFields.position,
+  valuesOf(positionInfoOptions),
+);
+
 // Initialize local state from store
 watch(() => copyLeadSettings.value, (val) => {
   if (val) {
@@ -133,75 +231,39 @@ watch(localBulkCopySettings, async (newValue) => {
 <template>
   <div>
     <v-card title="Copy Modal Sections Visibility" class="mb-4">
-      <v-card-text>
-        <v-row>
-          <v-col cols="12" sm="6">
-            <v-checkbox
-              v-model="localCopySettings.modalVisibility.leadBasicInfo"
-              label="Lead Basic Info"
-              density="comfortable"
-              hide-details
-              color="#0073b1"
-            />
-            <v-checkbox
-              v-model="localCopySettings.modalVisibility.currentPositionFields"
-              label="Current Position Fields"
-              density="comfortable"
-              hide-details
-              color="#0073b1"
-            />
-            <v-checkbox
-              v-model="localCopySettings.modalVisibility.companiesFields"
-              label="Company Fields"
-              hint="Hides the company step if all companies are already loaded"
-              persistent-hint
-              density="comfortable"
-              color="#0073b1"
-            />
-          </v-col>
-          <v-col cols="12" sm="6">
-            <v-checkbox
-              v-model="localCopySettings.modalVisibility.skills"
-              label="Skills"
-              density="comfortable"
-              hide-details
-              color="#0073b1"
-            />
-            <v-checkbox
-              v-model="localCopySettings.modalVisibility.titleSettings"
-              label="Title Settings"
-              density="comfortable"
-              hide-details
-              color="#0073b1"
-            />
-          </v-col>
-        </v-row>
+      <v-card-text class="pt-2">
+        <v-checkbox-group
+          v-model="modalVisibility"
+          color="#0073b1"
+          density="comfortable"
+          hide-details
+          class="checkbox-columns"
+        >
+          <v-checkbox
+            v-for="option in modalVisibilityOptions"
+            :key="option.value"
+            :value="option.value"
+            :label="option.title"
+            :hint="'hint' in option ? option.hint : undefined"
+            :persistent-hint="'hint' in option"
+            :hide-details="!('hint' in option)"
+          />
+        </v-checkbox-group>
       </v-card-text>
     </v-card>
 
     <v-card title="Actions after copying a lead" class="mb-4">
-      <v-card-text>
-        <v-checkbox
-          v-model="localCopySettings.actions.generateLeadTitle"
-          label="Generate and store lead title (Recommended)"
-          density="comfortable"
-          hide-details
-          color="#0073b1"
-        />
-        <v-checkbox
-          v-model="localCopySettings.actions.saveTitlePreferences"
-          label="Save title preferences"
-          density="comfortable"
-          hide-details
-          color="#0073b1"
-        />
-        <v-checkbox
-          v-model="localCopySettings.actions.openLinkedInProfile"
-          label="Open LinkedIn profile page"
-          density="comfortable"
-          hide-details
-          color="#0073b1"
-        />
+      <v-card-text class="pt-2">
+        <v-checkbox-group v-model="copyActions" color="#0073b1" density="comfortable" hide-details>
+          <v-checkbox
+            v-for="option in copyActionOptions"
+            :key="option.value"
+            :value="option.value"
+            :label="option.title"
+            hide-details
+          />
+        </v-checkbox-group>
+
         <v-radio-group
           v-if="localCopySettings.actions.openLinkedInProfile"
           v-model="localCopySettings.actions.openProfileDestination"
@@ -221,47 +283,63 @@ watch(localBulkCopySettings, async (newValue) => {
     </v-card>
 
     <v-card title="Single Lead Copy Fields" class="mb-4">
-      <v-card-text>
+      <v-card-text class="pt-2">
         <v-row>
           <v-col cols="12" sm="6">
-            <span class="group-title">Lead Info</span>
-            <v-checkbox v-model="localCopySettings.leadFields.fullName" label="Full Name" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localCopySettings.leadFields.headline" label="Headline" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localCopySettings.leadFields.location" label="Location" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localCopySettings.leadFields.summary" label="Summary" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localCopySettings.leadFields.recentActivity" label="Recent Activity" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localCopySettings.leadFields.mutualConnections" label="Mutual Connections" density="comfortable" hide-details color="#0073b1" />
+            <v-checkbox-group
+              v-model="singleLeadInfo"
+              color="#0073b1"
+              density="comfortable"
+              hide-details
+              label="Lead Info"
+            >
+              <v-checkbox
+                v-for="option in leadInfoOptions"
+                :key="option.value"
+                :value="option.value"
+                :label="option.title"
+                hide-details
+              />
+            </v-checkbox-group>
           </v-col>
 
           <v-col cols="12" sm="6">
-            <span class="group-title">Position Info</span>
-            <v-checkbox v-model="localCopySettings.leadFields.position.title" label="Title" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localCopySettings.leadFields.position.companyName" label="Company Name" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localCopySettings.leadFields.position.industry" label="Industry" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localCopySettings.leadFields.position.location" label="Location" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localCopySettings.leadFields.position.startedOn" label="Started On" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localCopySettings.leadFields.position.description" label="Description" density="comfortable" hide-details color="#0073b1" />
+            <v-checkbox-group
+              v-model="singlePositionInfo"
+              color="#0073b1"
+              density="comfortable"
+              hide-details
+              label="Position Info"
+            >
+              <v-checkbox
+                v-for="option in positionInfoOptions"
+                :key="option.value"
+                :value="option.value"
+                :label="option.title"
+                hide-details
+              />
+            </v-checkbox-group>
           </v-col>
         </v-row>
 
         <v-divider class="my-4"></v-divider>
 
-        <div class="group-title mb-2">Company Info</div>
-        <v-row>
-          <v-col cols="12" sm="6">
-            <v-checkbox v-model="localCopySettings.companyFields.name" label="Name" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localCopySettings.companyFields.description" label="Description" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localCopySettings.companyFields.industry" label="Industry" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localCopySettings.companyFields.location" label="Location" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localCopySettings.companyFields.revenueRange" label="Revenue" density="comfortable" hide-details color="#0073b1" />
-          </v-col>
-          <v-col cols="12" sm="6">
-            <v-checkbox v-model="localCopySettings.companyFields.specialties" label="Specialties" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localCopySettings.companyFields.type" label="Type" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localCopySettings.companyFields.yearFounded" label="Founded" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localCopySettings.companyFields.employeeCount" label="Headcount" density="comfortable" hide-details color="#0073b1" />
-          </v-col>
-        </v-row>
+        <v-checkbox-group
+          v-model="singleCompanyInfo"
+          color="#0073b1"
+          density="comfortable"
+          hide-details
+          class="checkbox-columns"
+          label="Company Info"
+        >
+          <v-checkbox
+            v-for="option in companyInfoOptions"
+            :key="option.value"
+            :value="option.value"
+            :label="option.title"
+            hide-details
+          />
+        </v-checkbox-group>
 
         <v-divider class="my-4"></v-divider>
 
@@ -280,33 +358,49 @@ watch(localBulkCopySettings, async (newValue) => {
     </v-card>
 
     <v-card title="Bulk Copy Fields" class="mb-4">
-      <v-card-text>
+      <v-card-text class="pt-2">
         <v-row>
           <v-col cols="12" sm="6">
-            <span class="group-title">Lead Info</span>
-            <v-checkbox v-model="localBulkCopySettings.leadFields.fullName" label="Full Name" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localBulkCopySettings.leadFields.location" label="Location" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localBulkCopySettings.leadFields.summary" label="Summary" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localBulkCopySettings.leadFields.recentActivity" label="Recent Activity" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localBulkCopySettings.leadFields.mutualConnections" label="Mutual Connections" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localBulkCopySettings.leadFields.heroCard" label="Company Highlight" density="comfortable" hide-details color="#0073b1" />
+            <v-checkbox-group
+              v-model="bulkLeadInfo"
+              color="#0073b1"
+              density="comfortable"
+              hide-details
+              label="Lead Info"
+            >
+              <v-checkbox
+                v-for="option in bulkLeadInfoOptions"
+                :key="option.value"
+                :value="option.value"
+                :label="option.title"
+                hide-details
+              />
+            </v-checkbox-group>
           </v-col>
 
           <v-col cols="12" sm="6">
-            <span class="group-title">Position Info</span>
-            <v-checkbox v-model="localBulkCopySettings.leadFields.position.title" label="Title" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localBulkCopySettings.leadFields.position.companyName" label="Company Name" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localBulkCopySettings.leadFields.position.industry" label="Industry" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localBulkCopySettings.leadFields.position.location" label="Location" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localBulkCopySettings.leadFields.position.startedOn" label="Started On" density="comfortable" hide-details color="#0073b1" />
-            <v-checkbox v-model="localBulkCopySettings.leadFields.position.description" label="Description" density="comfortable" hide-details color="#0073b1" />
+            <v-checkbox-group
+              v-model="bulkPositionInfo"
+              color="#0073b1"
+              density="comfortable"
+              hide-details
+              label="Position Info"
+            >
+              <v-checkbox
+                v-for="option in positionInfoOptions"
+                :key="option.value"
+                :value="option.value"
+                :label="option.title"
+                hide-details
+              />
+            </v-checkbox-group>
           </v-col>
         </v-row>
       </v-card-text>
     </v-card>
 
     <v-card title="Single Copy Preferences" class="mb-4">
-      <v-card-text>
+      <v-card-text class="pt-2">
         <v-textarea
           v-model="localCopySettings.prefix"
           label="Default Prefix"
@@ -315,14 +409,17 @@ watch(localBulkCopySettings, async (newValue) => {
           rows="2"
           auto-grow
           density="comfortable"
-          class="mb-4"
+          class="mt-2"
         ></v-textarea>
 
-        <v-row align="center">
+        <v-row>
           <v-col cols="12" sm="8">
-            <div class="text-body-small text-medium-emphasis mb-1">View Mode</div>
+            <v-label id="single-view-mode-label" class="d-flex mb-2">View mode</v-label>
+
             <v-btn-toggle
               v-model="localCopySettings.viewMode"
+              role="group"
+              aria-labelledby="single-view-mode-label"
               mandatory
               divided
               variant="outlined"
@@ -342,23 +439,20 @@ watch(localBulkCopySettings, async (newValue) => {
     </v-card>
 
     <v-card title="Bulk Copy Preferences">
-      <v-card-text>
-        <div class="text-body-small text-medium-emphasis mb-1">Primary Action</div>
+      <v-card-text class="pt-2">
         <v-radio-group
           v-model="localBulkCopySettings.primaryAction"
-          hide-details
+          label="Primary action"
           density="comfortable"
           color="#0073b1"
-          class="mb-4"
         >
-          <v-radio v-for="opt in primaryActionOptions" :key="opt.value" :value="opt.value">
-            <template #label>
-              <div>
-                <div>{{ opt.title }}</div>
-                <div class="text-body-small text-medium-emphasis">{{ opt.subtitle }}</div>
-              </div>
-            </template>
-          </v-radio>
+          <v-radio
+            v-for="opt in primaryActionOptions"
+            :key="opt.value"
+            :value="opt.value"
+            :label="opt.title"
+            :description="opt.subtitle"
+          />
         </v-radio-group>
 
         <v-textarea
@@ -369,14 +463,16 @@ watch(localBulkCopySettings, async (newValue) => {
           rows="2"
           auto-grow
           density="comfortable"
-          class="mb-4"
         ></v-textarea>
 
-        <v-row align="center">
+        <v-row>
           <v-col cols="12" sm="8">
-            <div class="text-body-small text-medium-emphasis mb-1">View Mode</div>
+            <v-label id="bulk-view-mode-label" class="d-flex mb-2">View mode</v-label>
+
             <v-btn-toggle
               v-model="localBulkCopySettings.viewMode"
+              role="group"
+              aria-labelledby="bulk-view-mode-label"
               mandatory
               divided
               variant="outlined"
@@ -398,13 +494,21 @@ watch(localBulkCopySettings, async (newValue) => {
 </template>
 
 <style scoped>
-.group-title {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #64748b;
-  text-transform: uppercase;
-  letter-spacing: 0.025em;
-  margin-bottom: 4px;
+/* Two columns filled top to bottom, like the original side-by-side lists; one column on xs. */
+.checkbox-columns :deep(.v-selection-control-group) {
+  display: block;
+  columns: 2;
+  column-gap: 24px;
+}
+
+.checkbox-columns :deep(.v-checkbox) {
+  break-inside: avoid;
+}
+
+@media (max-width: 599.98px) {
+  .checkbox-columns :deep(.v-selection-control-group) {
+    columns: 1;
+  }
 }
 
 .profile-destination-options {
