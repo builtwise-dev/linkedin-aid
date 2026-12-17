@@ -14,7 +14,7 @@ import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
       <v-col cols="12" md="8" lg="6">
         <v-card rounded="xl" elevation="0" border>
           <v-card-title>Subscription management</v-card-title>
-          <v-card-text class="text-body-2 text-medium-emphasis">
+          <v-card-text class="text-body-medium text-medium-emphasis">
             Subscription management will be available here soon.
           </v-card-text>
         </v-card>

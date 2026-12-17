@@ -13,7 +13,7 @@ defineProps<{
 <template>
   <v-card rounded="xl" elevation="0" border>
     <v-card-item class="px-6 py-4">
-      <v-card-title class="text-h6 font-weight-bold">Recently updated people</v-card-title>
+      <v-card-title class="text-title-large font-weight-bold">Recently updated people</v-card-title>
       <v-card-subtitle>The latest people saved from LinkedIn</v-card-subtitle>
       <template #append>
         <v-btn

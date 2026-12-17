@@ -140,7 +140,7 @@ const clearLeadTitles = async () => {
               Clear All
             </v-btn>
           </template>
-          <v-card-title class="text-subtitle-2 font-weight-bold">
+          <v-card-title class="text-title-small font-weight-bold">
             Stored Personas ({{ personasCount }})
           </v-card-title>
         </v-card-item>
@@ -188,7 +188,7 @@ const clearLeadTitles = async () => {
               Clear All
             </v-btn>
           </template>
-          <v-card-title class="text-subtitle-2 font-weight-bold">
+          <v-card-title class="text-title-small font-weight-bold">
             Stored Lead Titles ({{ leadTitlesCount }})
           </v-card-title>
         </v-card-item>

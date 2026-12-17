@@ -38,11 +38,11 @@ const handleSignInWithAnotherAccount = () => runSignIn('another', signInWithAnot
         <v-icon size="36" color="#0073b1">mdi-account-lock</v-icon>
       </v-avatar>
 
-      <v-card-title class="text-h5 font-weight-bold mb-2">
+      <v-card-title class="text-headline-small font-weight-bold mb-2">
         Sign in to LinkedIn AID
       </v-card-title>
 
-      <v-card-text class="text-body-1 text-medium-emphasis mb-6">
+      <v-card-text class="text-body-large text-medium-emphasis mb-6">
         Authorization is required to access your LinkedIn AID workspace and saved data.
       </v-card-text>
 

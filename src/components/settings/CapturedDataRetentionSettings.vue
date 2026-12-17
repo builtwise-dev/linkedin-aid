@@ -40,7 +40,7 @@ const retentionDescription = computed(() =>
       <div class="retention-copy">
         <div class="d-flex align-center ga-2 mb-1">
           <v-icon icon="mdi-database-clock-outline" color="#0073b1" />
-          <div class="text-subtitle-1 font-weight-medium">Data retention</div>
+          <div class="text-title-medium font-weight-medium">Data retention</div>
           <v-chip size="x-small" color="primary" variant="tonal">Recommended max: 90 days</v-chip>
           <v-tooltip
             text="Captured data can become outdated, so keeping it for up to 90 days helps limit stale cache entities"
@@ -58,7 +58,7 @@ const retentionDescription = computed(() =>
             </template>
           </v-tooltip>
         </div>
-        <div class="text-body-2 text-medium-emphasis" aria-live="polite">
+        <div class="text-body-medium text-medium-emphasis" aria-live="polite">
           {{ retentionDescription }}
         </div>
       </div>

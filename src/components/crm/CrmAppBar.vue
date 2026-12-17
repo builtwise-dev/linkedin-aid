@@ -109,7 +109,7 @@ const submitWorkspace = async () => {
           <template #prepend>
             <v-avatar size="32" color="primary" variant="tonal">
               <v-img v-if="user.photoURL" :src="user.photoURL" :alt="user.displayName || 'User'" />
-              <span v-else class="text-caption">
+              <span v-else class="text-label-medium">
                 {{ (user.displayName || user.email || 'U').slice(0, 1).toUpperCase() }}
               </span>
             </v-avatar>

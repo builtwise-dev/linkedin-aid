@@ -211,7 +211,7 @@ const deleteTask = async (task: CrmTask) => {
           <v-btn value="completed">Completed</v-btn>
           <v-btn value="all">All</v-btn>
         </v-btn-toggle>
-        <span class="text-caption text-medium-emphasis ml-2">
+        <span class="text-label-medium text-medium-emphasis ml-2">
           {{ visibleTasks.length }} {{ filter === 'completed' ? 'completed' : 'tasks' }}
         </span>
       </div>
@@ -282,7 +282,7 @@ const deleteTask = async (task: CrmTask) => {
 
           <v-text-field v-model="dueAt" label="Due date" type="datetime-local" />
 
-          <div class="text-subtitle-2 text-medium-emphasis">Linked records (optional)</div>
+          <div class="text-title-small text-medium-emphasis">Linked records (optional)</div>
 
           <v-autocomplete
             v-model="personIds"

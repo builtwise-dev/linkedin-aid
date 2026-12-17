@@ -34,7 +34,7 @@ defineProps<Props>();
           <h1 class="font-weight-bold text-title-large ma-0">{{ title }}</h1>
           <div
             v-if="description"
-            class="text-body-medium text-caption text-medium-emphasis"
+            class="text-body-medium text-medium-emphasis"
           >
             {{ description }}
           </div>

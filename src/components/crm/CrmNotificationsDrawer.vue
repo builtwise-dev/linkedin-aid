@@ -22,8 +22,8 @@ const open = defineModel<boolean>({ required: true });
       <v-avatar color="surface-variant" size="56" class="mb-4">
         <v-icon icon="mdi-bell-outline" size="28" />
       </v-avatar>
-      <div class="text-subtitle-1 font-weight-medium">You’re all caught up</div>
-      <div class="text-body-2 text-medium-emphasis mt-1">New notifications will show up here.</div>
+      <div class="text-title-medium font-weight-medium">You’re all caught up</div>
+      <div class="text-body-medium text-medium-emphasis mt-1">New notifications will show up here.</div>
     </div>
   </v-navigation-drawer>
 </template>

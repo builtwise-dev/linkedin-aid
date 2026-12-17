@@ -43,7 +43,7 @@ const tabs = computed(() => [
             {{ [item.kind, item.channel, item.outcome].filter(Boolean).join(' · ') }}
           </v-list-item-subtitle>
           <template #append>
-            <span class="text-caption text-medium-emphasis">
+            <span class="text-body-small text-medium-emphasis">
               {{ formatCrmDate(item.occurredAt) }}
             </span>
           </template>

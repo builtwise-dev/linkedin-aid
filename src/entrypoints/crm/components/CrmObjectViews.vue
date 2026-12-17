@@ -313,7 +313,7 @@ async function deleteView() {
         <div class="d-flex align-center ga-2 mr-2">
           <v-icon v-if="objectIcon" :icon="objectIcon" color="primary" />
 
-          <h1 class="text-h6 font-weight-bold">{{ objectLabel }}</h1>
+          <h1 class="text-title-large font-weight-bold">{{ objectLabel }}</h1>
 
           <v-chip v-if="!loading && !error" size="small" variant="tonal">
             {{
@@ -423,7 +423,7 @@ async function deleteView() {
           @click="clearSelection"
         />
 
-        <span class="text-body-2 font-weight-medium" aria-live="polite">
+        <span class="text-body-medium font-weight-medium" aria-live="polite">
           {{ selectedRecords.length }} selected
         </span>
 

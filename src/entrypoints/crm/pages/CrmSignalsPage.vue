@@ -274,7 +274,7 @@ const stateColor = (state: Signal['state']) =>
             <v-divider />
             <v-list lines="two" class="py-0">
               <v-list-item v-for="signal in group.signals" :key="signal.title" class="py-2">
-                <v-list-item-title class="text-body-2 font-weight-medium">
+                <v-list-item-title class="text-body-medium font-weight-medium">
                   {{ signal.title }}
                 </v-list-item-title>
                 <v-list-item-subtitle class="text-wrap mt-1">
@@ -286,7 +286,7 @@ const stateColor = (state: Signal['state']) =>
                       <v-chip size="x-small" :color="stateColor(signal.state)" variant="tonal">
                         {{ signal.state }}
                       </v-chip>
-                      <span class="text-caption text-medium-emphasis">{{ signal.source }}</span>
+                      <span class="text-body-small text-medium-emphasis">{{ signal.source }}</span>
                     </div>
                     <v-switch
                       :model-value="enabledSignals.includes(signal.title)"

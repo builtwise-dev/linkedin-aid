@@ -283,7 +283,7 @@ const leaveWorkspace = async () => {
     </v-list>
     <v-card-text
       v-else-if="!loadingMembers && !membersError"
-      class="text-body-2 text-medium-emphasis"
+      class="text-body-medium text-medium-emphasis"
     >
       No members found.
     </v-card-text>
@@ -291,12 +291,12 @@ const leaveWorkspace = async () => {
     <v-divider />
 
     <div class="d-flex align-center ga-3 px-4 pt-4">
-      <div class="text-subtitle-1 font-weight-medium">Pending invitations</div>
+      <div class="text-title-medium font-weight-medium">Pending invitations</div>
       <v-chip v-if="pendingInvitations.length" color="warning" variant="tonal" size="small">
         {{ pendingInvitations.length }}
       </v-chip>
     </div>
-    <div class="px-4 pt-1 text-body-2 text-medium-emphasis">
+    <div class="px-4 pt-1 text-body-medium text-medium-emphasis">
       Pending invitations reserve a member slot.
     </div>
 
@@ -342,12 +342,12 @@ const leaveWorkspace = async () => {
       </v-list>
       <v-card-text
         v-else-if="!loadingInvitations && !invitationsError"
-        class="text-body-2 text-medium-emphasis"
+        class="text-body-medium text-medium-emphasis"
       >
         No pending invitations.
       </v-card-text>
     </template>
-    <v-card-text v-else class="text-body-2 text-medium-emphasis">
+    <v-card-text v-else class="text-body-medium text-medium-emphasis">
       Workspace admins can view and manage pending invitations.
     </v-card-text>
   </v-card>

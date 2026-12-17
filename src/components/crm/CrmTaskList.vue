@@ -41,7 +41,7 @@ const isCompleted = (task: CrmTask) => task.status.toLowerCase() === 'completed'
   <template v-else-if="groups.length">
     <section v-for="group in groups" :key="group.key">
       <div class="d-flex align-center ga-2 px-5 pt-4 pb-2">
-        <span class="text-overline font-weight-bold">{{ group.title }}</span>
+        <span class="text-label-small text-uppercase font-weight-bold">{{ group.title }}</span>
         <v-chip size="x-small" variant="tonal">{{ group.tasks.length }}</v-chip>
       </div>
 
@@ -113,10 +113,10 @@ const isCompleted = (task: CrmTask) => task.status.toLowerCase() === 'completed'
       color="medium-emphasis"
       class="mb-2"
     />
-    <div class="text-body-1 font-weight-medium">
+    <div class="text-body-large font-weight-medium">
       {{ filter === 'completed' ? 'Nothing completed yet' : 'You’re all caught up' }}
     </div>
-    <div class="text-body-2 text-medium-emphasis mt-1">
+    <div class="text-body-medium text-medium-emphasis mt-1">
       {{
         filter === 'completed'
           ? 'Finished tasks will show up here.'

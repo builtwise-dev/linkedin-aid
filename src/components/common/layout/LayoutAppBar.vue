@@ -25,7 +25,7 @@ defineProps<{
             <v-img v-if="user.photoURL" :src="user.photoURL" :alt="user.displayName || 'User'" />
             <v-icon v-else icon="mdi-account" color="white" size="20" />
           </v-avatar>
-          <span class="text-body-2 font-weight-medium">{{ user.displayName || user.email }}</span>
+          <span class="text-body-medium font-weight-medium">{{ user.displayName || user.email }}</span>
           <v-icon end icon="mdi-chevron-down" />
         </v-btn>
       </template>

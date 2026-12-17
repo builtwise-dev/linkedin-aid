@@ -11,7 +11,7 @@ const onOpenChange = (open: boolean) => {
 <template>
   <v-dialog :model-value="state.open" max-width="440" @update:model-value="onOpenChange">
     <v-card>
-      <v-card-title class="text-h6 text-wrap">{{ state.title }}</v-card-title>
+      <v-card-title class="text-title-large text-wrap">{{ state.title }}</v-card-title>
       <v-card-text v-if="state.message">{{ state.message }}</v-card-text>
       <v-card-actions>
         <v-spacer />

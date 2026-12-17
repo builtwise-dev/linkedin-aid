@@ -24,6 +24,6 @@ watch(
 <template>
   <v-container class="py-12 text-center">
     <v-progress-circular v-if="loading" indeterminate color="primary" />
-    <p v-else class="text-body-1">No workspace is available for this account.</p>
+    <p v-else class="text-body-large">No workspace is available for this account.</p>
   </v-container>
 </template>

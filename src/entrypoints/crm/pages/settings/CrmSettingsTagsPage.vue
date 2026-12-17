@@ -253,7 +253,7 @@ async function confirmRemoveGroup(deleteTags: boolean) {
   <v-container max-width="1000" class="py-8">
     <div class="d-flex align-center justify-space-between flex-wrap ga-4 mb-6">
       <div>
-        <h1 class="text-h5 font-weight-bold">Tags</h1>
+        <h1 class="text-headline-small font-weight-bold">Tags</h1>
 
         <p class="text-body-medium text-medium-emphasis mt-1">
           Label people, companies and deals. Groups keep related tags together and can limit what a

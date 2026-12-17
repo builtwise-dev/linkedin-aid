@@ -63,10 +63,10 @@ function removeDomain(domain: string) {
             </v-avatar>
             <div class="flex-grow-1">
               <div class="d-flex align-center flex-wrap ga-2 mb-1">
-                <h2 class="text-h6 font-weight-bold">Attach AI chat link</h2>
+                <h2 class="text-title-large font-weight-bold">Attach AI chat link</h2>
                 <v-chip size="x-small" variant="tonal" color="primary">CRM plugin</v-chip>
               </div>
-              <p class="text-body-2 text-medium-emphasis mb-0">
+              <p class="text-body-medium text-medium-emphasis mb-0">
                 Keep useful AI conversations connected to the people in your CRM.
               </p>
             </div>
@@ -85,7 +85,7 @@ function removeDomain(domain: string) {
         <v-divider />
 
         <div class="pa-6">
-          <div class="text-subtitle-2 font-weight-bold mb-3">What this plugin adds</div>
+          <div class="text-title-small font-weight-bold mb-3">What this plugin adds</div>
           <div class="feature-list">
             <div class="feature-row">
               <v-icon icon="mdi-dock-window" color="primary" size="20" />
@@ -107,8 +107,8 @@ function removeDomain(domain: string) {
             <v-card-text class="pa-5">
               <div class="d-flex align-start justify-space-between flex-wrap ga-3 mb-1">
                 <div>
-                  <div class="text-subtitle-2 font-weight-bold">Supported websites</div>
-                  <p class="text-body-2 text-medium-emphasis mb-0 mt-1">
+                  <div class="text-title-small font-weight-bold">Supported websites</div>
+                  <p class="text-body-medium text-medium-emphasis mb-0 mt-1">
                     Choose where the attach link action appears. Add any custom domain.
                   </p>
                 </div>
@@ -126,7 +126,7 @@ function removeDomain(domain: string) {
                 >
                   {{ domain }}
                 </v-chip>
-                <span v-if="domains.length === 0" class="text-body-2 text-medium-emphasis">
+                <span v-if="domains.length === 0" class="text-body-medium text-medium-emphasis">
                   No domains added yet.
                 </span>
               </div>
@@ -156,14 +156,14 @@ function removeDomain(domain: string) {
           </v-card>
 
           <div class="fields-preview mt-6">
-            <div class="text-subtitle-2 font-weight-bold mb-1">
+            <div class="text-title-small font-weight-bold mb-1">
               Lead fields added by this plugin
             </div>
-            <p class="text-body-2 text-medium-emphasis mb-3">
+            <p class="text-body-medium text-medium-emphasis mb-3">
               These fields will appear on a lead when the plugin is installed.
             </p>
             <div class="field-row">
-              <span class="text-body-2">AI chat links</span>
+              <span class="text-body-medium">AI chat links</span>
               <v-chip size="x-small" variant="tonal">Link list</v-chip>
             </div>
           </div>
@@ -171,7 +171,7 @@ function removeDomain(domain: string) {
       </v-card-text>
     </v-card>
 
-    <div class="text-caption text-medium-emphasis">
+    <div class="text-body-small text-medium-emphasis">
       The plugin controls are a UI prototype; enabling and domain changes currently stay in this
       page session.
     </div>

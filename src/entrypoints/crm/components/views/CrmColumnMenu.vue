@@ -78,7 +78,7 @@ const canMove = computed(() => props.canMoveLeft || props.canMoveRight);
         <span v-if="sorted" class="column-sort text-primary">
           <v-icon :icon="sorted === 'asc' ? 'mdi-arrow-up' : 'mdi-arrow-down'" size="14" />
 
-          <span v-if="sortPosition" class="text-caption">{{ sortPosition }}</span>
+          <span v-if="sortPosition" class="text-label-medium">{{ sortPosition }}</span>
         </span>
 
         <template #append>

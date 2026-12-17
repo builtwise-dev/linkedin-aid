@@ -203,10 +203,10 @@ const integrations = [
             </v-chip>
           </div>
 
-          <div class="text-caption text-medium-emphasis text-uppercase font-weight-medium mb-1">
+          <div class="text-label-medium text-medium-emphasis text-uppercase font-weight-medium mb-1">
             {{ integration.category }}
           </div>
-          <h2 class="text-subtitle-1 font-weight-bold mb-1">{{ integration.name }}</h2>
+          <h2 class="text-title-medium font-weight-bold mb-1">{{ integration.name }}</h2>
           <p class="integration-description">{{ integration.description }}</p>
         </v-card-text>
       </v-card>
@@ -217,7 +217,7 @@ const integrations = [
         <v-icon icon="mdi-information-outline" class="mt-1" />
         <div>
           <div class="font-weight-bold mb-1">How LinkedIn connects</div>
-          <div class="text-body-2 text-medium-emphasis">
+          <div class="text-body-medium text-medium-emphasis">
             LinkedIn data is captured by the browser extension when you use Sales Navigator. Sign in
             with your account and open LinkedIn to start saving records to this CRM.
           </div>

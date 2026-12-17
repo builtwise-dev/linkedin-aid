@@ -350,8 +350,8 @@ async function removeField(field: FieldDefinition) {
   <v-container max-width="1000" class="py-8">
     <div class="d-flex align-center justify-space-between flex-wrap ga-4 mb-6">
       <div>
-        <h1 class="text-h5 font-weight-bold">Objects and fields</h1>
-        <p class="text-body-2 text-medium-emphasis mt-1">
+        <h1 class="text-headline-small font-weight-bold">Objects and fields</h1>
+        <p class="text-body-medium text-medium-emphasis mt-1">
           Configure the records and fields available in this workspace.
         </p>
       </div>
@@ -394,13 +394,13 @@ async function removeField(field: FieldDefinition) {
       >
         <v-expansion-panel-title>
           <div class="d-flex align-center ga-3">
-            <span class="text-subtitle-1 font-weight-medium">{{ object.pluralLabel }}</span>
+            <span class="text-title-medium font-weight-medium">{{ object.pluralLabel }}</span>
             <v-chip size="small" variant="tonal">{{ object.kind }}</v-chip>
-            <span class="text-caption text-medium-emphasis">{{ object.fields.length }} fields</span>
+            <span class="text-label-medium text-medium-emphasis">{{ object.fields.length }} fields</span>
           </div>
         </v-expansion-panel-title>
         <v-expansion-panel-text>
-          <p v-if="object.description" class="text-body-2 text-medium-emphasis mb-3">
+          <p v-if="object.description" class="text-body-medium text-medium-emphasis mb-3">
             {{ object.description }}
           </p>
           <v-table density="comfortable">
@@ -547,7 +547,7 @@ async function removeField(field: FieldDefinition) {
           </template>
 
           <template v-else-if="dialog === 'defaultTags' && editingField">
-            <p class="text-body-2 text-medium-emphasis mb-4">
+            <p class="text-body-medium text-medium-emphasis mb-4">
               New records get these tags in “{{ editingField.label }}”.
             </p>
 

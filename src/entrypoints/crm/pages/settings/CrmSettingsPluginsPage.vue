@@ -38,9 +38,9 @@ const plugins = [
             </v-avatar>
             <v-chip size="x-small" variant="tonal" color="primary">{{ plugin.status }}</v-chip>
           </div>
-          <h2 class="text-subtitle-1 font-weight-bold mb-1">{{ plugin.name }}</h2>
+          <h2 class="text-title-medium font-weight-bold mb-1">{{ plugin.name }}</h2>
           <p class="plugin-description">{{ plugin.description }}</p>
-          <div class="d-flex align-center text-primary text-body-2 font-weight-medium mt-5">
+          <div class="d-flex align-center text-primary text-body-medium font-weight-medium mt-5">
             View plugin
             <v-icon icon="mdi-arrow-right" size="16" class="ml-1" />
           </div>

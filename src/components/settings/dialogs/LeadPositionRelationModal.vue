@@ -185,7 +185,7 @@ const getCompanyFromMap = (urn: string): OptionalDeepReadonly<Company> | null =>
   <v-dialog v-model="show" max-width="700" scrollable>
     <v-card v-if="lead">
       <v-toolbar color="#0073b1" theme="dark" density="compact">
-        <v-toolbar-title class="text-subtitle-1">
+        <v-toolbar-title class="text-title-medium">
           Manage Position Relations: {{ leadName }}
         </v-toolbar-title>
         <v-btn icon="mdi-close" variant="text" @click="show = false"></v-btn>
@@ -193,7 +193,7 @@ const getCompanyFromMap = (urn: string): OptionalDeepReadonly<Company> | null =>
 
       <v-card-text>
         <div class="mb-4">
-          <p class="text-body-2 mb-2">
+          <p class="text-body-medium mb-2">
             Assign companies to specific positions to override their primary company.
             Suggestions are prioritized by search session relations and common names.
           </p>
@@ -206,7 +206,7 @@ const getCompanyFromMap = (urn: string): OptionalDeepReadonly<Company> | null =>
                 <v-list-item-title class="font-weight-bold">{{ pos.title }}</v-list-item-title>
                 <v-list-item-subtitle>
                   Original: {{ pos.companyName }}
-                  <span class="text-caption text-grey">({{ pos.companyUrn || 'No URN' }})</span>
+                  <span class="text-body-small text-grey">({{ pos.companyUrn || 'No URN' }})</span>
                 </v-list-item-subtitle>
 
                 <div class="mt-2">
@@ -235,7 +235,7 @@ const getCompanyFromMap = (urn: string): OptionalDeepReadonly<Company> | null =>
                           <span :class="{'text-primary font-weight-bold': item.score > 0}">
                             {{ item.type }}
                           </span>
-                          <span class="text-caption ml-2">({{ item.urn }})</span>
+                          <span class="text-body-small ml-2">({{ item.urn }})</span>
                         </template>
                       </v-list-item>
                     </template>
@@ -246,7 +246,7 @@ const getCompanyFromMap = (urn: string): OptionalDeepReadonly<Company> | null =>
                   <div v-if="getCompanyFromMap(selectedRelations[pos.posId])" class="preview-box">
                     <CompanyPreview :company="getCompanyFromMap(selectedRelations[pos.posId])!" dense show-expiration />
                   </div>
-                  <div v-else class="text-caption text-grey italic">
+                  <div v-else class="text-body-small text-grey italic">
                     <v-icon icon="mdi-information-outline" size="14" class="mr-1" />
                     Company data not yet stored in database.
                   </div>

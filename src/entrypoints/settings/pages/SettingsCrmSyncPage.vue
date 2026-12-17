@@ -72,7 +72,7 @@ watch(selectedWorkspace, (workspace) => {
         </template>
       </v-select>
 
-      <p v-if="!loading && !workspaces.length" class="text-body-2 text-medium-emphasis mt-3">
+      <p v-if="!loading && !workspaces.length" class="text-body-medium text-medium-emphasis mt-3">
         Sign in and create or join a workspace to use CRM in the popup.
       </p>
     </v-card-text>

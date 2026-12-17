@@ -137,8 +137,8 @@ const totalActions = computed(() =>
         <v-avatar color="primary" variant="tonal" size="48" class="mb-3">
           <v-icon icon="mdi-radar" />
         </v-avatar>
-        <div class="text-subtitle-1 font-weight-medium">No triggered actions yet</div>
-        <div class="text-body-2 text-medium-emphasis mt-1" style="max-width: 520px">
+        <div class="text-title-medium font-weight-medium">No triggered actions yet</div>
+        <div class="text-body-medium text-medium-emphasis mt-1" style="max-width: 520px">
           When monitoring detects a selected signal, its related recommendation will appear here.
           You’ll be able to turn it into a task.
         </div>
@@ -182,13 +182,13 @@ const totalActions = computed(() =>
           <v-divider />
           <v-list lines="two" class="py-0">
             <v-list-item v-for="action in group.actions" :key="action.title" class="py-2">
-              <v-list-item-title class="text-body-2 font-weight-medium">
+              <v-list-item-title class="text-body-medium font-weight-medium">
                 {{ action.title }}
               </v-list-item-title>
               <v-list-item-subtitle class="text-wrap mt-1">
                 {{ action.description }}
                 <br />
-                <span class="text-caption">Useful when: {{ action.when }}</span>
+                <span class="text-body-small">Useful when: {{ action.when }}</span>
               </v-list-item-subtitle>
               <template #append>
                 <v-chip size="small" variant="tonal" color="default">0</v-chip>

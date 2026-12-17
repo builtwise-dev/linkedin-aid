@@ -186,7 +186,7 @@ const resetToDefaults = async () => {
 <template>
   <div>
     <div class="intro-section mb-4">
-      <p class="text-body-2 text-medium-emphasis">
+      <p class="text-body-medium text-medium-emphasis">
         Configure the format of lead titles used in the Copy Modal. These help you organize leads in
         your CRM or notes.
       </p>
@@ -194,7 +194,7 @@ const resetToDefaults = async () => {
 
     <v-card title="Live Preview" class="mb-4">
       <v-card-text>
-        <div class="text-caption text-medium-emphasis mb-2">
+        <div class="text-body-small text-medium-emphasis mb-2">
           How the lead title looks with current defaults:
         </div>
         <AppPreviewBox mini wrap-text>
@@ -205,7 +205,7 @@ const resetToDefaults = async () => {
 
     <v-card ref="targetCard" title="Title Targets" class="mb-4">
       <v-card-text>
-        <div class="text-caption text-medium-emphasis mb-4">
+        <div class="text-body-small text-medium-emphasis mb-4">
           Targets represent the type of lead's business (e.g. SaaS, Agency).
         </div>
         <div class="editable-list">
@@ -213,24 +213,24 @@ const resetToDefaults = async () => {
             <v-col
               cols="auto"
               style="width: 52px"
-              class="text-center text-caption font-weight-bold text-medium-emphasis text-uppercase"
+              class="text-center text-label-medium font-weight-bold text-medium-emphasis text-uppercase"
             >
               Default
             </v-col>
             <v-col
               cols="auto"
               style="width: 60px"
-              class="text-center text-caption font-weight-bold text-medium-emphasis text-uppercase"
+              class="text-center text-label-medium font-weight-bold text-medium-emphasis text-uppercase"
             >
               Emoji
             </v-col>
-            <v-col class="text-caption font-weight-bold text-medium-emphasis text-uppercase">
+            <v-col class="text-label-medium font-weight-bold text-medium-emphasis text-uppercase">
               Label
             </v-col>
             <v-col
               cols="auto"
               style="width: 110px"
-              class="text-right text-caption font-weight-bold text-medium-emphasis text-uppercase pr-1"
+              class="text-right text-label-medium font-weight-bold text-medium-emphasis text-uppercase pr-1"
             >
               Actions
             </v-col>
@@ -318,7 +318,7 @@ const resetToDefaults = async () => {
 
     <v-card ref="stateCard" title="Title States" class="mb-4">
       <v-card-text>
-        <div class="text-caption text-medium-emphasis mb-4">
+        <div class="text-body-small text-medium-emphasis mb-4">
           States represent your current interaction status with the lead.
         </div>
         <div class="editable-list">
@@ -326,24 +326,24 @@ const resetToDefaults = async () => {
             <v-col
               cols="auto"
               style="width: 52px"
-              class="text-center text-caption font-weight-bold text-medium-emphasis text-uppercase"
+              class="text-center text-label-medium font-weight-bold text-medium-emphasis text-uppercase"
             >
               Default
             </v-col>
             <v-col
               cols="auto"
               style="width: 60px"
-              class="text-center text-caption font-weight-bold text-medium-emphasis text-uppercase"
+              class="text-center text-label-medium font-weight-bold text-medium-emphasis text-uppercase"
             >
               Emoji
             </v-col>
-            <v-col class="text-caption font-weight-bold text-medium-emphasis text-uppercase">
+            <v-col class="text-label-medium font-weight-bold text-medium-emphasis text-uppercase">
               Label
             </v-col>
             <v-col
               cols="auto"
               style="width: 110px"
-              class="text-right text-caption font-weight-bold text-medium-emphasis text-uppercase pr-1"
+              class="text-right text-label-medium font-weight-bold text-medium-emphasis text-uppercase pr-1"
             >
               Actions
             </v-col>

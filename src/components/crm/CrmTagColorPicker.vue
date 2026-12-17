@@ -6,7 +6,7 @@ const color = defineModel<string>({ required: true });
 
 <template>
   <fieldset class="color-picker">
-    <legend class="text-body-2 mb-2">Color</legend>
+    <legend class="text-body-medium mb-2">Color</legend>
 
     <div role="radiogroup" aria-label="Tag color" class="d-flex flex-wrap ga-2">
       <v-tooltip

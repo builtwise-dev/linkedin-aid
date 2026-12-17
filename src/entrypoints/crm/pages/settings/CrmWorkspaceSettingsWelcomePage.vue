@@ -74,8 +74,8 @@ const submitWorkspace = async () => {
         <v-avatar color="primary" variant="tonal" size="56" class="mb-4">
           <v-icon icon="mdi-account-group-outline" size="28" />
         </v-avatar>
-        <div class="text-h6 mb-2">No workspaces yet</div>
-        <p class="text-body-2 text-medium-emphasis">
+        <div class="text-title-large mb-2">No workspaces yet</div>
+        <p class="text-body-medium text-medium-emphasis">
           Create a workspace to organize CRM data and invite teammates.
         </p>
         <v-btn
@@ -94,7 +94,7 @@ const submitWorkspace = async () => {
   <v-dialog v-model="createDialog" max-width="480">
     <v-card title="Create workspace" rounded="xl">
       <v-card-text>
-        <p class="text-body-2 text-medium-emphasis mb-4">
+        <p class="text-body-medium text-medium-emphasis mb-4">
           Workspaces keep your CRM data and team access organized.
         </p>
         <v-text-field

@@ -31,10 +31,10 @@ const { user } = useAuth();
                     <v-icon v-else icon="mdi-account" color="white" size="28" />
                   </v-avatar>
                   <div>
-                    <div class="text-subtitle-1 font-weight-medium">
+                    <div class="text-title-medium font-weight-medium">
                       {{ user.displayName || 'Authorized User' }}
                     </div>
-                    <div class="text-body-2 text-medium-emphasis">{{ user.email }}</div>
+                    <div class="text-body-medium text-medium-emphasis">{{ user.email }}</div>
                   </div>
                 </div>
                 <DeleteAccountDialog>
@@ -51,7 +51,7 @@ const { user } = useAuth();
                 </DeleteAccountDialog>
               </div>
             </template>
-            <div v-else class="text-body-2 text-medium-emphasis">
+            <div v-else class="text-body-medium text-medium-emphasis">
               Profile details are unavailable.
             </div>
           </v-card-text>

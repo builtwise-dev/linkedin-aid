@@ -61,16 +61,16 @@ function formatAmount(deal: Deal) {
           </v-list>
         </v-menu>
       </div>
-      <div class="text-body-2 mt-2">
+      <div class="text-body-medium mt-2">
         <v-icon icon="mdi-domain" size="small" class="mr-1" />
         {{ deal.company.name }}
       </div>
-      <div class="text-body-2 mt-2">{{ formatAmount(deal) }}</div>
-      <div v-if="deal.people.length" class="text-caption text-medium-emphasis mt-2">
+      <div class="text-body-medium mt-2">{{ formatAmount(deal) }}</div>
+      <div v-if="deal.people.length" class="text-body-small text-medium-emphasis mt-2">
         <v-icon icon="mdi-account-multiple-outline" size="small" class="mr-1" />
         {{ deal.people.map(({ person }) => personName(person)).join(', ') }}
       </div>
-      <div v-if="deal.expectedCloseAt" class="text-caption text-medium-emphasis mt-2">
+      <div v-if="deal.expectedCloseAt" class="text-body-small text-medium-emphasis mt-2">
         Expected {{ new Date(deal.expectedCloseAt).toLocaleDateString() }}
       </div>
       <v-select

@@ -78,8 +78,8 @@ const respondToInvitation = async (invitationId: string, response: 'accept' | 'd
         <v-avatar color="secondary" variant="tonal" size="56" class="mb-4">
           <v-icon icon="mdi-email-check-outline" size="28" />
         </v-avatar>
-        <div class="text-h6 mb-2">You’re all caught up</div>
-        <p class="text-body-2 text-medium-emphasis">You have no pending workspace invitations.</p>
+        <div class="text-title-large mb-2">You’re all caught up</div>
+        <p class="text-body-medium text-medium-emphasis">You have no pending workspace invitations.</p>
       </v-card-text>
     </v-card>
   </v-container>

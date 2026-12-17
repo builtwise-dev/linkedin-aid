@@ -45,7 +45,7 @@ const handleDelete = async () => {
     </template>
 
     <v-card>
-      <v-card-title class="text-h6">Delete account?</v-card-title>
+      <v-card-title class="text-title-large">Delete account?</v-card-title>
       <v-card-text>
         <p class="mb-3">
           This permanently deletes your sign-in account, workspaces, and CRM data. Locally stored

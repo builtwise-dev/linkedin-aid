@@ -75,7 +75,7 @@ function moveRule(index: number, offset: number) {
 
     <v-card min-width="480" max-width="560">
       <v-card-item>
-        <v-card-title class="text-subtitle-1">Sort</v-card-title>
+        <v-card-title class="text-title-medium">Sort</v-card-title>
 
         <v-card-subtitle v-if="sorts.length > 1">
           Records are sorted by the first rule, then by the next ones to break ties.
@@ -83,12 +83,12 @@ function moveRule(index: number, offset: number) {
       </v-card-item>
 
       <v-card-text class="pt-0">
-        <div v-if="!sorts.length" class="text-body-2 text-medium-emphasis py-2">
+        <div v-if="!sorts.length" class="text-body-medium text-medium-emphasis py-2">
           No sorting applied. Records keep their original order.
         </div>
 
         <div v-for="(rule, index) in sorts" :key="rule.id" class="sort-row">
-          <span class="text-body-2 text-medium-emphasis">
+          <span class="text-body-medium text-medium-emphasis">
             {{ index === 0 ? 'Sort by' : 'then by' }}
           </span>
 

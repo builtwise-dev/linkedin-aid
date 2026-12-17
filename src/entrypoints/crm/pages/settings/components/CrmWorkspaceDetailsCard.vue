@@ -99,13 +99,13 @@ const removeWorkspace = async () => {
         </v-btn>
       </div>
       <div class="d-flex align-center ga-2 mt-4">
-        <span class="text-body-2 text-medium-emphasis">Your role:</span>
+        <span class="text-body-medium text-medium-emphasis">Your role:</span>
         <v-chip color="primary" variant="tonal" size="small" class="text-capitalize">
           {{ workspace.role }}
         </v-chip>
         <span
           v-if="!hasWorkspaceAdminAccess(workspace.role)"
-          class="text-body-2 text-medium-emphasis"
+          class="text-body-medium text-medium-emphasis"
         >
           Only the owner or a workspace admin can change its name.
         </span>
@@ -113,8 +113,8 @@ const removeWorkspace = async () => {
       <v-divider class="my-5" />
       <div class="d-flex flex-column flex-sm-row align-sm-center justify-space-between ga-3">
         <div>
-          <div class="text-subtitle-2">Delete workspace</div>
-          <div class="text-body-2 text-medium-emphasis">
+          <div class="text-title-small">Delete workspace</div>
+          <div class="text-body-medium text-medium-emphasis">
             Deleting a workspace permanently removes its data.
             <template v-if="workspace.role === 'owner' && ownedWorkspaceCount <= 1">
               Your last self-owned workspace cannot be deleted.

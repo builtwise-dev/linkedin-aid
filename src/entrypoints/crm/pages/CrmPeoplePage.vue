@@ -70,7 +70,7 @@ function openCompanies(recordId: unknown) {
 
           <div
             v-if="record.currentTitle || record.headline"
-            class="text-caption text-medium-emphasis text-truncate person-subtitle"
+            class="text-body-small text-medium-emphasis text-truncate person-subtitle"
           >
             {{ record.currentTitle || record.headline }}
           </div>

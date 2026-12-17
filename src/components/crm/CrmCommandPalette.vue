@@ -205,7 +205,7 @@ defineExpose({ openPalette });
     <template #append>
       <v-divider />
       <div
-        class="d-flex justify-end justify-items-center ga-4 px-5 py-3 text-caption text-medium-emphasis"
+        class="d-flex justify-end justify-items-center ga-4 px-5 py-3 text-body-small text-medium-emphasis"
       >
         <span>
           <v-hotkey keys="arrowup" display-mode="symbol" platform="auto" />

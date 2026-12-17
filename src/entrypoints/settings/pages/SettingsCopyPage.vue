@@ -320,7 +320,7 @@ watch(localBulkCopySettings, async (newValue) => {
 
         <v-row align="center">
           <v-col cols="12" sm="8">
-            <div class="text-caption text-medium-emphasis mb-1">View Mode</div>
+            <div class="text-body-small text-medium-emphasis mb-1">View Mode</div>
             <v-btn-toggle
               v-model="localCopySettings.viewMode"
               mandatory
@@ -343,7 +343,7 @@ watch(localBulkCopySettings, async (newValue) => {
 
     <v-card title="Bulk Copy Preferences">
       <v-card-text>
-        <div class="text-caption text-medium-emphasis mb-1">Primary Action</div>
+        <div class="text-body-small text-medium-emphasis mb-1">Primary Action</div>
         <v-radio-group
           v-model="localBulkCopySettings.primaryAction"
           hide-details
@@ -355,7 +355,7 @@ watch(localBulkCopySettings, async (newValue) => {
             <template #label>
               <div>
                 <div>{{ opt.title }}</div>
-                <div class="text-caption text-medium-emphasis">{{ opt.subtitle }}</div>
+                <div class="text-body-small text-medium-emphasis">{{ opt.subtitle }}</div>
               </div>
             </template>
           </v-radio>
@@ -374,7 +374,7 @@ watch(localBulkCopySettings, async (newValue) => {
 
         <v-row align="center">
           <v-col cols="12" sm="8">
-            <div class="text-caption text-medium-emphasis mb-1">View Mode</div>
+            <div class="text-body-small text-medium-emphasis mb-1">View Mode</div>
             <v-btn-toggle
               v-model="localBulkCopySettings.viewMode"
               mandatory

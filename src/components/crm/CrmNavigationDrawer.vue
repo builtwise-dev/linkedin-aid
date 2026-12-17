@@ -54,7 +54,7 @@ const navigation: NavigationGroup[] = [
             <v-icon icon="mdi-linkedin" color="white" />
           </v-avatar>
         </template>
-        <v-list-item-title class="text-subtitle-1 font-weight-bold">LinkedIn AID</v-list-item-title>
+        <v-list-item-title class="text-title-medium font-weight-bold">LinkedIn AID</v-list-item-title>
         <v-list-item-subtitle>CRM workspace</v-list-item-subtitle>
       </v-list-item>
       <div class="px-3 pb-2">

@@ -109,17 +109,17 @@ function clearRules() {
 
     <v-card min-width="640" max-width="760">
       <v-card-item>
-        <v-card-title class="text-subtitle-1">Filters</v-card-title>
+        <v-card-title class="text-title-medium">Filters</v-card-title>
       </v-card-item>
 
       <v-card-text class="pt-0">
-        <div v-if="!filters.length" class="text-body-2 text-medium-emphasis py-2">
+        <div v-if="!filters.length" class="text-body-medium text-medium-emphasis py-2">
           No filters applied. Add a filter to narrow the records in this view.
         </div>
 
         <div v-for="(rule, index) in filters" :key="rule.id" class="filter-row">
           <div class="filter-conjunction">
-            <span v-if="index === 0" class="text-body-2 text-medium-emphasis">Where</span>
+            <span v-if="index === 0" class="text-body-medium text-medium-emphasis">Where</span>
 
             <v-select
               v-else-if="index === 1"
@@ -131,7 +131,7 @@ function clearRules() {
               hide-details
             />
 
-            <span v-else class="text-body-2 text-medium-emphasis">
+            <span v-else class="text-body-medium text-medium-emphasis">
               {{ conjunction === 'and' ? 'And' : 'Or' }}
             </span>
           </div>

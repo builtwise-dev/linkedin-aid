@@ -167,7 +167,7 @@ function visibleCardFields(record: CrmViewRecord) {
               </dt>
 
               <dd
-                class="text-body-2 text-truncate"
+                class="text-body-medium text-truncate"
                 :title="formatFieldValue(record[field.key], field)"
               >
                 {{ formatFieldValue(record[field.key], field) }}

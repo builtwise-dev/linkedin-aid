@@ -64,7 +64,7 @@ const navigation = [
             <v-icon icon="mdi-linkedin" color="white" />
           </v-avatar>
         </template>
-        <v-list-item-title class="text-subtitle-1 font-weight-bold">CRM settings</v-list-item-title>
+        <v-list-item-title class="text-title-medium font-weight-bold">CRM settings</v-list-item-title>
         <v-list-item-subtitle>Manage your CRM</v-list-item-subtitle>
       </v-list-item>
       <v-divider />

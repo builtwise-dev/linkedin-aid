@@ -82,7 +82,7 @@ const {
                   @update:model-value="setClassification(company.id, $event)"
                 />
               </div>
-              <div class="text-caption text-medium-emphasis">
+              <div class="text-body-small text-medium-emphasis">
                 {{ formatCrmDate(company.updatedAt) }}
               </div>
               <v-btn

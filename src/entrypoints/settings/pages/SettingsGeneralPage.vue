@@ -39,10 +39,10 @@ const resetLocalSettings = async () => {
                 <v-icon v-else icon="mdi-account" color="white" size="28" />
               </v-avatar>
               <div>
-                <div class="text-subtitle-1 font-weight-medium">
+                <div class="text-title-medium font-weight-medium">
                   {{ user.displayName || 'Authorized User' }}
                 </div>
-                <div class="text-body-2 text-medium-emphasis">
+                <div class="text-body-medium text-medium-emphasis">
                   {{ user.email }}
                 </div>
               </div>
