@@ -4,6 +4,6 @@ import type { CrmTask } from '@/types/crm/data';
 import { useCrmQuery } from '@/composables/crm/useCrmQuery';
 
 export function useCrmTasks(enabled: MaybeRefOrGetter<boolean> = true) {
-  const query = useCrmQuery<CrmTask[]>(crmTasksSource, enabled);
+  const query = useCrmQuery<CrmTask[]>(crmTasksSource, { enabled });
   return { ...query, records: computed(() => query.result.value?.crmTasks ?? []) };
 }

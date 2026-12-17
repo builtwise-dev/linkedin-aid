@@ -12,7 +12,8 @@ import fieldDeletionImpactSource from '@/graphql/operations/crm-field-deletion-i
 import updateFieldDefaultSource from '@/graphql/operations/update-crm-field-default.graphql?raw';
 import CrmTagsInput from '@/components/crm/CrmTagsInput.vue';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
-import { useCrmWorkspaces } from '@/composables/crm/useCrmWorkspaces';
+import { useCrmSettingsWorkspace } from '@/composables/crm/useCrmSettingsWorkspace';
+import CrmSettingsWorkspaceSelect from '@/components/crm/CrmSettingsWorkspaceSelect.vue';
 import { useCrmTagGroups, useCrmTags } from '@/composables/crm/useCrmTags';
 import type { CrmTagChoice } from '@/types/crm/data';
 import { tagChoiceConflicts } from '@/helpers/crm-tag-choice-helper';
@@ -49,11 +50,10 @@ interface ObjectDefinition {
   fields: FieldDefinition[];
 }
 
-const { workspaces, loading: workspacesLoading } = useCrmWorkspaces();
-const { records: tagGroups } = useCrmTagGroups();
-const { records: tags, refetch: refetchTags } = useCrmTags();
+const { workspaces, workspacesLoading, workspaceId, canManage } = useCrmSettingsWorkspace();
+const { records: tagGroups } = useCrmTagGroups({ workspaceId });
+const { records: tags, refetch: refetchTags } = useCrmTags({ workspaceId });
 const { confirmAction } = useConfirmDialog();
-const workspaceId = ref('');
 const definitions = ref<ObjectDefinition[]>([]);
 const loading = ref(false);
 const errorMessage = ref('');
@@ -88,10 +88,6 @@ const dataSources = [
   { title: 'AI enrichment', value: 'ai' },
   { title: 'System', value: 'system' },
 ];
-const canManage = computed(() => {
-  const workspace = workspaces.value.find((item) => item.id === workspaceId.value);
-  return workspace?.role === 'owner' || workspace?.role === 'admin';
-});
 const relationCardinalities = [
   { title: 'One to one', value: 'one_to_one' },
   { title: 'One to many', value: 'one_to_many' },
@@ -125,15 +121,6 @@ function describeDefaultTags(field: FieldDefinition) {
     .filter(Boolean)
     .join(', ');
 }
-
-watch(
-  workspaces,
-  (items) => {
-    if (!items.some((item) => item.id === workspaceId.value))
-      workspaceId.value = items[0]?.id ?? '';
-  },
-  { immediate: true },
-);
 
 async function loadDefinitions() {
   if (!workspaceId.value) {
@@ -368,15 +355,9 @@ async function removeField(field: FieldDefinition) {
           Configure the records and fields available in this workspace.
         </p>
       </div>
-      <v-select
+      <CrmSettingsWorkspaceSelect
         v-model="workspaceId"
-        :items="workspaces"
-        item-title="name"
-        item-value="id"
-        label="Workspace"
-        density="comfortable"
-        hide-details
-        style="max-width: 260px"
+        :workspaces="workspaces"
         :loading="workspacesLoading"
       />
     </div>

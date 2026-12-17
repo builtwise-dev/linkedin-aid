@@ -315,8 +315,8 @@ export function useCrmPeopleList() {
   }
 
   const hasTagsFields = computed(() => objectFields.value.some((field) => field.type === 'tags'));
-  const tagsQuery = useCrmTags(hasTagsFields);
-  const tagGroupsQuery = useCrmTagGroups(hasTagsFields);
+  const tagsQuery = useCrmTags({ enabled: hasTagsFields });
+  const tagGroupsQuery = useCrmTagGroups({ enabled: hasTagsFields });
 
   const viewFields = computed(() =>
     objectFields.value.map((field) =>

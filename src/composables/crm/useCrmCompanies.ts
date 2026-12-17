@@ -11,7 +11,7 @@ import type { CrmCompany } from '@/types/crm/data';
 import { useCrmQuery } from '@/composables/crm/useCrmQuery';
 
 export function useCrmCompanies(enabled: MaybeRefOrGetter<boolean> = true) {
-  const query = useCrmQuery<CrmCompany[]>(crmCompaniesSource, enabled);
+  const query = useCrmQuery<CrmCompany[]>(crmCompaniesSource, { enabled });
   return { ...query, records: computed(() => query.result.value?.companies ?? []) };
 }
 

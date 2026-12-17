@@ -13,7 +13,7 @@ import type { LinkedInPersonIds } from '@/helpers/crm-person-helper';
 import { useCrmQuery } from '@/composables/crm/useCrmQuery';
 
 export function useCrmPeople(enabled: MaybeRefOrGetter<boolean> = true) {
-  const query = useCrmQuery<CrmPerson[]>(crmPeopleSource, enabled);
+  const query = useCrmQuery<CrmPerson[]>(crmPeopleSource, { enabled });
   return { ...query, records: computed(() => query.result.value?.people ?? []) };
 }
 
