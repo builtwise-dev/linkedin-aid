@@ -8,6 +8,8 @@ const props = defineProps<{
   tag: CrmTag | null;
   groups: CrmTagGroup[];
   saving: boolean;
+  /** Group preselected for a new tag. */
+  defaultGroupId?: string | null;
 }>();
 
 const isOpen = defineModel<boolean>('open', { required: true });
@@ -24,7 +26,7 @@ watch(isOpen, (open) => {
   form.name = props.tag?.name ?? '';
   form.color = props.tag?.color ?? defaultCrmTagColor;
   form.description = props.tag?.description ?? '';
-  form.groupId = props.tag?.groupId ?? null;
+  form.groupId = (props.tag ? props.tag.groupId : props.defaultGroupId) ?? null;
 });
 
 function save() {
@@ -52,7 +54,9 @@ function save() {
             :items="groups"
             item-title="name"
             item-value="id"
-            label="Group (optional)"
+            label="Group"
+            placeholder="No group"
+            persistent-placeholder
             variant="outlined"
             clearable
           />

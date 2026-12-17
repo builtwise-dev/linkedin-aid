@@ -9,8 +9,6 @@ const CrmActionsPage = () => import('../pages/CrmActionsPage.vue');
 const CrmSignalsPage = () => import('../pages/CrmSignalsPage.vue');
 const CrmWorkspacePage = () => import('../pages/CrmWorkspacePage.vue');
 const CrmTasksPage = () => import('../pages/CrmTasksPage.vue');
-const CrmOrganizePage = () => import('../pages/CrmOrganizePage.vue');
-const CrmTagsPage = () => import('../pages/CrmTagsPage.vue');
 const CrmDealsPage = () => import('../pages/CrmDealsPage.vue');
 const CrmWorkspaceEntryPage = () => import('../pages/CrmWorkspaceEntryPage.vue');
 
@@ -31,14 +29,6 @@ export const workspaceRoutes = defineRoutes([
         name: 'crm-companies',
         component: CrmCompaniesPage,
         meta: { title: 'Companies' },
-      },
-      {
-        path: 'organize',
-        component: CrmOrganizePage,
-        children: [
-          { path: '', name: 'crm-organize', redirect: { name: 'crm-tags' } },
-          { path: 'tags', name: 'crm-tags', component: CrmTagsPage, meta: { title: 'Tags' } },
-        ],
       },
       {
         path: 'tasks',

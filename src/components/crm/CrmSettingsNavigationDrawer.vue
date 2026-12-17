@@ -36,6 +36,7 @@ const navigation = [
         icon: 'mdi-view-grid-outline',
         to: { name: 'crm-settings-objects' },
       },
+      { title: 'Tags', icon: 'mdi-tag-multiple-outline', to: { name: 'crm-settings-tags' } },
       {
         title: 'Subscription',
         icon: 'mdi-credit-card-outline',

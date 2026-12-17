@@ -1,84 +1,103 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { CrmTag } from '@/types/crm/data';
+import type { CrmTag, CrmTagGroup } from '@/types/crm/data';
 
-const props = defineProps<{ tag: CrmTag }>();
+const props = defineProps<{
+  tag: CrmTag;
+  groups: CrmTagGroup[];
+}>();
 
 const emit = defineEmits<{
   edit: [tag: CrmTag];
   delete: [tag: CrmTag];
+  move: [tag: CrmTag, groupId: string | null];
 }>();
 
 const pluralize = (count: number, singular: string, plural: string) =>
   `${count} ${count === 1 ? singular : plural}`;
 
-const counts = computed(() => [
-  {
-    key: 'people',
-    icon: 'mdi-account-multiple-outline',
-    value: props.tag.peopleCount,
-    label: pluralize(props.tag.peopleCount, 'person', 'people'),
-  },
-  {
-    key: 'companies',
-    icon: 'mdi-domain',
-    value: props.tag.companiesCount,
-    label: pluralize(props.tag.companiesCount, 'company', 'companies'),
-  },
-  {
-    key: 'deals',
-    icon: 'mdi-handshake-outline',
-    value: props.tag.dealsCount,
-    label: pluralize(props.tag.dealsCount, 'deal', 'deals'),
-  },
-  {
-    key: 'fields',
-    icon: 'mdi-form-select',
-    value: props.tag.fieldValuesCount,
-    label: `${pluralize(props.tag.fieldValuesCount, 'record', 'records')} in custom tags fields`,
-  },
+// Only the places the tag is used, so an unused tag reads as such.
+const usage = computed(() => {
+  const parts = [
+    props.tag.peopleCount && pluralize(props.tag.peopleCount, 'person', 'people'),
+    props.tag.companiesCount && pluralize(props.tag.companiesCount, 'company', 'companies'),
+    props.tag.dealsCount && pluralize(props.tag.dealsCount, 'deal', 'deals'),
+    props.tag.fieldValuesCount && `${props.tag.fieldValuesCount} in tags fields`,
+  ].filter(Boolean);
+
+  return parts.length ? parts.join(' · ') : 'Not used';
+});
+
+const moveTargets = computed(() => [
+  ...props.groups
+    .filter((group) => group.id !== props.tag.groupId)
+    .map((group) => ({ id: group.id as string | null, name: group.name })),
+  ...(props.tag.groupId ? [{ id: null, name: 'No group' }] : []),
 ]);
 </script>
 
 <template>
-  <v-list-item :title="tag.name" :subtitle="tag.description ?? undefined">
+  <v-list-item
+    :title="tag.name"
+    :subtitle="tag.description ?? undefined"
+    :aria-label="`Edit ${tag.name}`"
+    class="tag-row"
+    @click="emit('edit', tag)"
+  >
     <template #prepend>
-      <v-avatar :color="tag.color" size="14" class="mr-3" />
+      <v-avatar :color="tag.color" size="12" class="mr-4" />
     </template>
 
     <template #append>
-      <div class="d-flex align-center ga-1 mr-2">
-        <v-tooltip v-for="count in counts" :key="count.key" :text="count.label" location="top">
-          <template #activator="{ props: tooltipProps }">
-            <v-chip
-              v-bind="tooltipProps"
-              size="small"
-              variant="tonal"
-              :prepend-icon="count.icon"
-              :aria-label="count.label"
-              :class="{ 'text-medium-emphasis': !count.value }"
-            >
-              {{ count.value }}
-            </v-chip>
+      <span class="text-body-medium text-medium-emphasis text-no-wrap mr-2">
+        {{ usage }}
+      </span>
+
+      <v-menu location="bottom end">
+        <template #activator="{ props: menuProps }">
+          <v-btn
+            v-bind="menuProps"
+            icon="mdi-dots-vertical"
+            variant="text"
+            size="small"
+            :aria-label="`Actions for ${tag.name}`"
+            @click.stop
+          />
+        </template>
+
+        <v-list density="compact" min-width="220" max-height="420">
+          <v-list-item prepend-icon="mdi-pencil-outline" title="Edit" @click="emit('edit', tag)" />
+
+          <template v-if="moveTargets.length">
+            <v-divider class="my-1" />
+
+            <v-list-subheader>Move to</v-list-subheader>
+
+            <v-list-item
+              v-for="target in moveTargets"
+              :key="target.id ?? 'none'"
+              :prepend-icon="target.id ? 'mdi-folder-outline' : 'mdi-folder-remove-outline'"
+              :title="target.name"
+              @click="emit('move', tag, target.id)"
+            />
           </template>
-        </v-tooltip>
-      </div>
 
-      <v-btn
-        icon="mdi-pencil-outline"
-        variant="text"
-        size="small"
-        :aria-label="`Edit ${tag.name}`"
-        @click="emit('edit', tag)"
-      />
+          <v-divider class="my-1" />
 
-      <v-btn
-        icon="mdi-delete-outline"
-        variant="text"
-        size="small"
-        :aria-label="`Delete ${tag.name}`"
-        @click="emit('delete', tag)"
-      />
+          <v-list-item
+            prepend-icon="mdi-delete-outline"
+            title="Delete"
+            base-color="error"
+            @click="emit('delete', tag)"
+          />
+        </v-list>
+      </v-menu>
     </template>
   </v-list-item>
 </template>
+
+<style scoped>
+.tag-row {
+  min-height: 56px;
+}
+</style>

@@ -40,7 +40,7 @@ const assignmentsText = computed(() =>
         <v-skeleton-loader v-if="loading || !impact" type="paragraph" />
 
         <template v-else>
-          <p class="text-body-2">
+          <p class="text-body-medium">
             <template v-if="!tagCount">The group has no tags.</template>
 
             <template v-else-if="deleteTags">
@@ -59,11 +59,11 @@ const assignmentsText = computed(() =>
             density="compact"
             icon="mdi-form-select"
           >
-            <p class="text-body-2 mb-2">
+            <p class="text-body-medium mb-2">
               These fields are limited to this group and will allow all tags:
             </p>
 
-            <ul class="field-list text-body-2">
+            <ul class="field-list text-body-medium">
               <li v-for="field in impact.fields" :key="field.id">
                 {{ field.objectLabel }} → {{ field.label }}
               </li>

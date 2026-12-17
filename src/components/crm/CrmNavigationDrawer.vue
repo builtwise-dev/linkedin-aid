@@ -40,7 +40,6 @@ const navigation: NavigationGroup[] = [
       { title: 'People', icon: 'mdi-account-multiple-outline', to: 'crm-people' },
       { title: 'Companies', icon: 'mdi-domain', to: 'crm-companies' },
       { title: 'Deals', icon: 'mdi-handshake-outline', to: 'crm-deals' },
-      { title: 'Organize', icon: 'mdi-tag-multiple-outline', to: 'crm-organize' },
     ],
   },
 ];

@@ -8,7 +8,7 @@ import { useCrmPeople } from '@/composables/crm/useCrmPeople';
 import { useCrmWorkspaceRoute } from '@/composables/crm/useCrmWorkspaceRoute';
 
 const router = useRouter();
-const { toWorkspaceRoute } = useCrmWorkspaceRoute();
+const { workspaceId, toWorkspaceRoute } = useCrmWorkspaceRoute();
 const open = ref(false);
 const search = ref('');
 const { records: people } = useCrmPeople();
@@ -78,10 +78,10 @@ const pageDefinitions = computed<Page[]>(() => [
     hotkey: 'g-a',
   },
   {
-    title: 'Organize',
-    subtitle: 'Manage CRM tags',
+    title: 'Tags',
+    subtitle: 'Manage tags and tag groups',
     prependIcon: 'mdi-tag-multiple-outline',
-    to: toWorkspaceRoute('crm-organize'),
+    to: { name: 'crm-settings-tags', query: { workspace: workspaceId.value } },
     hotkey: 'g-o',
   },
   {

@@ -14,6 +14,7 @@ const CrmWorkspaceSettingsWelcomePage = () =>
 const CrmAiPage = () => import('../pages/settings/CrmSettingsAiPage.vue');
 const CrmIntegrationsPage = () => import('../pages/settings/CrmSettingsIntegrationsPage.vue');
 const CrmObjectsPage = () => import('../pages/settings/CrmSettingsObjectsPage.vue');
+const CrmTagsPage = () => import('../pages/settings/CrmSettingsTagsPage.vue');
 const CrmPluginsPage = () => import('../pages/settings/CrmSettingsPluginsPage.vue');
 const CrmPluginDetailPage = () => import('../pages/settings/CrmSettingsPluginDetailPage.vue');
 
@@ -95,6 +96,12 @@ export const settingsRoutes = defineRoutes([
         name: 'crm-settings-objects',
         component: CrmObjectsPage,
         meta: { title: 'Objects and fields' },
+      },
+      {
+        path: 'tags',
+        name: 'crm-settings-tags',
+        component: CrmTagsPage,
+        meta: { title: 'Tags' },
       },
     ],
   },
