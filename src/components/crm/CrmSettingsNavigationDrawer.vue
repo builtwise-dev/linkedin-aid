@@ -38,7 +38,7 @@ interface NavigationSection {
 }
 
 const route = useRoute();
-const { workspaces, invitations } = useCrmWorkspaces();
+const { workspaces, workspacesLoading, invitations } = useCrmWorkspaces();
 const { workspaceId, workspace } = useCrmSettingsWorkspace();
 const preferredWorkspaceId = usePreferredCrmWorkspaceId();
 
@@ -59,8 +59,19 @@ const panelWorkspace = computed(
     workspaces.value[0],
 );
 
+/**
+ * The id behind the panel's pages. It falls back to the address while the workspace list
+ * reloads, e.g. after switching workspace clears the cache, so the pages stay in place.
+ */
+const panelWorkspaceId = computed(() => panelWorkspace.value?.id || workspaceId.value);
+
+/** Shows the switcher whenever there is a workspace to show, including while it loads. */
+const showWorkspaceSwitcher = computed(
+  () => !!workspaceId.value || workspacesLoading.value || workspaces.value.length > 0,
+);
+
 const workspacesEntryRoute = computed<RouteLocationRaw>(() =>
-  toWorkspaceSettingsRoute(panelWorkspace.value?.id, 'crm-settings-workspace-overview'),
+  toWorkspaceSettingsRoute(panelWorkspaceId.value, 'crm-settings-workspace-overview'),
 );
 
 /** Pages that configure one workspace, shown below the workspace switcher. */
@@ -131,14 +142,14 @@ const sections = computed<NavigationSection[]>(() => [
     to: workspacesEntryRoute.value,
     badge: invitations.value.length,
     items: [
-      ...(panelWorkspace.value ? workspacePageItems(panelWorkspace.value.id) : []),
+      ...(panelWorkspaceId.value ? workspacePageItems(panelWorkspaceId.value) : []),
       {
         title: 'Invitations',
         icon: 'mdi-email-outline',
         activeIcon: 'mdi-email',
         to: { name: 'crm-settings-workspace-invitations' },
         badge: invitations.value.length,
-        divider: !!panelWorkspace.value,
+        divider: !!panelWorkspaceId.value,
       },
     ],
   },
@@ -225,7 +236,7 @@ const activeSection = computed(
         class="pt-5"
       />
 
-      <div v-if="activeSectionId === 'workspaces' && workspaces.length" class="px-2">
+      <div v-if="activeSectionId === 'workspaces' && showWorkspaceSwitcher" class="px-2">
         <CrmSettingsWorkspaceSwitcher :workspace="panelWorkspace" />
       </div>
     </template>
