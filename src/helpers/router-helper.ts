@@ -11,7 +11,7 @@ export function defineRoutes<const T extends RouteList>(routes: T): T {
 
 /**
  * Type-checks a route target (name, params, query) against the given routes:
- * `toRoute<typeof settingsRoutes>({ name: 'crm-settings-workspace-detail', params: { id } })`.
+ * `toRoute<typeof settingsRoutes>({ name: 'crm-settings-plugin-detail', params: { id } })`.
  */
 export function toRoute<Routes extends RouteList>(to: RouteTo<Routes>): RouteLocationRaw {
   return (typeof to === 'string' ? { name: to } : to) as RouteLocationRaw;

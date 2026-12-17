@@ -4,6 +4,7 @@ import { useRouter, type RouteLocationRaw } from 'vue-router';
 import { useHotkey } from 'vuetify';
 import { useCrmCompanies } from '@/composables/crm/useCrmCompanies';
 import { useCrmPeople } from '@/composables/crm/useCrmPeople';
+import { toWorkspaceSettingsRoute } from '@/composables/crm/useCrmSettingsWorkspace';
 import { useCrmWorkspaceRoute } from '@/composables/crm/useCrmWorkspaceRoute';
 
 const router = useRouter();
@@ -80,19 +81,19 @@ const pageDefinitions = computed<Page[]>(() => [
     title: 'Tags',
     subtitle: 'Manage tags and tag groups',
     prependIcon: 'mdi-tag-multiple-outline',
-    to: { name: 'crm-settings-tags', query: { workspace: workspaceId.value } },
+    to: toWorkspaceSettingsRoute(workspaceId.value, 'crm-settings-tags'),
     hotkey: 'g-o',
   },
   {
     title: 'AI',
     subtitle: 'Configure CRM AI tools',
-    prependIcon: 'mdi-auto-fix',
+    prependIcon: 'mdi-creation-outline',
     to: { name: 'crm-settings-ai' },
   },
   {
     title: 'Integrations',
     subtitle: 'Connected tools',
-    prependIcon: 'mdi-connection',
+    prependIcon: 'mdi-power-plug-outline',
     to: { name: 'crm-settings-integrations' },
   },
   {

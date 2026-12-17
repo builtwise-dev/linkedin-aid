@@ -1,97 +1,264 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
+import { useRoute, type RouteLocationRaw } from 'vue-router';
+import CrmCreateWorkspaceDialog from '@/components/crm/CrmCreateWorkspaceDialog.vue';
+import CrmSettingsWorkspaceSwitcher from '@/components/crm/CrmSettingsWorkspaceSwitcher.vue';
+import {
+  toWorkspaceSettingsRoute,
+  useCrmSettingsWorkspace,
+  usePreferredCrmWorkspaceId,
+} from '@/composables/crm/useCrmSettingsWorkspace';
 import { toWorkspaceRouteFor } from '@/composables/crm/useCrmWorkspaceRoute';
 import { useCrmWorkspaces } from '@/composables/crm/useCrmWorkspaces';
-import { getPreferredCrmWorkspaceId } from '@/entrypoints/crm/utils/workspace-preference';
 
-const { workspaces } = useCrmWorkspaces();
-const preferredWorkspaceId = ref<string>();
-watch(
-  workspaces,
-  (items) => {
-    void getPreferredCrmWorkspaceId(items).then((id) => (preferredWorkspaceId.value = id));
-  },
-  { immediate: true },
-);
+type SectionId = 'account' | 'workspaces' | 'tools';
+
+interface NavigationItem {
+  title: string;
+  /** Outline icon shown while the item is inactive. */
+  icon: string;
+  /** Filled icon shown on the active item, following Material Design 3 navigation. */
+  activeIcon: string;
+  to: RouteLocationRaw;
+  badge?: number;
+  /** Separates this item from the ones above it. */
+  divider?: boolean;
+}
+
+interface NavigationSection {
+  id: SectionId;
+  title: string;
+  description: string;
+  icon: string;
+  activeIcon: string;
+  /** Where the rail button leads. */
+  to: RouteLocationRaw;
+  items: NavigationItem[];
+  badge?: number;
+}
+
+const route = useRoute();
+const { workspaces, invitations } = useCrmWorkspaces();
+const { workspaceId, workspace } = useCrmSettingsWorkspace();
+const preferredWorkspaceId = usePreferredCrmWorkspaceId();
+
+/** Back to the CRM of the workspace being configured, else the one this tab last used. */
 const crmBackRoute = computed(() => {
-  const workspaceId = workspaces.value.some((item) => item.id === preferredWorkspaceId.value)
-    ? preferredWorkspaceId.value
-    : workspaces.value[0]?.id;
-  return workspaceId ? toWorkspaceRouteFor(workspaceId, 'crm-home') : { name: 'crm-entry' };
+  const id = workspace.value?.id || preferredWorkspaceId.value;
+  return id ? toWorkspaceRouteFor(id, 'crm-home') : { name: 'crm-entry' };
 });
 
-const navigation = [
+/**
+ * The workspace whose pages the Workspaces panel shows: the one being configured, else the one
+ * this tab last used in the CRM, else the first one.
+ */
+const panelWorkspace = computed(
+  () =>
+    workspace.value ??
+    workspaces.value.find((item) => item.id === preferredWorkspaceId.value) ??
+    workspaces.value[0],
+);
+
+const workspacesEntryRoute = computed<RouteLocationRaw>(() =>
+  toWorkspaceSettingsRoute(panelWorkspace.value?.id, 'crm-settings-workspace-overview'),
+);
+
+/** Pages that configure one workspace, shown below the workspace switcher. */
+const workspacePageItems = (id: string): NavigationItem[] => [
   {
-    groupName: 'Settings',
+    title: 'Overview',
+    icon: 'mdi-information-outline',
+    activeIcon: 'mdi-information',
+    to: toWorkspaceSettingsRoute(id, 'crm-settings-workspace-overview'),
+  },
+  {
+    title: 'Members',
+    icon: 'mdi-account-multiple-outline',
+    activeIcon: 'mdi-account-multiple',
+    to: toWorkspaceSettingsRoute(id, 'crm-settings-workspace-members'),
+  },
+  {
+    title: 'Objects and fields',
+    icon: 'mdi-view-grid-outline',
+    activeIcon: 'mdi-view-grid',
+    to: toWorkspaceSettingsRoute(id, 'crm-settings-objects'),
+  },
+  {
+    title: 'Tags',
+    icon: 'mdi-tag-multiple-outline',
+    activeIcon: 'mdi-tag-multiple',
+    to: toWorkspaceSettingsRoute(id, 'crm-settings-tags'),
+  },
+];
+
+const createDialog = ref(false);
+
+const sections = computed<NavigationSection[]>(() => [
+  {
+    id: 'account',
+    title: 'Account',
+    description: 'Your profile and plan',
+    icon: 'mdi-account-circle-outline',
+    activeIcon: 'mdi-account-circle',
+    to: { name: 'crm-settings-general' },
     items: [
-      { title: 'General', icon: 'mdi-cog-outline', to: { name: 'crm-settings-general' } },
-      { title: 'Profile', icon: 'mdi-account-outline', to: { name: 'crm-settings-profile' } },
       {
-        title: 'Workspaces',
-        icon: 'mdi-account-group-outline',
-        to: { name: 'crm-settings-workspaces' },
+        title: 'General',
+        icon: 'mdi-cog-outline',
+        activeIcon: 'mdi-cog',
+        to: { name: 'crm-settings-general' },
       },
       {
-        title: 'Objects and fields',
-        icon: 'mdi-view-grid-outline',
-        to: { name: 'crm-settings-objects' },
+        title: 'Profile',
+        icon: 'mdi-account-outline',
+        activeIcon: 'mdi-account',
+        to: { name: 'crm-settings-profile' },
       },
-      { title: 'Tags', icon: 'mdi-tag-multiple-outline', to: { name: 'crm-settings-tags' } },
       {
         title: 'Subscription',
         icon: 'mdi-credit-card-outline',
+        activeIcon: 'mdi-credit-card',
         to: { name: 'crm-settings-subscription' },
       },
     ],
   },
   {
-    groupName: 'Tools',
+    id: 'workspaces',
+    title: 'Workspaces',
+    description: 'Teams, data and invitations',
+    icon: 'mdi-office-building-outline',
+    activeIcon: 'mdi-office-building',
+    to: workspacesEntryRoute.value,
+    badge: invitations.value.length,
     items: [
-      { title: 'AI', icon: 'mdi-auto-fix', to: { name: 'crm-settings-ai' } },
-      { title: 'Plugins', icon: 'mdi-puzzle-outline', to: { name: 'crm-settings-plugins' } },
-      { title: 'Integrations', icon: 'mdi-connection', to: { name: 'crm-settings-integrations' } },
+      ...(panelWorkspace.value ? workspacePageItems(panelWorkspace.value.id) : []),
+      {
+        title: 'Invitations',
+        icon: 'mdi-email-outline',
+        activeIcon: 'mdi-email',
+        to: { name: 'crm-settings-workspace-invitations' },
+        badge: invitations.value.length,
+        divider: !!panelWorkspace.value,
+      },
     ],
   },
-];
+  {
+    id: 'tools',
+    title: 'Tools',
+    description: 'AI, plugins and integrations',
+    icon: 'mdi-toolbox-outline',
+    activeIcon: 'mdi-toolbox',
+    to: { name: 'crm-settings-ai' },
+    items: [
+      {
+        title: 'AI',
+        icon: 'mdi-creation-outline',
+        activeIcon: 'mdi-creation',
+        to: { name: 'crm-settings-ai' },
+      },
+      {
+        title: 'Plugins',
+        icon: 'mdi-puzzle-outline',
+        activeIcon: 'mdi-puzzle',
+        to: { name: 'crm-settings-plugins' },
+      },
+      {
+        title: 'Integrations',
+        icon: 'mdi-power-plug-outline',
+        activeIcon: 'mdi-power-plug',
+        to: { name: 'crm-settings-integrations' },
+      },
+    ],
+  },
+]);
+
+/** The section the current page belongs to, from its place in the settings routes. */
+const activeSectionId = computed<SectionId>(() => {
+  if (workspaceId.value || route.name === 'crm-settings-workspace-invitations') return 'workspaces';
+
+  if (route.path.startsWith('/settings/tools')) return 'tools';
+
+  return 'account';
+});
+
+const activeSection = computed(
+  () => sections.value.find((section) => section.id === activeSectionId.value) ?? sections.value[0]!,
+);
 </script>
 
 <template>
-  <v-navigation-drawer width="264" color="surface">
+  <v-navigation-drawer permanent rail rail-width="96" color="surface-light">
     <template #prepend>
-      <v-list-item class="px-6 py-4">
-        <template #prepend>
-          <v-avatar color="primary" rounded="lg" size="40">
-            <v-icon icon="mdi-linkedin" color="white" />
-          </v-avatar>
-        </template>
-        <v-list-item-title class="text-title-medium font-weight-bold">CRM settings</v-list-item-title>
-        <v-list-item-subtitle>Manage your CRM</v-list-item-subtitle>
-      </v-list-item>
-      <v-divider />
+      <div class="d-flex justify-center pt-4 pb-6">
+        <v-avatar color="primary" rounded="lg" size="40">
+          <v-icon icon="mdi-linkedin" color="white" />
+        </v-avatar>
+      </div>
     </template>
 
-    <v-list v-for="group in navigation" :key="group.groupName" nav>
-      <v-list-subheader>{{ group.groupName }}</v-list-subheader>
-      <v-list-item
-        v-for="item in group.items"
-        :key="item.to.name"
-        :to="item.to"
-        :prepend-icon="item.icon"
-        :title="item.title"
-        color="primary"
+    <nav aria-label="Settings sections">
+      <v-navigation-btn
+        v-for="section in sections"
+        :key="section.id"
+        :to="section.to"
+        :active="section.id === activeSectionId"
+        :icon="section.icon"
+        :active-icon="section.activeIcon"
+        :text="section.title"
+        :badge="section.badge || false"
+        stacked
       />
-    </v-list>
+    </nav>
 
     <template #append>
-      <v-divider />
-      <v-list nav>
-        <v-list-item
-          :to="crmBackRoute"
-          :disabled="!crmBackRoute"
-          prepend-icon="mdi-arrow-left"
-          title="Back to CRM"
-        />
-      </v-list>
+      <div class="pb-4">
+        <v-navigation-btn :to="crmBackRoute" icon="mdi-arrow-left" text="CRM" stacked />
+      </div>
     </template>
   </v-navigation-drawer>
+
+  <v-navigation-drawer permanent width="264" color="surface">
+    <template #prepend>
+      <v-card-item
+        :title="activeSection.title"
+        :subtitle="activeSection.description"
+        class="pt-5"
+      />
+
+      <div v-if="activeSectionId === 'workspaces' && workspaces.length" class="px-2">
+        <CrmSettingsWorkspaceSwitcher :workspace="panelWorkspace" />
+      </div>
+    </template>
+
+    <v-list nav>
+      <template v-for="item in activeSection.items" :key="item.title">
+        <v-divider v-if="item.divider" class="my-2" />
+
+        <v-list-item
+          :to="item.to"
+          :title="item.title"
+          density="comfortable"
+          color="primary"
+        >
+          <template #prepend="{ isActive }">
+            <v-icon :icon="isActive ? item.activeIcon : item.icon" />
+          </template>
+
+          <template v-if="item.badge" #append>
+            <v-badge :content="item.badge" color="error" inline />
+          </template>
+        </v-list-item>
+      </template>
+
+      <v-list-item
+        v-if="activeSectionId === 'workspaces'"
+        title="New workspace"
+        prepend-icon="mdi-plus"
+        density="comfortable"
+        @click="createDialog = true"
+      />
+    </v-list>
+  </v-navigation-drawer>
+
+  <CrmCreateWorkspaceDialog v-model="createDialog" />
 </template>

@@ -5,12 +5,10 @@ const CrmSettingsGeneralPage = () => import('../pages/settings/CrmSettingsGenera
 const CrmSettingsProfilePage = () => import('../pages/settings/CrmSettingsProfilePage.vue');
 const CrmSettingsSubscriptionPage = () =>
   import('../pages/settings/CrmSettingsSubscriptionPage.vue');
-const CrmWorkspacesSettingsPage = () => import('../pages/settings/CrmWorkspacesSettingsPage.vue');
 const CrmWorkspaceSettingsPage = () => import('../pages/settings/CrmWorkspaceSettingsPage.vue');
+const CrmWorkspaceMembersPage = () => import('../pages/settings/CrmWorkspaceMembersPage.vue');
 const CrmWorkspaceInvitationsPage = () =>
   import('../pages/settings/CrmWorkspaceInvitationsPage.vue');
-const CrmWorkspaceSettingsWelcomePage = () =>
-  import('../pages/settings/CrmWorkspaceSettingsWelcomePage.vue');
 const CrmAiPage = () => import('../pages/settings/CrmSettingsAiPage.vue');
 const CrmIntegrationsPage = () => import('../pages/settings/CrmSettingsIntegrationsPage.vue');
 const CrmObjectsPage = () => import('../pages/settings/CrmSettingsObjectsPage.vue');
@@ -43,26 +41,42 @@ export const settingsRoutes = defineRoutes([
         meta: { title: 'Subscription' },
       },
       {
-        path: 'workspaces',
-        component: CrmWorkspacesSettingsPage,
+        path: 'invitations',
+        name: 'crm-settings-workspace-invitations',
+        component: CrmWorkspaceInvitationsPage,
+        meta: { title: 'Invitations' },
+      },
+      // Workspaces are listed in the settings navigation, so there is no list page.
+      { path: 'workspaces', redirect: { name: 'crm-settings-workspace-invitations' } },
+      {
+        // Pages that configure one workspace. The workspace is chosen in the settings
+        // navigation and kept in the path, so every page below shares the same selection.
+        path: 'workspaces/:workspaceId',
         children: [
+          { path: '', redirect: { name: 'crm-settings-workspace-overview' } },
           {
-            path: '',
-            name: 'crm-settings-workspaces',
-            component: CrmWorkspaceSettingsWelcomePage,
-            meta: { title: 'Workspaces' },
-          },
-          {
-            path: 'invitations',
-            name: 'crm-settings-workspace-invitations',
-            component: CrmWorkspaceInvitationsPage,
-            meta: { title: 'Pending invitations' },
-          },
-          {
-            path: ':id',
-            name: 'crm-settings-workspace-detail',
+            path: 'overview',
+            name: 'crm-settings-workspace-overview',
             component: CrmWorkspaceSettingsPage,
-            meta: { title: 'Workspace' },
+            meta: { title: 'Workspace overview' },
+          },
+          {
+            path: 'members',
+            name: 'crm-settings-workspace-members',
+            component: CrmWorkspaceMembersPage,
+            meta: { title: 'Members' },
+          },
+          {
+            path: 'objects',
+            name: 'crm-settings-objects',
+            component: CrmObjectsPage,
+            meta: { title: 'Objects and fields' },
+          },
+          {
+            path: 'tags',
+            name: 'crm-settings-tags',
+            component: CrmTagsPage,
+            meta: { title: 'Tags' },
           },
         ],
       },
@@ -90,18 +104,6 @@ export const settingsRoutes = defineRoutes([
         name: 'crm-settings-integrations',
         component: CrmIntegrationsPage,
         meta: { title: 'Integrations' },
-      },
-      {
-        path: 'objects',
-        name: 'crm-settings-objects',
-        component: CrmObjectsPage,
-        meta: { title: 'Objects and fields' },
-      },
-      {
-        path: 'tags',
-        name: 'crm-settings-tags',
-        component: CrmTagsPage,
-        meta: { title: 'Tags' },
       },
     ],
   },

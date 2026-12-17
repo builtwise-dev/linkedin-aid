@@ -10,10 +10,10 @@ import deleteObjectSource from '@/graphql/operations/delete-crm-object.graphql?r
 import deleteFieldSource from '@/graphql/operations/delete-crm-field.graphql?raw';
 import fieldDeletionImpactSource from '@/graphql/operations/crm-field-deletion-impact.graphql?raw';
 import updateFieldDefaultSource from '@/graphql/operations/update-crm-field-default.graphql?raw';
+import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
 import CrmTagsInput from '@/components/crm/CrmTagsInput.vue';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useCrmSettingsWorkspace } from '@/composables/crm/useCrmSettingsWorkspace';
-import CrmSettingsWorkspaceSelect from '@/components/crm/CrmSettingsWorkspaceSelect.vue';
 import { useCrmTagGroups, useCrmTags } from '@/composables/crm/useCrmTags';
 import type { CrmTagChoice } from '@/types/crm/data';
 import { tagChoiceConflicts } from '@/helpers/crm-tag-choice-helper';
@@ -50,7 +50,7 @@ interface ObjectDefinition {
   fields: FieldDefinition[];
 }
 
-const { workspaces, workspacesLoading, workspaceId, canManage } = useCrmSettingsWorkspace();
+const { workspaceId, workspace, canManage } = useCrmSettingsWorkspace();
 const { records: tagGroups } = useCrmTagGroups({ workspaceId });
 const { records: tags, refetch: refetchTags } = useCrmTags({ workspaceId });
 const { confirmAction } = useConfirmDialog();
@@ -348,19 +348,32 @@ async function removeField(field: FieldDefinition) {
 
 <template>
   <v-container max-width="1000" class="py-8">
-    <div class="d-flex align-center justify-space-between flex-wrap ga-4 mb-6">
-      <div>
-        <h1 class="text-headline-small font-weight-bold">Objects and fields</h1>
-        <p class="text-body-medium text-medium-emphasis mt-1">
-          Configure the records and fields available in this workspace.
-        </p>
-      </div>
-      <CrmSettingsWorkspaceSelect
-        v-model="workspaceId"
-        :workspaces="workspaces"
-        :loading="workspacesLoading"
-      />
-    </div>
+    <CrmPageHeading
+      :eyebrow="workspace?.name ?? 'Workspace'"
+      title="Objects and fields"
+      description="Configure the records and fields available in this workspace."
+    >
+      <template #actions>
+        <v-btn
+          prepend-icon="mdi-plus"
+          color="primary"
+          :disabled="!canManage"
+          @click="openObjectDialog"
+        >
+          Add custom object
+        </v-btn>
+      </template>
+    </CrmPageHeading>
+
+    <v-alert
+      v-if="workspace && !canManage"
+      type="info"
+      variant="tonal"
+      icon="mdi-lock-outline"
+      class="mb-4"
+    >
+      You can view this workspace’s objects and fields. Only owners and admins can change them.
+    </v-alert>
 
     <v-alert
       v-if="errorMessage"
@@ -373,17 +386,6 @@ async function removeField(field: FieldDefinition) {
       {{ errorMessage }}
     </v-alert>
     <v-progress-linear v-if="loading" indeterminate class="mb-4" />
-
-    <div class="d-flex justify-end mb-4">
-      <v-btn
-        prepend-icon="mdi-plus"
-        color="primary"
-        :disabled="!canManage"
-        @click="openObjectDialog"
-      >
-        Add custom object
-      </v-btn>
-    </div>
 
     <v-expansion-panels v-model="expandedObjects" multiple>
       <v-expansion-panel

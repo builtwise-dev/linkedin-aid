@@ -3,6 +3,7 @@ import { ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { hasWorkspaceAdminAccess, type CrmWorkspace } from '@/composables/crm/useCrmWorkspaces';
 import CrmWorkspaceAvatar from '@/components/crm/CrmWorkspaceAvatar.vue';
+import { useCrmSettingsWorkspace } from '@/composables/crm/useCrmSettingsWorkspace';
 import { useSnackbar } from '@/composables/useSnackbar';
 
 const props = defineProps<{
@@ -12,6 +13,7 @@ const props = defineProps<{
   ownedWorkspaceCount: number;
 }>();
 const router = useRouter();
+const { routeAfterLeaving } = useCrmSettingsWorkspace();
 const { notifyError, notifySuccess, errorText } = useSnackbar();
 const name = ref(props.workspace.name);
 const saving = ref(false);
@@ -51,7 +53,7 @@ const removeWorkspace = async () => {
     }
     deleteDialog.value = false;
     notifySuccess('Workspace deleted.');
-    await router.push({ name: 'crm-settings-workspaces' });
+    await router.push(routeAfterLeaving.value);
   } catch (deleteError) {
     notifyError(errorText(deleteError, 'Could not delete workspace.'));
   } finally {

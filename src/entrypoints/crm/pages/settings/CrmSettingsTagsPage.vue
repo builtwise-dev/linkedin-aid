@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import CrmSettingsWorkspaceSelect from '@/components/crm/CrmSettingsWorkspaceSelect.vue';
+import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
 import CrmTagDialog from '@/components/crm/CrmTagDialog.vue';
 import CrmTagGroupDeleteDialog from '@/components/crm/CrmTagGroupDeleteDialog.vue';
 import CrmTagGroupDialog from '@/components/crm/CrmTagGroupDialog.vue';
@@ -22,7 +22,7 @@ import type {
   CrmTagSection,
 } from '@/types/crm/data';
 
-const { workspaces, workspacesLoading, workspaceId } = useCrmSettingsWorkspace();
+const { workspaceId, workspace } = useCrmSettingsWorkspace();
 
 const tagsQuery = useCrmTags({ workspaceId });
 const groupsQuery = useCrmTagGroups({ workspaceId });
@@ -251,22 +251,11 @@ async function confirmRemoveGroup(deleteTags: boolean) {
 
 <template>
   <v-container max-width="1000" class="py-8">
-    <div class="d-flex align-center justify-space-between flex-wrap ga-4 mb-6">
-      <div>
-        <h1 class="text-headline-small font-weight-bold">Tags</h1>
-
-        <p class="text-body-medium text-medium-emphasis mt-1">
-          Label people, companies and deals. Groups keep related tags together and can limit what a
-          tags field offers.
-        </p>
-      </div>
-
-      <CrmSettingsWorkspaceSelect
-        v-model="workspaceId"
-        :workspaces="workspaces"
-        :loading="workspacesLoading"
-      />
-    </div>
+    <CrmPageHeading
+      :eyebrow="workspace?.name ?? 'Workspace'"
+      title="Tags"
+      description="Label people, companies and deals. Groups keep related tags together and can limit what a tags field offers."
+    />
 
     <v-alert v-if="error" type="error" variant="tonal" class="mb-4">
       Could not load tags: {{ error.message }}

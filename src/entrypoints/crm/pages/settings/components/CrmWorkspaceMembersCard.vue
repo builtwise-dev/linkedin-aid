@@ -9,6 +9,7 @@ import {
   type SentWorkspaceInvitation,
 } from '@/composables/crm/useCrmWorkspaces';
 import CrmWorkspaceInviteDialog from './CrmWorkspaceInviteDialog.vue';
+import { useCrmSettingsWorkspace } from '@/composables/crm/useCrmSettingsWorkspace';
 import { useSnackbar } from '@/composables/useSnackbar';
 
 const memberLimit = 100;
@@ -32,6 +33,7 @@ const props = defineProps<{
 }>();
 const members = ref<CrmWorkspaceMember[]>([]);
 const router = useRouter();
+const { routeAfterLeaving } = useCrmSettingsWorkspace();
 const { user } = useAuth();
 const { notifyError, notifySuccess, errorText } = useSnackbar();
 const invitations = ref<SentWorkspaceInvitation[]>([]);
@@ -164,7 +166,7 @@ const leaveWorkspace = async () => {
     }
     leaveDialog.value = false;
     notifySuccess('You left the workspace.');
-    await router.push({ name: 'crm-settings-workspaces' });
+    await router.push(routeAfterLeaving.value);
   } catch (error) {
     notifyError(errorText(error, 'Could not leave workspace.'));
   } finally {
