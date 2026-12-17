@@ -12,7 +12,7 @@ const formatRole = (role: string) => role.charAt(0).toUpperCase() + role.slice(1
 </script>
 
 <template>
-  <v-menu location="end" :disabled="workspaces.length < 2">
+  <v-menu :disabled="workspaces.length < 2">
     <template #activator="{ props }">
       <v-list-item
         v-bind="props"
