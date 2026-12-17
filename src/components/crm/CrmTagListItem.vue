@@ -31,6 +31,12 @@ const counts = computed(() => [
     value: props.tag.dealsCount,
     label: pluralize(props.tag.dealsCount, 'deal', 'deals'),
   },
+  {
+    key: 'fields',
+    icon: 'mdi-form-select',
+    value: props.tag.fieldValuesCount,
+    label: `${pluralize(props.tag.fieldValuesCount, 'record', 'records')} in custom tags fields`,
+  },
 ]);
 </script>
 

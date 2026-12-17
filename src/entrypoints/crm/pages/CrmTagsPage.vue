@@ -1,17 +1,36 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import CrmTagDialog from '@/components/crm/CrmTagDialog.vue';
+import CrmTagGroupDeleteDialog from '@/components/crm/CrmTagGroupDeleteDialog.vue';
 import CrmTagGroupForm from '@/components/crm/CrmTagGroupForm.vue';
 import CrmTagGroupSection from '@/components/crm/CrmTagGroupSection.vue';
-import { useCrmTagGroups, useCrmTagMutations, useCrmTags } from '@/composables/crm/useCrmTags';
+import {
+  fetchCrmTagGroupDeletionImpact,
+  useCrmTagGroups,
+  useCrmTagMutations,
+  useCrmTags,
+} from '@/composables/crm/useCrmTags';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useSnackbar } from '@/composables/useSnackbar';
-import type { CrmTag, CrmTagFormValues, CrmTagSection } from '@/types/crm/data';
+import type {
+  CrmTag,
+  CrmTagFormValues,
+  CrmTagGroup,
+  CrmTagGroupDeletionImpact,
+  CrmTagSection,
+} from '@/types/crm/data';
 
 const tagsQuery = useCrmTags();
 const groupsQuery = useCrmTagGroups();
-const { saveTag, deleteTag, saveTagGroup, deleteTagGroup, savingTag, savingTagGroup } =
-  useCrmTagMutations();
+const {
+  saveTag,
+  deleteTag,
+  saveTagGroup,
+  deleteTagGroup,
+  savingTag,
+  savingTagGroup,
+  deletingTagGroup,
+} = useCrmTagMutations();
 const { confirmAction } = useConfirmDialog();
 const { notifySuccess, notifyError, errorText } = useSnackbar();
 
@@ -87,7 +106,8 @@ async function submitTag(values: CrmTagFormValues) {
 async function removeTag(tag: CrmTag) {
   const confirmed = await confirmAction({
     title: `Delete the “${tag.name}” tag?`,
-    message: 'It will be removed from every person, company, and deal it is applied to.',
+    message:
+      'It will be removed from every person, company, deal, and tags field default it is applied to.',
     confirmText: 'Delete',
   });
   if (!confirmed) return;
@@ -114,24 +134,42 @@ async function createGroup(name: string) {
   if (created) groupName.value = '';
 }
 
+const groupDeleteDialog = ref(false);
+const deletingGroup = ref<CrmTagGroup | null>(null);
+const groupImpact = ref<CrmTagGroupDeletionImpact | null>(null);
+const loadingGroupImpact = ref(false);
+
 async function removeGroup(section: CrmTagSection) {
   const { group } = section;
   if (!group) return;
 
-  const confirmed = await confirmAction({
-    title: `Delete the “${group.name}” group?`,
-    message: 'The group will be permanently removed.',
-    confirmText: 'Delete',
-  });
-  if (!confirmed) return;
+  deletingGroup.value = group;
+  groupImpact.value = null;
+  groupDeleteDialog.value = true;
+  loadingGroupImpact.value = true;
+
+  try {
+    groupImpact.value = await fetchCrmTagGroupDeletionImpact(group.id);
+  } catch (caught) {
+    groupDeleteDialog.value = false;
+    notifyError(errorText(caught, 'Could not check what the group affects.'));
+  } finally {
+    loadingGroupImpact.value = false;
+  }
+}
+
+async function confirmRemoveGroup(deleteTags: boolean) {
+  const group = deletingGroup.value;
+  if (!group) return;
 
   await run(
     async () => {
-      await deleteTagGroup({ variables: { id: group.id } });
+      await deleteTagGroup({ variables: { id: group.id, deleteTags } });
+      groupDeleteDialog.value = false;
       await refetchAll();
     },
     'Could not delete tag group.',
-    'Tag group deleted.',
+    deleteTags ? 'Tag group and its tags deleted.' : 'Tag group deleted.',
   );
 }
 </script>
@@ -177,5 +215,14 @@ async function removeGroup(section: CrmTagSection) {
     :groups="groups"
     :saving="savingTag"
     @save="submitTag"
+  />
+
+  <CrmTagGroupDeleteDialog
+    v-model:open="groupDeleteDialog"
+    :group="deletingGroup"
+    :impact="groupImpact"
+    :loading="loadingGroupImpact"
+    :deleting="deletingTagGroup"
+    @confirm="confirmRemoveGroup"
   />
 </template>

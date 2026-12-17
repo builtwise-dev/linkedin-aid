@@ -59,6 +59,10 @@ query CrmPeople {
       dateValue
       listValue
     }
+    tagValues {
+      fieldKey
+      tagIds
+    }
     companyRelationships {
       companyId
       roleTitle

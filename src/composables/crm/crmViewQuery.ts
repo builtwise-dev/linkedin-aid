@@ -8,6 +8,11 @@ export interface CrmViewField {
   readonly?: boolean;
   /** An empty value is not allowed, so editors do not offer to clear it. */
   required?: boolean;
+  /** Tags fields: the group the field is limited to, if any. */
+  tagGroupId?: string | null;
+  tagGroupName?: string | null;
+  /** Tags fields: every tag in the workspace. Record values are tag names. */
+  tags?: Array<{ id: string; name: string; color: string; groupId?: string | null }>;
 }
 
 export type CrmViewRecord = Record<string, unknown>;

@@ -7,7 +7,9 @@ import saveCrmTagSource from '@/graphql/operations/save-crm-tag.graphql?raw';
 import deleteCrmTagSource from '@/graphql/operations/delete-crm-tag.graphql?raw';
 import saveCrmTagGroupSource from '@/graphql/operations/save-crm-tag-group.graphql?raw';
 import deleteCrmTagGroupSource from '@/graphql/operations/delete-crm-tag-group.graphql?raw';
-import type { CrmTag, CrmTagGroup } from '@/types/crm/data';
+import tagGroupDeletionImpactSource from '@/graphql/operations/crm-tag-group-deletion-impact.graphql?raw';
+import { apolloClient } from '@/graphql/client';
+import type { CrmTag, CrmTagGroup, CrmTagGroupDeletionImpact } from '@/types/crm/data';
 import { useCrmQuery } from '@/composables/crm/useCrmQuery';
 
 export function useCrmTags(enabled: MaybeRefOrGetter<boolean> = true) {
@@ -38,9 +40,10 @@ export function useCrmTagMutations() {
   const saveGroup = useMutation<{ saveCrmTagGroup: CrmTagGroup }, { id?: string; name: string }>(
     gql(saveCrmTagGroupSource) as DocumentNode,
   );
-  const deleteGroup = useMutation<{ deleteCrmTagGroup: boolean }, { id: string }>(
-    gql(deleteCrmTagGroupSource) as DocumentNode,
-  );
+  const deleteGroup = useMutation<
+    { deleteCrmTagGroup: boolean },
+    { id: string; deleteTags?: boolean }
+  >(gql(deleteCrmTagGroupSource) as DocumentNode);
 
   return {
     saveTag: saveTag.mutate,
@@ -49,5 +52,22 @@ export function useCrmTagMutations() {
     deleteTagGroup: deleteGroup.mutate,
     savingTag: saveTag.loading,
     savingTagGroup: saveGroup.loading,
+    deletingTagGroup: deleteGroup.loading,
   };
+}
+
+const tagGroupDeletionImpactDocument = gql(tagGroupDeletionImpactSource) as DocumentNode;
+
+/** What deleting a tag group affects: its tags, their assignments and limited fields. */
+export async function fetchCrmTagGroupDeletionImpact(id: string) {
+  const result = await apolloClient.query<{
+    crmTagGroupDeletionImpact: CrmTagGroupDeletionImpact;
+  }>({
+    query: tagGroupDeletionImpactDocument,
+    variables: { id },
+    fetchPolicy: 'network-only',
+  });
+
+  if (!result.data) throw new Error('Could not check what the group affects.');
+  return result.data.crmTagGroupDeletionImpact;
 }

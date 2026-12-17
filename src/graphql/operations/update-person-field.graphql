@@ -59,6 +59,10 @@ mutation UpdatePersonField($personId: String!, $fieldKey: String!, $value: Strin
       dateValue
       listValue
     }
+    tagValues {
+      fieldKey
+      tagIds
+    }
     updatedAt
   }
 }

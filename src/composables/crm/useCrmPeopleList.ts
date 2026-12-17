@@ -7,7 +7,8 @@ import { useSnackbar } from '@/composables/useSnackbar';
 import { useCrmCompanies } from '@/composables/crm/useCrmCompanies';
 import { useCrmPeople, useCrmPeopleMutations } from '@/composables/crm/useCrmPeople';
 import { useCrmPersonCompanyRelations } from '@/composables/crm/useCrmPersonCompanyRelations';
-import type { CrmFieldValue, CrmPerson } from '@/types/crm/data';
+import { useCrmTagGroups, useCrmTags } from '@/composables/crm/useCrmTags';
+import type { CrmFieldValue, CrmPerson, CrmTag, CrmTagGroup } from '@/types/crm/data';
 import {
   fieldKind,
   formatFieldValue,
@@ -24,6 +25,7 @@ interface CrmFieldDefinition {
   kind?: string | null;
   required?: boolean | null;
   options?: string | null;
+  tagGroupId?: string | null;
 }
 
 interface CrmObjectDefinitionsResult {
@@ -57,7 +59,7 @@ const CUSTOM_VALUE_TYPES = new Set([
 ]);
 
 function isEditable(field: CrmFieldDefinition) {
-  if (EDITABLE_KEYS.has(field.key)) return true;
+  if (EDITABLE_KEYS.has(field.key) || field.type === 'tags') return true;
   return field.kind === 'custom' && CUSTOM_VALUE_TYPES.has(field.type);
 }
 
@@ -173,7 +175,14 @@ const REQUIRED_KEYS = ['lifecycleStage', 'connectionStatus', 'outreachStatus'];
 
 const SALES_NAVIGATOR_LEAD_URL = 'https://www.linkedin.com/sales/lead/';
 
-function toViewField(field: CrmFieldDefinition): CrmViewField {
+interface TagContext {
+  tags: CrmTag[];
+  groups: CrmTagGroup[];
+}
+
+function toViewField(field: CrmFieldDefinition, tagContext?: TagContext): CrmViewField {
+  const isTags = field.type === 'tags';
+
   return {
     id: field.id,
     key: field.key,
@@ -182,6 +191,12 @@ function toViewField(field: CrmFieldDefinition): CrmViewField {
     options: field.options,
     readonly: !isEditable(field),
     required: REQUIRED_KEYS.includes(field.key) || Boolean(field.required),
+    ...(isTags && {
+      tagGroupId: field.tagGroupId ?? null,
+      tagGroupName:
+        tagContext?.groups.find((group) => group.id === field.tagGroupId)?.name ?? null,
+      tags: tagContext?.tags ?? [],
+    }),
   };
 }
 
@@ -208,11 +223,22 @@ function formatEducations(person: CrmPerson) {
 }
 
 /** Maps a person onto the keys of the People object definition. */
-function toViewRecord(person: CrmPerson, fieldTypes: Map<string, string>): CrmViewRecord {
+function toViewRecord(
+  person: CrmPerson,
+  fieldTypes: Map<string, string>,
+  tagNames: Map<string, string>,
+): CrmViewRecord {
   const customValues = Object.fromEntries(
     (person.customFieldValues ?? []).map((value) => [
       value.fieldKey,
       customFieldValue(value, fieldTypes.get(value.fieldKey)),
+    ]),
+  );
+  // Tag names are unique in a workspace, so views search, sort and filter by them.
+  const tagValues = Object.fromEntries(
+    (person.tagValues ?? []).map((value) => [
+      value.fieldKey,
+      value.tagIds.flatMap((tagId) => tagNames.get(tagId) ?? []),
     ]),
   );
   const primaryCompany = person.companyRelationships.find((relationship) => relationship.isPrimary);
@@ -222,6 +248,7 @@ function toViewRecord(person: CrmPerson, fieldTypes: Map<string, string>): CrmVi
     // Custom field keys never match standard ones: field keys are unique per object.
     ...customValues,
     ...person,
+    ...tagValues,
     name:
       [person.firstName, person.lastName].filter(Boolean).join(' ') ||
       person.publicIdentifier ||
@@ -287,12 +314,21 @@ export function useCrmPeopleList() {
     if (definitionsQuery.error.value) void definitionsQuery.refetch();
   }
 
-  const viewFields = computed(() => objectFields.value.map(toViewField));
+  const hasTagsFields = computed(() => objectFields.value.some((field) => field.type === 'tags'));
+  const tagsQuery = useCrmTags(hasTagsFields);
+  const tagGroupsQuery = useCrmTagGroups(hasTagsFields);
+
+  const viewFields = computed(() =>
+    objectFields.value.map((field) =>
+      toViewField(field, { tags: tagsQuery.records.value, groups: tagGroupsQuery.records.value }),
+    ),
+  );
   const viewRecords = computed(() => {
     if (!fieldsReady.value) return [];
 
     const fieldTypes = new Map(objectFields.value.map((field) => [field.key, field.type]));
-    return people.value.map((person) => toViewRecord(person, fieldTypes));
+    const tagNames = new Map(tagsQuery.records.value.map((tag) => [tag.id, tag.name]));
+    return people.value.map((person) => toViewRecord(person, fieldTypes, tagNames));
   });
   const companyDialogOpen = ref(false);
   const { records: companies } = useCrmCompanies(computed(() => companyDialogOpen.value));
@@ -443,8 +479,11 @@ export function useCrmPeopleList() {
     return failed < count;
   };
 
+  const personName = (person: CrmPerson) =>
+    [person.firstName, person.lastName].filter(Boolean).join(' ') || 'Person';
+
   const updateSuccessText = (person: CrmPerson, field: CrmFieldDefinition, value: unknown) => {
-    const name = [person.firstName, person.lastName].filter(Boolean).join(' ') || 'Person';
+    const name = personName(person);
     const viewField = toViewField(field);
 
     if (fieldKind(viewField) === 'select' && value !== null && value !== undefined) {
@@ -460,6 +499,25 @@ export function useCrmPeopleList() {
     const field = objectFields.value.find((item) => item.key === fieldKey);
     const person = people.value.find((item) => item.id === personId);
     if (!field || !person) return Promise.resolve();
+
+    // A tags value can create tags, so it waits for the server and then
+    // reloads the tags to show their names and counts.
+    if (field.type === 'tags') {
+      return run(
+        async () => {
+          await updatePersonField({
+            variables: {
+              personId,
+              fieldKey,
+              value: value === undefined || value === null ? null : JSON.stringify(value),
+            },
+          });
+          await tagsQuery.refetch();
+        },
+        `Could not update ${field.label.toLocaleLowerCase()}.`,
+        `${field.label} updated for ${personName(person)}.`,
+      );
+    }
 
     return run(
       () =>

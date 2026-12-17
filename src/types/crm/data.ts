@@ -73,6 +73,8 @@ export interface CrmPerson {
   }[];
   /** Values of custom fields the workspace defined for People. */
   customFieldValues?: CrmFieldValue[];
+  /** Tag ids per tags field: the predefined "tags" field and custom ones. */
+  tagValues?: CrmTagsFieldValue[];
   createdAt?: string;
   updatedAt: string;
 }
@@ -100,6 +102,22 @@ export interface CrmTag {
   peopleCount: number;
   companiesCount: number;
   dealsCount: number;
+  /** Records using the tag in custom tags fields. */
+  fieldValuesCount: number;
+}
+
+/** A tag picked in a tags field: an existing tag by id, or a new one by name. */
+export type CrmTagChoice = { id: string } | { name: string };
+
+export interface CrmTagsFieldValue {
+  fieldKey: string;
+  tagIds: string[];
+}
+
+export interface CrmTagGroupDeletionImpact {
+  tagCount: number;
+  assignmentCount: number;
+  fields: { id: string; label: string; objectLabel: string }[];
 }
 
 export interface CrmTagGroup {

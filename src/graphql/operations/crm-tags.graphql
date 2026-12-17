@@ -9,5 +9,6 @@ query CrmTags {
     peopleCount
     companiesCount
     dealsCount
+    fieldValuesCount
   }
 }

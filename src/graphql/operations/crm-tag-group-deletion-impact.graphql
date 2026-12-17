@@ -1,0 +1,11 @@
+query CrmTagGroupDeletionImpact($id: String!) {
+  crmTagGroupDeletionImpact(id: $id) {
+    tagCount
+    assignmentCount
+    fields {
+      id
+      label
+      objectLabel
+    }
+  }
+}

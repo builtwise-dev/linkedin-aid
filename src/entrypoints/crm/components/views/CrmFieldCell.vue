@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { fieldOptions, type CrmViewField } from '@/composables/crm/crmViewQuery';
+import CrmTagsInput from '@/components/crm/CrmTagsInput.vue';
+import { tagChoiceConflicts } from '@/helpers/crm-tag-choice-helper';
+import type { CrmTagChoice } from '@/types/crm/data';
 
 const props = defineProps<{
   field: CrmViewField;
@@ -66,8 +69,31 @@ function toLocalDateTime(value: unknown) {
   return new Date(date.getTime() - offset).toISOString().slice(0, 16);
 }
 
+// Tags fields hold tag names; the editor works with tag ids and new names.
+
+const isTags = computed(() => props.field.type === 'tags');
+
+const tagNames = computed(() =>
+  Array.isArray(props.value) ? props.value.map((item) => String(item)) : [],
+);
+
+function tagColor(name: string) {
+  return props.field.tags?.find((tag) => tag.name === name)?.color;
+}
+
+const tagsDraft = ref<CrmTagChoice[]>([]);
+
+const tagsInvalid = computed(
+  () => isTags.value && tagChoiceConflicts(tagsDraft.value, props.field.tags ?? []).length > 0,
+);
+
 function resetDraft() {
-  if (isList.value) draft.value = Array.isArray(props.value) ? [...props.value] : [];
+  if (isTags.value) {
+    tagsDraft.value = tagNames.value.map((name) => {
+      const tag = props.field.tags?.find((item) => item.name === name);
+      return tag ? { id: tag.id } : { name };
+    });
+  } else if (isList.value) draft.value = Array.isArray(props.value) ? [...props.value] : [];
   else if (props.field.type === 'date_time') draft.value = toLocalDateTime(props.value);
   else draft.value = props.value ?? '';
 }
@@ -77,6 +103,8 @@ watch(menuOpen, (open) => {
 });
 
 function draftValue(): unknown {
+  if (isTags.value) return tagsDraft.value.length ? tagsDraft.value : null;
+
   const value = draft.value;
 
   if (isList.value) {
@@ -144,7 +172,7 @@ function clear() {
     v-model="menuOpen"
     :close-on-content-click="false"
     location="bottom start"
-    min-width="280"
+    :min-width="isTags ? 360 : 280"
   >
     <template #activator="{ props: menuProps }">
       <v-btn
@@ -159,14 +187,36 @@ function clear() {
         block
         class="cell-button text-none"
       >
-        <span class="cell-text">{{ formatted }}</span>
+        <span v-if="isTags && tagNames.length" class="cell-chips">
+          <v-chip
+            v-for="name in tagNames"
+            :key="name"
+            :color="tagColor(name)"
+            size="x-small"
+            variant="tonal"
+          >
+            {{ name }}
+          </v-chip>
+        </span>
+
+        <span v-else class="cell-text">{{ formatted }}</span>
       </v-btn>
     </template>
 
     <v-card rounded="lg" :title="field.label">
       <v-card-text class="pt-2">
+        <CrmTagsInput
+          v-if="isTags"
+          v-model="tagsDraft"
+          :tags="field.tags ?? []"
+          :tag-group-id="field.tagGroupId"
+          :group-name="field.tagGroupName"
+          :label="field.label"
+          autofocus
+        />
+
         <v-select
-          v-if="listHasOptions"
+          v-else-if="listHasOptions"
           v-model="draft"
           :items="options"
           :label="field.label"
@@ -233,7 +283,15 @@ function clear() {
 
         <v-btn variant="text" class="text-none" @click="menuOpen = false">Cancel</v-btn>
 
-        <v-btn color="primary" variant="flat" class="text-none" @click="save">Save</v-btn>
+        <v-btn
+          color="primary"
+          variant="flat"
+          class="text-none"
+          :disabled="tagsInvalid"
+          @click="save"
+        >
+          Save
+        </v-btn>
       </v-card-actions>
     </v-card>
   </v-menu>
@@ -253,6 +311,13 @@ function clear() {
  * Every variant fills the whole table cell, which drops its own padding for it (see
  * `field-cell` in CrmObjectViews), so each one brings the cell's 16px inset back.
  */
+.cell-chips {
+  display: flex;
+  gap: 4px;
+  max-width: 280px;
+  overflow: hidden;
+}
+
 .cell-fill {
   display: flex;
   align-items: center;

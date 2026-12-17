@@ -8,8 +8,14 @@ import createObjectSource from '@/graphql/operations/create-crm-object.graphql?r
 import createFieldSource from '@/graphql/operations/create-crm-field.graphql?raw';
 import deleteObjectSource from '@/graphql/operations/delete-crm-object.graphql?raw';
 import deleteFieldSource from '@/graphql/operations/delete-crm-field.graphql?raw';
+import fieldDeletionImpactSource from '@/graphql/operations/crm-field-deletion-impact.graphql?raw';
+import updateFieldDefaultSource from '@/graphql/operations/update-crm-field-default.graphql?raw';
+import CrmTagsInput from '@/components/crm/CrmTagsInput.vue';
+import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useCrmWorkspaces } from '@/composables/crm/useCrmWorkspaces';
-import { useCrmTagGroups } from '@/composables/crm/useCrmTags';
+import { useCrmTagGroups, useCrmTags } from '@/composables/crm/useCrmTags';
+import type { CrmTagChoice } from '@/types/crm/data';
+import { tagChoiceConflicts } from '@/helpers/crm-tag-choice-helper';
 import { crmCurrencyOptions } from '@/constants/crm-currencies';
 import { crmFieldTypeOptions, getCrmFieldTypeOption } from '@/constants/crm-field-types';
 
@@ -30,6 +36,7 @@ interface FieldDefinition {
   multiple: boolean;
   hasPrimary: boolean;
   tagGroupId?: string | null;
+  defaultTagIds: string[];
 }
 
 interface ObjectDefinition {
@@ -44,11 +51,13 @@ interface ObjectDefinition {
 
 const { workspaces, loading: workspacesLoading } = useCrmWorkspaces();
 const { records: tagGroups } = useCrmTagGroups();
+const { records: tags, refetch: refetchTags } = useCrmTags();
+const { confirmAction } = useConfirmDialog();
 const workspaceId = ref('');
 const definitions = ref<ObjectDefinition[]>([]);
 const loading = ref(false);
 const errorMessage = ref('');
-const dialog = ref<'object' | 'field' | null>(null);
+const dialog = ref<'object' | 'field' | 'defaultTags' | null>(null);
 const selectedObjectId = ref('');
 const expandedObjects = ref<string[]>([]);
 const objectName = ref('');
@@ -66,6 +75,8 @@ const dataSource = ref('manual');
 const multiple = ref(false);
 const hasPrimary = ref(false);
 const tagGroupId = ref('');
+const fieldDefaultTags = ref<CrmTagChoice[]>([]);
+const editingField = ref<FieldDefinition | null>(null);
 const fieldTypes = crmFieldTypeOptions;
 const dataSources = [
   { title: 'Manual', value: 'manual' },
@@ -95,6 +106,25 @@ const createObject = useMutation(gql(createObjectSource) as DocumentNode);
 const createField = useMutation(gql(createFieldSource) as DocumentNode);
 const deleteObject = useMutation(gql(deleteObjectSource) as DocumentNode);
 const deleteField = useMutation(gql(deleteFieldSource) as DocumentNode);
+const updateFieldDefault = useMutation(gql(updateFieldDefaultSource) as DocumentNode);
+const fieldDeletionImpactQuery = gql(fieldDeletionImpactSource) as DocumentNode;
+
+const dialogTitles = {
+  object: 'Create custom object',
+  field: 'Add field',
+  defaultTags: 'Default tags',
+};
+
+function tagGroupName(groupId?: string | null) {
+  return tagGroups.value.find((group) => group.id === groupId)?.name ?? null;
+}
+
+function describeDefaultTags(field: FieldDefinition) {
+  return field.defaultTagIds
+    .map((id) => tags.value.find((tag) => tag.id === id)?.name)
+    .filter(Boolean)
+    .join(', ');
+}
 
 watch(
   workspaces,
@@ -165,7 +195,23 @@ function openFieldDialog(objectId: string) {
   multiple.value = ['email_addresses', 'phone_numbers'].includes(fieldType.value);
   hasPrimary.value = multiple.value;
   tagGroupId.value = '';
+  fieldDefaultTags.value = [];
   dialog.value = 'field';
+}
+
+function openDefaultTagsDialog(field: FieldDefinition) {
+  editingField.value = field;
+  fieldDefaultTags.value = field.defaultTagIds.map((id) => ({ id }));
+  dialog.value = 'defaultTags';
+}
+
+// Default tags follow the field's group, so changing the group drops them.
+watch(tagGroupId, () => {
+  if (dialog.value === 'field') fieldDefaultTags.value = [];
+});
+
+function serializeTagChoices(choices: CrmTagChoice[]) {
+  return choices.length ? JSON.stringify(choices) : null;
 }
 
 watch(fieldType, (type) => {
@@ -211,7 +257,10 @@ async function saveField() {
             fieldType.value === 'relationship' ? relationCardinality.value : null,
           relatedObjectKey: fieldType.value === 'relationship' ? relatedObjectKey.value : null,
           defaultCurrencyCode: fieldType.value === 'currency' ? defaultCurrencyCode.value : null,
-          defaultValue: fieldDefaultValue.value.trim() || null,
+          defaultValue:
+            fieldType.value === 'tags'
+              ? serializeTagChoices(fieldDefaultTags.value)
+              : fieldDefaultValue.value.trim() || null,
           dataSource: dataSource.value,
           multiple: multiple.value,
           hasPrimary: hasPrimary.value,
@@ -220,11 +269,51 @@ async function saveField() {
       },
     });
     dialog.value = null;
-    await loadDefinitions();
+    await Promise.all([loadDefinitions(), refetchTags()]);
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'Could not create field.';
   }
 }
+
+async function saveDefaultTags() {
+  const field = editingField.value;
+  if (!field) return;
+  try {
+    await updateFieldDefault.mutate({
+      variables: {
+        workspaceId: workspaceId.value,
+        input: { fieldId: field.id, defaultValue: serializeTagChoices(fieldDefaultTags.value) },
+      },
+    });
+    dialog.value = null;
+    await Promise.all([loadDefinitions(), refetchTags()]);
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : 'Could not save default tags.';
+  }
+}
+
+function saveDialog() {
+  if (dialog.value === 'object') return saveObject();
+  if (dialog.value === 'defaultTags') return saveDefaultTags();
+  return saveField();
+}
+
+const dialogSaving = computed(() => {
+  if (dialog.value === 'object') return createObject.loading.value;
+  if (dialog.value === 'defaultTags') return updateFieldDefault.loading.value;
+  return createField.loading.value;
+});
+
+const defaultTagsInvalid = computed(
+  () => tagChoiceConflicts(fieldDefaultTags.value, tags.value).length > 0,
+);
+
+const dialogInvalid = computed(() => {
+  if (dialog.value === 'object') return !objectName.value.trim() || !objectPlural.value.trim();
+  if (dialog.value === 'defaultTags') return defaultTagsInvalid.value;
+  if (fieldType.value === 'tags' && defaultTagsInvalid.value) return true;
+  return !fieldName.value.trim() || (fieldType.value === 'relationship' && !relatedObjectKey.value);
+});
 
 async function removeObject(objectId: string) {
   try {
@@ -235,10 +324,35 @@ async function removeObject(objectId: string) {
   }
 }
 
-async function removeField(fieldId: string) {
+async function fieldDeletionMessage(field: FieldDefinition) {
+  const result = await apolloClient.query<{ crmFieldDeletionImpact: { recordCount: number } }>({
+    query: fieldDeletionImpactQuery,
+    variables: { workspaceId: workspaceId.value, fieldId: field.id },
+    fetchPolicy: 'network-only',
+  });
+  const count = result.data?.crmFieldDeletionImpact.recordCount ?? 0;
+  const records = `${count} ${count === 1 ? 'record' : 'records'}`;
+
+  if (field.type === 'tags') {
+    return count
+      ? `Its tags will be removed from ${records}. The tags themselves stay in your workspace.`
+      : 'No records use it yet. The tags themselves stay in your workspace.';
+  }
+
+  return count ? `${records} will lose their value.` : 'No records have a value for it yet.';
+}
+
+async function removeField(field: FieldDefinition) {
   try {
-    await deleteField.mutate({ variables: { workspaceId: workspaceId.value, fieldId } });
-    await loadDefinitions();
+    const confirmed = await confirmAction({
+      title: `Delete the “${field.label}” field?`,
+      message: await fieldDeletionMessage(field),
+      confirmText: 'Delete',
+    });
+    if (!confirmed) return;
+
+    await deleteField.mutate({ variables: { workspaceId: workspaceId.value, fieldId: field.id } });
+    await Promise.all([loadDefinitions(), field.type === 'tags' && refetchTags()]);
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'Could not delete field.';
   }
@@ -355,9 +469,11 @@ async function removeField(fieldId: string) {
                     {{ describeFieldOptions(field.options) }}
                   </span>
                   <span v-if="field.type === 'tags'">
-                    {{
-                      tagGroups.find((group) => group.id === field.tagGroupId)?.name ?? 'All tags'
-                    }}
+                    {{ tagGroupName(field.tagGroupId) ?? 'All tags' }}
+                  </span>
+
+                  <span v-if="field.type === 'tags' && field.defaultTagIds.length">
+                    · Default: {{ describeDefaultTags(field) }}
                   </span>
                   <span
                     v-if="
@@ -376,7 +492,21 @@ async function removeField(fieldId: string) {
                     —
                   </span>
                 </td>
-                <td class="text-right">
+                <td class="text-right text-no-wrap">
+                  <v-tooltip v-if="field.type === 'tags'" text="Default tags">
+                    <template #activator="{ props: tooltipProps }">
+                      <v-btn
+                        v-bind="tooltipProps"
+                        icon="mdi-tag-edit-outline"
+                        variant="text"
+                        size="small"
+                        aria-label="Edit default tags"
+                        :disabled="!canManage"
+                        @click="openDefaultTagsDialog(field)"
+                      />
+                    </template>
+                  </v-tooltip>
+
                   <v-btn
                     v-if="field.kind === 'custom'"
                     icon="mdi-delete-outline"
@@ -384,7 +514,7 @@ async function removeField(fieldId: string) {
                     size="small"
                     aria-label="Delete field"
                     :disabled="!canManage"
-                    @click="removeField(field.id)"
+                    @click="removeField(field)"
                   />
                   <v-tooltip v-else text="System fields are protected">
                     <template #activator="{ props }">
@@ -428,11 +558,26 @@ async function removeField(fieldId: string) {
       max-width="480"
       @update:model-value="!$event && (dialog = null)"
     >
-      <v-card :title="dialog === 'object' ? 'Create custom object' : 'Add field'">
+      <v-card :title="dialog ? dialogTitles[dialog] : ''">
         <v-card-text>
           <template v-if="dialog === 'object'">
             <v-text-field v-model="objectName" label="Singular name" autofocus />
             <v-text-field v-model="objectPlural" label="Plural name" />
+          </template>
+
+          <template v-else-if="dialog === 'defaultTags' && editingField">
+            <p class="text-body-2 text-medium-emphasis mb-4">
+              New records get these tags in “{{ editingField.label }}”.
+            </p>
+
+            <CrmTagsInput
+              v-model="fieldDefaultTags"
+              :tags="tags"
+              :tag-group-id="editingField.tagGroupId"
+              :group-name="tagGroupName(editingField.tagGroupId)"
+              label="Default tags"
+              autofocus
+            />
           </template>
           <template v-else>
             <v-text-field v-model="fieldName" label="Field name" autofocus />
@@ -458,8 +603,18 @@ async function removeField(fieldId: string) {
               hint="Choose all tags or limit this field to one group."
               persistent-hint
             />
+            <CrmTagsInput
+              v-if="fieldType === 'tags'"
+              v-model="fieldDefaultTags"
+              :tags="tags"
+              :tag-group-id="tagGroupId || null"
+              :group-name="tagGroupName(tagGroupId)"
+              label="Default tags"
+              class="mb-4"
+            />
+
             <v-text-field
-              v-if="fieldType !== 'relationship' && fieldType !== 'multi_select'"
+              v-else-if="fieldType !== 'relationship' && fieldType !== 'multi_select'"
               v-model="fieldDefaultValue"
               label="Default value"
               hint="Automatically populated when a record is created."
@@ -513,13 +668,9 @@ async function removeField(fieldId: string) {
           <v-btn variant="text" @click="dialog = null">Cancel</v-btn>
           <v-btn
             color="primary"
-            :disabled="
-              dialog === 'object'
-                ? !objectName.trim() || !objectPlural.trim()
-                : !fieldName.trim() || (fieldType === 'relationship' && !relatedObjectKey)
-            "
-            :loading="dialog === 'object' ? createObject.loading.value : createField.loading.value"
-            @click="dialog === 'object' ? saveObject() : saveField()"
+            :disabled="dialogInvalid"
+            :loading="dialogSaving"
+            @click="saveDialog"
           >
             Save
           </v-btn>

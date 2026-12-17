@@ -1,0 +1,5 @@
+query CrmFieldDeletionImpact($workspaceId: String!, $fieldId: String!) {
+  crmFieldDeletionImpact(workspaceId: $workspaceId, fieldId: $fieldId) {
+    recordCount
+  }
+}
