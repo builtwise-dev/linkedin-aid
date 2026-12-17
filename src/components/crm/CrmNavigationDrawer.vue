@@ -96,7 +96,7 @@ const navigation: NavigationGroup[] = [
         <v-list-item
           :to="{ name: 'crm-settings-general' }"
           prepend-icon="mdi-cog-outline"
-          append-icon="mdi-arrow-top-right"
+          append-icon="mdi-arrow-right"
           title="CRM settings"
         />
       </v-list>

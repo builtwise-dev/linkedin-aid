@@ -43,7 +43,6 @@ function handleDragEnd(event: DragEndEvent) {
   height: 100%;
   min-height: 0;
   overflow-x: auto;
-  padding-bottom: 12px;
   align-items: stretch;
 }
 </style>
