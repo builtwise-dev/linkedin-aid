@@ -2,7 +2,6 @@
 import { computed, ref } from 'vue';
 import { useRouter, type RouteLocationRaw } from 'vue-router';
 import { useHotkey } from 'vuetify';
-import { VCommandPalette } from 'vuetify/labs/VCommandPalette';
 import { useCrmCompanies } from '@/composables/crm/useCrmCompanies';
 import { useCrmPeople } from '@/composables/crm/useCrmPeople';
 import { useCrmWorkspaceRoute } from '@/composables/crm/useCrmWorkspaceRoute';

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useAuth } from '@/composables/useAuth';
-import { VLoadingIndicator } from 'vuetify/labs/VLoadingIndicator';
 import SignInView from '@/components/common/views/SignInView.vue';
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue';
 import AppSnackbarQueue from '@/components/common/AppSnackbarQueue.vue';
