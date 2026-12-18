@@ -111,24 +111,34 @@ export function useCrmPeopleList() {
 
   const { deletePerson, removingPerson, updatePersonField } = useCrmPeopleMutations();
 
-  const { workspaceId, objectId, viewFields, viewRecords, loading, error, retry, updateField } =
-    useCrmObjectRecords<CrmPerson>({
-      objectKey: 'people',
-      records: people,
-      recordsLoading,
-      recordsError,
-      refetchRecords: refetch,
-      editableKeys: EDITABLE_KEYS,
-      requiredKeys: REQUIRED_KEYS,
-      properties: PERSON_PROPERTIES,
-      toRecord: toViewRecord,
-      recordName: personName,
-      saveField: (personId, fieldKey, value, optimistic) =>
-        updatePersonField({
-          variables: { personId, fieldKey, value },
-          ...(optimistic && { optimisticResponse: { updatePersonField: optimistic } }),
-        }),
-    });
+  const {
+    workspaceId,
+    objectId,
+    defaultLayout,
+    defaultGroupBy,
+    viewFields,
+    viewRecords,
+    loading,
+    error,
+    retry,
+    updateField,
+  } = useCrmObjectRecords<CrmPerson>({
+    objectKey: 'people',
+    records: people,
+    recordsLoading,
+    recordsError,
+    refetchRecords: refetch,
+    editableKeys: EDITABLE_KEYS,
+    requiredKeys: REQUIRED_KEYS,
+    properties: PERSON_PROPERTIES,
+    toRecord: toViewRecord,
+    recordName: personName,
+    saveField: (personId, fieldKey, value, optimistic) =>
+      updatePersonField({
+        variables: { personId, fieldKey, value },
+        ...(optimistic && { optimisticResponse: { updatePersonField: optimistic } }),
+      }),
+  });
 
   const companyDialogOpen = ref(false);
   const { records: companies } = useCrmCompanies(computed(() => companyDialogOpen.value));
@@ -282,6 +292,8 @@ export function useCrmPeopleList() {
     people,
     workspaceId,
     objectId,
+    defaultLayout,
+    defaultGroupBy,
     viewFields,
     viewRecords,
     loading,

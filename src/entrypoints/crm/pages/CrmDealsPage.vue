@@ -13,6 +13,8 @@ const {
   people,
   deals,
   objectId,
+  defaultLayout,
+  defaultGroupBy,
   viewFields,
   viewRecords,
   loading,
@@ -47,9 +49,9 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
     object-icon="mdi-handshake-outline"
     :fields="viewFields"
     :records="viewRecords"
+    :default-layout="defaultLayout"
+    :default-group-by="defaultGroupBy"
     :default-visible-fields="['company', 'amount', 'stage', 'closeDate', 'updatedAt']"
-    default-layout="board"
-    default-group-by="stage"
     :loading="loading"
     :error="error?.message ?? ''"
     empty-message="Create a deal to track a revenue opportunity."

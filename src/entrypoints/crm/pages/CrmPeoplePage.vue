@@ -5,6 +5,8 @@ import { useCrmPeopleList } from '@/composables/crm/useCrmPeopleList';
 const {
   people,
   objectId,
+  defaultLayout,
+  defaultGroupBy,
   viewFields,
   viewRecords,
   loading,
@@ -44,6 +46,8 @@ function openCompanies(recordId: unknown) {
     object-icon="mdi-account-multiple"
     :fields="viewFields"
     :records="viewRecords"
+    :default-layout="defaultLayout"
+    :default-group-by="defaultGroupBy"
     :default-visible-fields="[
       'currentCompanyName',
       'lifecycleStage',

@@ -4,6 +4,8 @@ import { useCrmCompaniesList } from '@/composables/crm/useCrmCompaniesList';
 
 const {
   objectId,
+  defaultLayout,
+  defaultGroupBy,
   viewFields,
   viewRecords,
   loading,
@@ -28,6 +30,8 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
     object-icon="mdi-domain"
     :fields="viewFields"
     :records="viewRecords"
+    :default-layout="defaultLayout"
+    :default-group-by="defaultGroupBy"
     :default-visible-fields="[
       'industry',
       'location',

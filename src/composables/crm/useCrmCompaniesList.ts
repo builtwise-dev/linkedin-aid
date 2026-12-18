@@ -65,24 +65,33 @@ export function useCrmCompaniesList() {
 
   const { deleteCompany, removingCompany, updateCompanyField } = useCrmCompaniesMutations();
 
-  const { objectId, viewFields, viewRecords, loading, error, retry, updateField } =
-    useCrmObjectRecords<CrmCompany>({
-      objectKey: 'companies',
-      records: companies,
-      recordsLoading,
-      recordsError,
-      refetchRecords: refetch,
-      editableKeys: EDITABLE_KEYS,
-      requiredKeys: REQUIRED_KEYS,
-      properties: COMPANY_PROPERTIES,
-      toRecord: toViewRecord,
-      recordName: (company) => company.name || 'Company',
-      saveField: (companyId, fieldKey, value, optimistic) =>
-        updateCompanyField({
-          variables: { companyId, fieldKey, value },
-          ...(optimistic && { optimisticResponse: { updateCompanyField: optimistic } }),
-        }),
-    });
+  const {
+    objectId,
+    defaultLayout,
+    defaultGroupBy,
+    viewFields,
+    viewRecords,
+    loading,
+    error,
+    retry,
+    updateField,
+  } = useCrmObjectRecords<CrmCompany>({
+    objectKey: 'companies',
+    records: companies,
+    recordsLoading,
+    recordsError,
+    refetchRecords: refetch,
+    editableKeys: EDITABLE_KEYS,
+    requiredKeys: REQUIRED_KEYS,
+    properties: COMPANY_PROPERTIES,
+    toRecord: toViewRecord,
+    recordName: (company) => company.name || 'Company',
+    saveField: (companyId, fieldKey, value, optimistic) =>
+      updateCompanyField({
+        variables: { companyId, fieldKey, value },
+        ...(optimistic && { optimisticResponse: { updateCompanyField: optimistic } }),
+      }),
+  });
 
   const { confirmAction } = useConfirmDialog();
   const { notifyError, notifySuccess, errorText } = useSnackbar();
@@ -143,6 +152,8 @@ export function useCrmCompaniesList() {
   return {
     companies,
     objectId,
+    defaultLayout,
+    defaultGroupBy,
     viewFields,
     viewRecords,
     loading,

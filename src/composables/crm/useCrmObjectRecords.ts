@@ -28,6 +28,8 @@ interface CrmObjectDefinitionsResult {
   crmObjectDefinitions: Array<{
     id: string;
     key: string;
+    defaultLayout?: string | null;
+    defaultGroupBy?: string | null;
     fields: CrmFieldDefinition[];
   }>;
 }
@@ -196,6 +198,12 @@ export function useCrmObjectRecords<T extends CrmObjectRecord>(
   const objectId = computed(() => definition.value?.id ?? '');
   const objectFields = computed(() => definition.value?.fields ?? []);
 
+  // The API decides how the object's default view lays out records.
+  const defaultLayout = computed<'table' | 'board'>(() =>
+    definition.value?.defaultLayout === 'board' ? 'board' : 'table',
+  );
+  const defaultGroupBy = computed(() => definition.value?.defaultGroupBy ?? '');
+
   // Records are typed and shown through their fields, so the list waits for both.
   const fieldsReady = computed(() => Boolean(definitionsQuery.result.value));
 
@@ -354,6 +362,8 @@ export function useCrmObjectRecords<T extends CrmObjectRecord>(
     workspaceId,
     objectId,
     objectFields,
+    defaultLayout,
+    defaultGroupBy,
     viewFields,
     viewRecords,
     loading,

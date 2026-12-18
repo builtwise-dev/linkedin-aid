@@ -168,25 +168,34 @@ export function useCrmDealsList() {
     }
   }
 
-  const { objectId, viewFields, viewRecords, loading, error, retry, updateField } =
-    useCrmObjectRecords<Deal>({
-      objectKey: 'deals',
-      records: deals,
-      recordsLoading: query.loading,
-      recordsError: query.error,
-      refetchRecords: () => query.refetch(),
-      editableKeys: EDITABLE_KEYS,
-      requiredKeys: REQUIRED_KEYS,
-      toRecord: (deal) => toViewRecord(deal, activePipeline.value),
-      adjustField,
-      recordName: (deal) => deal.title || 'Deal',
-      optimisticStandardRecord,
-      saveField: (dealId, fieldKey, value, optimistic) =>
-        updateFieldMutation.mutate({
-          variables: { dealId, fieldKey, value },
-          ...(optimistic && { optimisticResponse: { updateDealField: optimistic } }),
-        }),
-    });
+  const {
+    objectId,
+    defaultLayout,
+    defaultGroupBy,
+    viewFields,
+    viewRecords,
+    loading,
+    error,
+    retry,
+    updateField,
+  } = useCrmObjectRecords<Deal>({
+    objectKey: 'deals',
+    records: deals,
+    recordsLoading: query.loading,
+    recordsError: query.error,
+    refetchRecords: () => query.refetch(),
+    editableKeys: EDITABLE_KEYS,
+    requiredKeys: REQUIRED_KEYS,
+    toRecord: (deal) => toViewRecord(deal, activePipeline.value),
+    adjustField,
+    recordName: (deal) => deal.title || 'Deal',
+    optimisticStandardRecord,
+    saveField: (dealId, fieldKey, value, optimistic) =>
+      updateFieldMutation.mutate({
+        variables: { dealId, fieldKey, value },
+        ...(optimistic && { optimisticResponse: { updateDealField: optimistic } }),
+      }),
+  });
 
   // Dialogs
 
@@ -340,6 +349,8 @@ export function useCrmDealsList() {
     people,
     deals,
     objectId,
+    defaultLayout,
+    defaultGroupBy,
     viewFields,
     viewRecords,
     loading,
