@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { DragDropProvider, type DragEndEvent } from '@dnd-kit/vue';
 import { isSortable } from '@dnd-kit/vue/sortable';
 import { RestrictToVerticalAxis } from '@dnd-kit/abstract/modifiers';
@@ -69,6 +70,15 @@ const openedGroups = ref<string[]>([
 // Favorites
 
 const favoritesStore = useCrmFavoritesStore();
+
+const route = useRoute();
+
+// An open favorite is highlighted in Favorites, so its object's link stays plain.
+const favoriteOpen = computed(() => {
+  const viewId = route.params.viewId;
+
+  return typeof viewId === 'string' && favoritesStore.favoriteIds.has(viewId);
+});
 
 const favoritesList = ref<HTMLElement | null>(null);
 
@@ -161,6 +171,7 @@ function handleFavoriteDragEnd(event: DragEndEvent) {
           :key="item.to"
           :to="toWorkspaceRoute(item.to)"
           :exact="item.exact"
+          :active="favoriteOpen ? false : undefined"
           :prepend-icon="item.icon"
           :title="item.title"
           :lines="false"
