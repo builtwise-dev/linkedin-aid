@@ -17,10 +17,11 @@ const { toWorkspaceRoute } = useCrmWorkspaceRoute();
 
 const navigation: NavigationGroup[] = [
   {
-    groupName: 'Workspace',
+    groupName: '',
     items: [
       { title: 'Home', icon: 'mdi-home-outline', to: 'crm-home', exact: true },
       { title: 'Calendar', icon: 'mdi-calendar-month-outline', to: 'crm-calendar' },
+      { title: 'Meetings', icon: 'mdi-video-outline', to: 'crm-meetings' },
       { title: 'Tasks', icon: 'mdi-check-circle-outline', to: 'crm-tasks' },
     ],
   },
@@ -75,7 +76,7 @@ const navigation: NavigationGroup[] = [
     </template>
 
     <v-list v-for="group in navigation" :key="group.groupName" nav>
-      <v-list-subheader>{{ group.groupName }}</v-list-subheader>
+      <v-list-subheader v-if="group.groupName">{{ group.groupName }}</v-list-subheader>
       <v-list-item
         v-for="item in group.items"
         :key="item.to"

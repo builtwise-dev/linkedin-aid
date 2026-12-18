@@ -44,6 +44,13 @@ export const workspaceRoutes = defineRoutes([
         meta: { title: 'Calendar' },
       },
       {
+        path: 'meetings',
+        name: 'crm-meetings',
+        component: CrmWorkspacePage,
+        props: { section: 'Meetings' },
+        meta: { title: 'Meetings' },
+      },
+      {
         path: 'messaging',
         name: 'crm-messaging',
         component: CrmWorkspacePage,
