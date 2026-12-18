@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from 'vue';
 import {
   useCrmWorkspaceRoute,
   type CrmWorkspaceSimpleRouteName,
@@ -10,24 +11,27 @@ type NavigationItem = {
   to: CrmWorkspaceSimpleRouteName;
   exact?: boolean;
 };
-type NavigationGroup = { groupName: string; items: NavigationItem[]; favoriteSection?: boolean };
+type NavigationGroup = {
+  groupName: string;
+  icon: string;
+  items: NavigationItem[];
+  favoriteSection?: boolean;
+};
 
 const emit = defineEmits<{ openCommandPalette: [] }>();
 const { toWorkspaceRoute } = useCrmWorkspaceRoute();
 
-const navigation: NavigationGroup[] = [
-  {
-    groupName: '',
-    items: [
-      { title: 'Home', icon: 'mdi-home-outline', to: 'crm-home', exact: true },
-      { title: 'Calendar', icon: 'mdi-calendar-month-outline', to: 'crm-calendar' },
-      { title: 'Meetings', icon: 'mdi-video-outline', to: 'crm-meetings' },
-      { title: 'Tasks', icon: 'mdi-check-circle-outline', to: 'crm-tasks' },
-    ],
-  },
-  { groupName: 'Favorites', items: [], favoriteSection: true },
+const primaryItems: NavigationItem[] = [
+  { title: 'Home', icon: 'mdi-home-outline', to: 'crm-home', exact: true },
+  { title: 'Calendar', icon: 'mdi-calendar-month-outline', to: 'crm-calendar' },
+  { title: 'Meetings', icon: 'mdi-video-outline', to: 'crm-meetings' },
+  { title: 'Tasks', icon: 'mdi-check-circle-outline', to: 'crm-tasks' },
+];
+
+const navigationGroups: NavigationGroup[] = [
   {
     groupName: 'Engage',
+    icon: 'mdi-bullhorn-outline',
     items: [
       { title: 'Actions', icon: 'mdi-lightning-bolt-outline', to: 'crm-actions' },
       { title: 'Messaging', icon: 'mdi-message-outline', to: 'crm-messaging' },
@@ -38,13 +42,25 @@ const navigation: NavigationGroup[] = [
   },
   {
     groupName: 'Data',
+    icon: 'mdi-database-outline',
     items: [
       { title: 'People', icon: 'mdi-account-multiple-outline', to: 'crm-people' },
       { title: 'Companies', icon: 'mdi-domain', to: 'crm-companies' },
       { title: 'Deals', icon: 'mdi-handshake-outline', to: 'crm-deals' },
     ],
   },
+  {
+    groupName: 'Favorites',
+    icon: 'mdi-star-outline',
+    items: [],
+    favoriteSection: true,
+  },
 ];
+
+// Every group starts expanded; users can still collapse them individually.
+// The list uses the "multiple" open strategy: Vuetify's default "list" strategy
+// replaces the opened groups with the active route's parent path on load.
+const openedGroups = ref<string[]>(navigationGroups.map((group) => group.groupName));
 </script>
 
 <template>
@@ -78,47 +94,59 @@ const navigation: NavigationGroup[] = [
       <v-divider />
     </template>
 
-    <v-list v-for="group in navigation" :key="group.groupName || 'primary'" nav>
-      <template v-if="group.groupName">
-        <v-list-group :value="group.groupName">
-          <template #activator="{ props }">
-            <v-list-item
-              v-bind="props"
-              :title="group.groupName"
-              :prepend-icon="group.favoriteSection ? 'mdi-star-outline' : undefined"
-            />
-          </template>
-          <v-list-item
-            v-for="item in group.items"
-            :key="item.to"
-            :to="toWorkspaceRoute(item.to)"
-            :exact="item.exact"
-            :prepend-icon="item.icon"
-            :title="item.title"
-            :lines="false"
-            density="comfortable"
-            color="primary"
-          />
-          <v-list-item
-            v-if="group.favoriteSection && !group.items.length"
-            title="No favorites yet"
-            disabled
-            density="compact"
-          />
-        </v-list-group>
-      </template>
+    <v-list
+      v-model:opened="openedGroups"
+      open-strategy="multiple"
+      class="crm-navigation"
+      nav
+    >
       <v-list-item
-        v-else
-        v-for="item in group.items"
+        v-for="item in primaryItems"
         :key="item.to"
         :to="toWorkspaceRoute(item.to)"
         :exact="item.exact"
         :prepend-icon="item.icon"
         :title="item.title"
         :lines="false"
-        density="comfortable"
+        density="compact"
         color="primary"
       />
+
+      <v-divider class="mt-1" />
+
+      <v-list-group
+        v-for="group in navigationGroups"
+        :key="group.groupName"
+        :value="group.groupName"
+      >
+        <template #activator="{ props }">
+          <v-list-item
+            v-bind="props"
+            :title="group.groupName"
+            :prepend-icon="group.icon"
+            density="compact"
+          />
+        </template>
+
+        <v-list-item
+          v-for="item in group.items"
+          :key="item.to"
+          :to="toWorkspaceRoute(item.to)"
+          :exact="item.exact"
+          :prepend-icon="item.icon"
+          :title="item.title"
+          :lines="false"
+          density="compact"
+          color="primary"
+        />
+
+        <v-list-item
+          v-if="group.favoriteSection && !group.items.length"
+          title="No favorites yet"
+          disabled
+          density="compact"
+        />
+      </v-list-group>
     </v-list>
 
     <template #append>
