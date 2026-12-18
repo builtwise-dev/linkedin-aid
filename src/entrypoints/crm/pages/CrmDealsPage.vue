@@ -48,6 +48,8 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
     :fields="viewFields"
     :records="viewRecords"
     :default-visible-fields="['company', 'amount', 'stage', 'closeDate', 'updatedAt']"
+    default-layout="board"
+    default-group-by="stage"
     :loading="loading"
     :error="error?.message ?? ''"
     empty-message="Create a deal to track a revenue opportunity."

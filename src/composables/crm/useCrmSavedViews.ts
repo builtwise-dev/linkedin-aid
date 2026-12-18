@@ -136,10 +136,18 @@ function serializeConfig(config: CrmViewConfig) {
   };
 }
 
+/** How the default view (no saved view selected) lays out records. */
+export interface CrmDefaultViewLayout {
+  layout?: 'table' | 'board';
+  /** Key of the select field the board groups by. */
+  groupBy?: string;
+}
+
 export function useCrmSavedViews(
   objectId: MaybeRefOrGetter<string>,
   defaultFields: MaybeRefOrGetter<string[]>,
   defaultSortField: MaybeRefOrGetter<string>,
+  defaultLayout: MaybeRefOrGetter<CrmDefaultViewLayout> = {},
 ) {
   const { notifyError, notifySuccess, errorText } = useSnackbar();
 
@@ -195,12 +203,15 @@ export function useCrmSavedViews(
 
     if (selectedView.value) return parseView(selectedView.value, defaults, sortField);
 
+    const { layout: initialLayout = 'table', groupBy: initialGroupBy = '' } =
+      toValue(defaultLayout);
+
     return {
-      layout: 'table',
+      layout: initialLayout,
       conjunction: 'and',
       filters: [],
       sorts: defaultSorts(sortField),
-      groupBy: '',
+      groupBy: initialGroupBy,
       visibleFields: [...defaults],
     };
   });

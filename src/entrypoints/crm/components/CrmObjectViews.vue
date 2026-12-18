@@ -28,6 +28,10 @@ const props = withDefaults(
     records: CrmViewRecord[];
     nameField?: string;
     defaultVisibleFields?: string[];
+    /** Layout of the default view, before any saved view is chosen. */
+    defaultLayout?: 'table' | 'board';
+    /** Field the default view's board groups by; the first select field when not set. */
+    defaultGroupBy?: string;
     loading?: boolean;
     error?: string;
     emptyMessage?: string;
@@ -37,6 +41,8 @@ const props = withDefaults(
   {
     nameField: 'name',
     defaultVisibleFields: () => [],
+    defaultLayout: 'table',
+    defaultGroupBy: '',
     loading: false,
     error: '',
     emptyMessage: 'No records yet.',
@@ -94,7 +100,15 @@ const defaultSortField = computed(() =>
 
 // View state
 
-const view = useCrmSavedViews(() => props.objectId, defaultFields, defaultSortField);
+const view = useCrmSavedViews(
+  () => props.objectId,
+  defaultFields,
+  defaultSortField,
+  () => ({
+    layout: props.defaultLayout,
+    groupBy: props.defaultGroupBy,
+  }),
+);
 
 const {
   views,
@@ -265,8 +279,9 @@ const boardCardFields = computed(() =>
   columns.value.filter((field) => field.key !== groupingField.value?.key),
 );
 
+// Only once the fields have loaded: until then no object has select fields.
 watch(boardFields, (fields) => {
-  if (!fields.length && layout.value === 'board') layout.value = 'table';
+  if (props.fields.length && !fields.length && layout.value === 'board') layout.value = 'table';
 });
 
 // View actions
