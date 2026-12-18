@@ -17,6 +17,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
+  edit: [];
   move: [offset: -1 | 1];
   remove: [];
 }>();
@@ -74,6 +75,14 @@ const { isDragging } = useSortable({
         </template>
 
         <v-list density="compact">
+          <v-list-item
+            prepend-icon="mdi-pencil-outline"
+            title="Edit name and emoji"
+            @click="emit('edit')"
+          />
+
+          <v-divider class="my-1" />
+
           <v-list-item
             prepend-icon="mdi-arrow-up"
             title="Move up"

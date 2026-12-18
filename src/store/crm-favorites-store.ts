@@ -9,6 +9,7 @@ import type { CrmSavedView } from '@/composables/crm/useCrmSavedViews';
 import favoriteViewsSource from '@/graphql/operations/crm-favorite-views.graphql?raw';
 import reorderFavoritesSource from '@/graphql/operations/reorder-crm-favorite-views.graphql?raw';
 import setFavoriteSource from '@/graphql/operations/set-crm-saved-view-favorite.graphql?raw';
+import updateSavedViewSource from '@/graphql/operations/update-crm-saved-view.graphql?raw';
 
 /** A favorite saved view of an object that has its own pages. */
 export interface CrmFavoriteView extends CrmSavedView {
@@ -18,6 +19,7 @@ export interface CrmFavoriteView extends CrmSavedView {
 const favoriteViewsDocument = gql(favoriteViewsSource) as DocumentNode;
 const reorderFavoritesDocument = gql(reorderFavoritesSource) as DocumentNode;
 const setFavoriteDocument = gql(setFavoriteSource) as DocumentNode;
+const updateSavedViewDocument = gql(updateSavedViewSource) as DocumentNode;
 
 /** Favorite saved views of the workspace, across objects, in the order the API keeps. */
 export const useCrmFavoritesStore = defineStore('crm-favorites', () => {
@@ -28,6 +30,7 @@ export const useCrmFavoritesStore = defineStore('crm-favorites', () => {
   const views = ref<CrmSavedView[]>([]);
   const loading = ref(false);
   const loaded = ref(false);
+  const saving = ref(false);
 
   // Each reorder sends the whole order, so only the latest answer may replace the list.
   let reorderRequest = 0;
@@ -129,6 +132,42 @@ export const useCrmFavoritesStore = defineStore('crm-favorites', () => {
     }
   }
 
+  /** Changes a favorite's name and emoji, keeping its saved configuration. */
+  async function updateDetails(viewId: string, name: string, icon: string | null) {
+    const view = views.value.find((item) => item.id === viewId);
+    if (!view || !name.trim()) return false;
+
+    saving.value = true;
+
+    try {
+      const result = await apolloClient.mutate<{ updateCrmSavedView: CrmSavedView }>({
+        mutation: updateSavedViewDocument,
+        variables: {
+          viewId,
+          input: {
+            layout: view.layout,
+            filters: view.filters ?? '{}',
+            sorting: view.sorting ?? '{}',
+            visibleFields: view.visibleFields ?? '[]',
+            name: name.trim(),
+            icon,
+          },
+        },
+        context: workspaceContext(workspaceId.value),
+      });
+
+      const updated = result.data?.updateCrmSavedView;
+      if (updated) sync(updated);
+
+      return Boolean(updated);
+    } catch (error) {
+      notifyError(errorText(error, `Could not update “${view.name}”.`));
+      return false;
+    } finally {
+      saving.value = false;
+    }
+  }
+
   async function unfavorite(viewId: string) {
     const previous = views.value;
     const view = previous.find((item) => item.id === viewId);
@@ -155,10 +194,12 @@ export const useCrmFavoritesStore = defineStore('crm-favorites', () => {
     favoriteIds,
     loading,
     loaded,
+    saving,
     load,
     sync,
     forget,
     move,
+    updateDetails,
     unfavorite,
   };
 });

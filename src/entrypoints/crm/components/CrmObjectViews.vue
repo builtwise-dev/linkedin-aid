@@ -20,7 +20,9 @@ import CrmFieldCell from './views/CrmFieldCell.vue';
 import CrmColumnMenu from './views/CrmColumnMenu.vue';
 import CrmObjectBoard from './views/CrmObjectBoard.vue';
 import CrmViewSkeleton from './views/CrmViewSkeleton.vue';
-import CrmEmojiPicker from '@/components/crm/CrmEmojiPicker.vue';
+import CrmViewDetailsDialog, {
+  type CrmViewDetails,
+} from '@/components/crm/CrmViewDetailsDialog.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -325,31 +327,19 @@ watch(boardFields, (fields) => {
 const nameDialog = reactive({
   open: false,
   mode: 'create' as 'create' | 'edit',
-  value: '',
-  icon: null as string | null,
-  iconPickerOpen: false,
 });
 
 function openNameDialog(mode: 'create' | 'edit') {
   nameDialog.mode = mode;
-  nameDialog.value = mode === 'edit' ? (selectedView.value?.name ?? '') : '';
-  nameDialog.icon = mode === 'edit' ? (selectedView.value?.icon ?? null) : null;
   nameDialog.open = true;
 }
 
-function chooseDialogIcon(icon: string | null) {
-  nameDialog.icon = icon;
-  nameDialog.iconPickerOpen = false;
-}
+async function submitNameDialog({ name, icon }: CrmViewDetails) {
+  const saved =
+    nameDialog.mode === 'edit' ? await view.editDetails(name, icon) : await view.saveAs(name, icon);
 
-async function submitNameDialog() {
-  const name = nameDialog.value.trim();
-  if (!name) return;
-
-  if (nameDialog.mode === 'edit') await view.editDetails(name, nameDialog.icon);
-  else await view.saveAs(name, nameDialog.icon);
-
-  nameDialog.open = false;
+  // A failed save keeps the dialog open, with what was typed.
+  if (saved) nameDialog.open = false;
 }
 
 async function deleteView() {
@@ -720,81 +710,18 @@ async function deleteView() {
       </v-empty-state>
     </v-card>
 
-    <v-dialog v-model="nameDialog.open" max-width="420">
-      <v-card :title="nameDialog.mode === 'edit' ? 'Edit view' : 'Save as new view'">
-        <v-card-text class="d-flex align-center ga-3">
-          <v-menu
-            v-model="nameDialog.iconPickerOpen"
-            location="bottom start"
-            :close-on-content-click="false"
-          >
-            <template #activator="{ props: menuProps }">
-              <v-btn
-                v-bind="menuProps"
-                variant="tonal"
-                size="48"
-                rounded="lg"
-                class="view-icon-button"
-                :aria-label="nameDialog.icon ? 'Change emoji' : 'Choose an emoji'"
-                :title="nameDialog.icon ? 'Change emoji' : 'Choose an emoji'"
-              >
-                <span v-if="nameDialog.icon" class="view-icon-button__emoji">
-                  {{ nameDialog.icon }}
-                </span>
-
-                <v-icon v-else icon="mdi-emoticon-plus-outline" />
-              </v-btn>
-            </template>
-
-            <CrmEmojiPicker
-              :emoji="nameDialog.icon"
-              clear-label="No emoji"
-              @select="chooseDialogIcon"
-            />
-          </v-menu>
-
-          <v-text-field
-            v-model="nameDialog.value"
-            label="View name"
-            variant="outlined"
-            density="comfortable"
-            autofocus
-            hide-details
-            @keydown.enter="submitNameDialog"
-          />
-        </v-card-text>
-
-        <v-card-actions>
-          <v-spacer />
-
-          <v-btn variant="text" class="text-none" @click="nameDialog.open = false">Cancel</v-btn>
-
-          <v-btn
-            color="primary"
-            variant="flat"
-            class="text-none"
-            :disabled="!nameDialog.value.trim()"
-            :loading="saving"
-            @click="submitNameDialog"
-          >
-            {{ nameDialog.mode === 'edit' ? 'Save' : 'Save view' }}
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <CrmViewDetailsDialog
+      v-model:open="nameDialog.open"
+      :mode="nameDialog.mode"
+      :name="nameDialog.mode === 'edit' ? (selectedView?.name ?? '') : ''"
+      :icon="nameDialog.mode === 'edit' ? (selectedView?.icon ?? null) : null"
+      :loading="saving"
+      @submit="submitNameDialog"
+    />
   </div>
 </template>
 
 <style scoped>
-.view-icon-button {
-  min-width: 0;
-}
-
-.view-icon-button__emoji {
-  font-size: 24px;
-  line-height: 1;
-}
-
 .group-select {
   max-width: 260px;
 }

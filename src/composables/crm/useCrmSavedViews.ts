@@ -322,17 +322,26 @@ export function useCrmSavedViews(
     },
   );
 
-  // Favorites can also be removed from the navigation drawer; keep the stars here in step.
+  // Favorites can be removed, renamed and given an emoji from the navigation drawer; keep
+  // this object's views in step.
   watch(
-    () => favoritesStore.loaded && favoritesStore.favoriteIds,
-    (ids) => {
-      if (!ids) return;
+    () => favoritesStore.loaded && favoritesStore.favorites,
+    (favorites) => {
+      if (!favorites) return;
 
-      if (views.value.some((view) => view.isFavorite !== ids.has(view.id))) {
-        views.value = views.value.map((view) =>
-          view.isFavorite === ids.has(view.id) ? view : { ...view, isFavorite: ids.has(view.id) },
-        );
-      }
+      const byId = new Map(favorites.map((favorite) => [favorite.id, favorite]));
+
+      const next = views.value.map((view) => {
+        const favorite = byId.get(view.id);
+
+        if (!favorite) return view.isFavorite ? { ...view, isFavorite: false } : view;
+
+        return view.isFavorite && view.name === favorite.name && view.icon === favorite.icon
+          ? view
+          : { ...view, isFavorite: true, name: favorite.name, icon: favorite.icon };
+      });
+
+      if (next.some((view, index) => view !== views.value[index])) views.value = next;
     },
   );
 
@@ -386,6 +395,8 @@ export function useCrmSavedViews(
         selectedViewId.value = created.id;
         notifySuccess(`Created “${created.name}”.`);
       }
+
+      return Boolean(created);
     }, 'Could not create the view.');
 
   /** Changes the selected view's name and emoji. */
@@ -411,6 +422,8 @@ export function useCrmSavedViews(
 
       const updated = result?.data?.updateCrmSavedView;
       if (updated) replaceView(updated);
+
+      return Boolean(updated);
     }, 'Could not update the view.');
 
   const remove = () =>

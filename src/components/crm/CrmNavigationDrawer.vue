@@ -11,6 +11,7 @@ import {
 } from '@/composables/crm/useCrmWorkspaceRoute';
 import { useCrmFavoritesStore } from '@/store/crm-favorites-store';
 import CrmFavoriteViewItem from './CrmFavoriteViewItem.vue';
+import CrmViewDetailsDialog, { type CrmViewDetails } from './CrmViewDetailsDialog.vue';
 
 type NavigationItem = {
   title: string;
@@ -95,6 +96,28 @@ watch(
   },
   { immediate: true },
 );
+
+// The favorite whose name and emoji are being edited.
+const editedFavoriteId = ref<string | null>(null);
+
+const editedFavorite = computed(() =>
+  favoritesStore.favorites.find((view) => view.id === editedFavoriteId.value),
+);
+
+const editDialogOpen = computed({
+  get: () => Boolean(editedFavorite.value),
+  set: (open) => {
+    if (!open) editedFavoriteId.value = null;
+  },
+});
+
+async function saveFavoriteDetails({ name, icon }: CrmViewDetails) {
+  const id = editedFavoriteId.value;
+  if (!id) return;
+
+  // A failed save keeps the dialog open, with what was typed.
+  if (await favoritesStore.updateDetails(id, name, icon)) editedFavoriteId.value = null;
+}
 
 function handleFavoriteDragEnd(event: DragEndEvent) {
   if (event.canceled) return;
@@ -209,6 +232,7 @@ function handleFavoriteDragEnd(event: DragEndEvent) {
               :view="view"
               :index="index"
               :count="favoritesStore.favorites.length"
+              @edit="editedFavoriteId = view.id"
               @move="void favoritesStore.move(index, index + $event)"
               @remove="favoritesStore.unfavorite(view.id)"
             />
@@ -236,6 +260,14 @@ function handleFavoriteDragEnd(event: DragEndEvent) {
         />
       </v-list>
     </template>
+
+    <CrmViewDetailsDialog
+      v-model:open="editDialogOpen"
+      :name="editedFavorite?.name"
+      :icon="editedFavorite?.icon"
+      :loading="favoritesStore.saving"
+      @submit="saveFavoriteDetails"
+    />
   </v-navigation-drawer>
 </template>
 
