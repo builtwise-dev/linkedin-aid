@@ -3,6 +3,7 @@ query CrmSavedViews($objectId: String!) {
     id
     objectId
     name
+    icon
     layout
     isFavorite
     filters

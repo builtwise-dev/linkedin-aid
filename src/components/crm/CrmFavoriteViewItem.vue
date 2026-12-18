@@ -8,6 +8,7 @@ import {
   crmObjectViewRoute,
 } from '@/composables/crm/useCrmObjectViewRoute';
 import type { CrmFavoriteView } from '@/store/crm-favorites-store';
+import CrmEmojiIcon from './CrmEmojiIcon.vue';
 
 const props = defineProps<{
   view: CrmFavoriteView;
@@ -46,7 +47,7 @@ const { isDragging } = useSortable({
     ref="itemElement"
     :to="to"
     :title="view.name"
-    :prepend-icon="objectIcon"
+    :prepend-icon="view.icon ? undefined : objectIcon"
     :lines="false"
     density="compact"
     color="primary"
@@ -54,6 +55,10 @@ const { isDragging } = useSortable({
     :class="{ 'favorite-item--dragging': isDragging }"
     :draggable="false"
   >
+    <template v-if="view.icon" #prepend>
+      <CrmEmojiIcon :emoji="view.icon" />
+    </template>
+
     <template #append>
       <v-menu location="end">
         <template #activator="{ props: menuProps }">

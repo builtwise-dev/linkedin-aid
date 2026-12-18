@@ -20,6 +20,7 @@ import CrmFieldCell from './views/CrmFieldCell.vue';
 import CrmColumnMenu from './views/CrmColumnMenu.vue';
 import CrmObjectBoard from './views/CrmObjectBoard.vue';
 import CrmViewSkeleton from './views/CrmViewSkeleton.vue';
+import CrmEmojiPicker from '@/components/crm/CrmEmojiPicker.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -320,24 +321,33 @@ watch(boardFields, (fields) => {
 
 // View actions
 
+// Names a new view or edits the selected one's name and emoji.
 const nameDialog = reactive({
   open: false,
-  mode: 'create' as 'create' | 'rename',
+  mode: 'create' as 'create' | 'edit',
   value: '',
+  icon: null as string | null,
+  iconPickerOpen: false,
 });
 
-function openNameDialog(mode: 'create' | 'rename') {
+function openNameDialog(mode: 'create' | 'edit') {
   nameDialog.mode = mode;
-  nameDialog.value = mode === 'rename' ? (selectedView.value?.name ?? '') : '';
+  nameDialog.value = mode === 'edit' ? (selectedView.value?.name ?? '') : '';
+  nameDialog.icon = mode === 'edit' ? (selectedView.value?.icon ?? null) : null;
   nameDialog.open = true;
+}
+
+function chooseDialogIcon(icon: string | null) {
+  nameDialog.icon = icon;
+  nameDialog.iconPickerOpen = false;
 }
 
 async function submitNameDialog() {
   const name = nameDialog.value.trim();
   if (!name) return;
 
-  if (nameDialog.mode === 'rename') await view.rename(name);
-  else await view.saveAs(name);
+  if (nameDialog.mode === 'edit') await view.editDetails(name, nameDialog.icon);
+  else await view.saveAs(name, nameDialog.icon);
 
   nameDialog.open = false;
 }
@@ -441,8 +451,8 @@ async function deleteView() {
             <template v-if="selectedView">
               <v-list-item
                 prepend-icon="mdi-pencil-outline"
-                title="Rename view"
-                @click="openNameDialog('rename')"
+                title="Edit name and emoji"
+                @click="openNameDialog('edit')"
               />
 
               <v-divider class="my-1" />
@@ -711,8 +721,38 @@ async function deleteView() {
     </v-card>
 
     <v-dialog v-model="nameDialog.open" max-width="420">
-      <v-card :title="nameDialog.mode === 'rename' ? 'Rename view' : 'Save as new view'">
-        <v-card-text>
+      <v-card :title="nameDialog.mode === 'edit' ? 'Edit view' : 'Save as new view'">
+        <v-card-text class="d-flex align-center ga-3">
+          <v-menu
+            v-model="nameDialog.iconPickerOpen"
+            location="bottom start"
+            :close-on-content-click="false"
+          >
+            <template #activator="{ props: menuProps }">
+              <v-btn
+                v-bind="menuProps"
+                variant="tonal"
+                size="48"
+                rounded="lg"
+                class="view-icon-button"
+                :aria-label="nameDialog.icon ? 'Change emoji' : 'Choose an emoji'"
+                :title="nameDialog.icon ? 'Change emoji' : 'Choose an emoji'"
+              >
+                <span v-if="nameDialog.icon" class="view-icon-button__emoji">
+                  {{ nameDialog.icon }}
+                </span>
+
+                <v-icon v-else icon="mdi-emoticon-plus-outline" />
+              </v-btn>
+            </template>
+
+            <CrmEmojiPicker
+              :emoji="nameDialog.icon"
+              clear-label="No emoji"
+              @select="chooseDialogIcon"
+            />
+          </v-menu>
+
           <v-text-field
             v-model="nameDialog.value"
             label="View name"
@@ -737,7 +777,7 @@ async function deleteView() {
             :loading="saving"
             @click="submitNameDialog"
           >
-            {{ nameDialog.mode === 'rename' ? 'Rename' : 'Save view' }}
+            {{ nameDialog.mode === 'edit' ? 'Save' : 'Save view' }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -746,6 +786,15 @@ async function deleteView() {
 </template>
 
 <style scoped>
+.view-icon-button {
+  min-width: 0;
+}
+
+.view-icon-button__emoji {
+  font-size: 24px;
+  line-height: 1;
+}
+
 .group-select {
   max-width: 260px;
 }
@@ -758,7 +807,6 @@ async function deleteView() {
 .selection-bar {
   min-height: 56px;
 }
-
 
 .object-views-card {
   flex: 1 1 auto;

@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { DEFAULT_VIEW_ID, type CrmSavedView } from '@/composables/crm/useCrmSavedViews';
 import { useCrmFavoritesStore } from '@/store/crm-favorites-store';
+import CrmEmojiIcon from '@/components/crm/CrmEmojiIcon.vue';
 
 const props = defineProps<{
   views: CrmSavedView[];
@@ -27,6 +28,11 @@ const favorites = computed(() => {
     .sort((a, b) => (position.get(a.id) ?? Infinity) - (position.get(b.id) ?? Infinity));
 });
 
+// Emoji of the selected saved view; the default view has none.
+const selectedIcon = computed(
+  () => props.views.find((view) => view.id === props.selectedViewId)?.icon ?? null,
+);
+
 const others = computed(() => props.views.filter((view) => !view.isFavorite));
 </script>
 
@@ -38,9 +44,13 @@ const others = computed(() => props.views.filter((view) => !view.isFavorite));
           v-bind="menuProps"
           variant="tonal"
           class="text-none view-selector-button"
-          prepend-icon="mdi-table-eye"
+          :prepend-icon="selectedIcon ? undefined : 'mdi-table-eye'"
           :append-icon="isActive ? 'mdi-chevron-up' : 'mdi-chevron-down'"
         >
+          <template v-if="selectedIcon" #prepend>
+            <CrmEmojiIcon :emoji="selectedIcon" />
+          </template>
+
           <span class="text-truncate">{{ selectedViewName }}</span>
 
           <v-badge v-if="isDirty" dot inline color="primary" class="ml-1" title="Unsaved changes" />
@@ -73,12 +83,16 @@ const others = computed(() => props.views.filter((view) => !view.isFavorite));
                 :title="item.name"
                 :active="item.id === selectedViewId"
                 color="primary"
-                prepend-icon="mdi-table"
+                :prepend-icon="item.icon ? undefined : 'mdi-table'"
                 @click="
                   emit('select', item.id);
                   isActive.value = false;
                 "
               >
+                <template v-if="item.icon" #prepend>
+                  <CrmEmojiIcon :emoji="item.icon" />
+                </template>
+
                 <template #append>
                   <v-btn
                     icon="mdi-star"
@@ -105,12 +119,16 @@ const others = computed(() => props.views.filter((view) => !view.isFavorite));
               :title="item.name"
               :active="item.id === selectedViewId"
               color="primary"
-              prepend-icon="mdi-table"
+              :prepend-icon="item.icon ? undefined : 'mdi-table'"
               @click="
                 emit('select', item.id);
                 isActive.value = false;
               "
             >
+              <template v-if="item.icon" #prepend>
+                <CrmEmojiIcon :emoji="item.icon" />
+              </template>
+
               <template #append>
                 <v-btn
                   icon="mdi-star-outline"

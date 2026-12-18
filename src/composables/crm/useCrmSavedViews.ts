@@ -24,6 +24,8 @@ export interface CrmSavedView {
   id: string;
   objectId: string;
   name: string;
+  /** Emoji shown with the name; the object's icon when null. */
+  icon: string | null;
   layout: string;
   isFavorite: boolean;
   filters: string | null;
@@ -170,12 +172,12 @@ export function useCrmSavedViews(
 
   const createMutation = useMutation<
     { createCrmSavedView: CrmSavedView },
-    { objectId: string; input: Record<string, string> }
+    { objectId: string; input: Record<string, string | null> }
   >(gql(createSavedViewSource) as DocumentNode);
 
   const updateMutation = useMutation<
     { updateCrmSavedView: CrmSavedView },
-    { viewId: string; input: Record<string, string> }
+    { viewId: string; input: Record<string, string | null> }
   >(gql(updateSavedViewSource) as DocumentNode);
 
   const deleteMutation = useMutation<{ deleteCrmSavedView: boolean }, { viewId: string }>(
@@ -364,7 +366,7 @@ export function useCrmSavedViews(
       }
     }, 'Could not save the view.');
 
-  const saveAs = (name: string) =>
+  const saveAs = (name: string, icon: string | null = null) =>
     run(async () => {
       const object = toValue(objectId);
       if (!object || !name.trim()) return;
@@ -372,7 +374,7 @@ export function useCrmSavedViews(
       const result = await createMutation.mutate({
         variables: {
           objectId: object,
-          input: { ...serializeConfig(currentConfig.value), name: name.trim() },
+          input: { ...serializeConfig(currentConfig.value), name: name.trim(), icon },
         },
       });
 
@@ -384,12 +386,13 @@ export function useCrmSavedViews(
       }
     }, 'Could not create the view.');
 
-  const rename = (name: string) =>
+  /** Changes the selected view's name and emoji. */
+  const editDetails = (name: string, icon: string | null) =>
     run(async () => {
       const view = selectedView.value;
       if (!view || !name.trim()) return;
 
-      // Renaming keeps the stored configuration; unsaved changes stay unsaved.
+      // Keeps the stored configuration; unsaved changes stay unsaved.
       const result = await updateMutation.mutate({
         variables: {
           viewId: view.id,
@@ -399,13 +402,14 @@ export function useCrmSavedViews(
             sorting: view.sorting ?? '{}',
             visibleFields: view.visibleFields ?? '[]',
             name: name.trim(),
+            icon,
           },
         },
       });
 
       const updated = result?.data?.updateCrmSavedView;
       if (updated) replaceView(updated);
-    }, 'Could not rename the view.');
+    }, 'Could not update the view.');
 
   const remove = () =>
     run(async () => {
@@ -460,7 +464,7 @@ export function useCrmSavedViews(
     resetChanges,
     save,
     saveAs,
-    rename,
+    editDetails,
     remove,
     toggleFavorite,
     loadViews,
