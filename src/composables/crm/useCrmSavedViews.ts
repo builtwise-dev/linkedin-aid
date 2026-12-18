@@ -15,8 +15,10 @@ import createSavedViewSource from '@/graphql/operations/create-crm-saved-view.gr
 import updateSavedViewSource from '@/graphql/operations/update-crm-saved-view.graphql?raw';
 import deleteSavedViewSource from '@/graphql/operations/delete-crm-saved-view.graphql?raw';
 import setFavoriteSource from '@/graphql/operations/set-crm-saved-view-favorite.graphql?raw';
+import { DEFAULT_VIEW_ID } from '@/composables/crm/useCrmObjectViewRoute';
+import { useCrmFavoritesStore } from '@/store/crm-favorites-store';
 
-export const DEFAULT_VIEW_ID = 'default';
+export { DEFAULT_VIEW_ID };
 
 export interface CrmSavedView {
   id: string;
@@ -150,6 +152,7 @@ export function useCrmSavedViews(
   defaultLayout: MaybeRefOrGetter<CrmDefaultViewLayout> = {},
 ) {
   const { notifyError, notifySuccess, errorText } = useSnackbar();
+  const favoritesStore = useCrmFavoritesStore();
 
   const views = ref<CrmSavedView[]>([]);
   const selectedViewId = ref(DEFAULT_VIEW_ID);
@@ -238,6 +241,7 @@ export function useCrmSavedViews(
   const replaceView = (next: CrmSavedView) => {
     // Apollo results are frozen, so keep plain copies and replace them instead of mutating.
     views.value = views.value.map((view) => (view.id === next.id ? { ...next } : view));
+    favoritesStore.sync(next);
   };
 
   const loadViews = async () => {
@@ -257,6 +261,7 @@ export function useCrmSavedViews(
       if (toValue(objectId) !== object) return;
 
       views.value = (result.data?.crmSavedViews ?? []).map((view) => ({ ...view }));
+      views.value.forEach((view) => favoritesStore.sync(view));
 
       if (selectedViewId.value !== DEFAULT_VIEW_ID && !selectedView.value) {
         selectView(DEFAULT_VIEW_ID);
@@ -309,6 +314,20 @@ export function useCrmSavedViews(
         sorts.value[0].direction === 'desc'
       ) {
         sorts.value = defaultSorts(next);
+      }
+    },
+  );
+
+  // Favorites can also be removed from the navigation drawer; keep the stars here in step.
+  watch(
+    () => favoritesStore.loaded && favoritesStore.favoriteIds,
+    (ids) => {
+      if (!ids) return;
+
+      if (views.value.some((view) => view.isFavorite !== ids.has(view.id))) {
+        views.value = views.value.map((view) =>
+          view.isFavorite === ids.has(view.id) ? view : { ...view, isFavorite: ids.has(view.id) },
+        );
       }
     },
   );
@@ -396,6 +415,7 @@ export function useCrmSavedViews(
       await deleteMutation.mutate({ variables: { viewId: view.id } });
 
       views.value = views.value.filter((item) => item.id !== view.id);
+      favoritesStore.forget(view.id);
       selectView(DEFAULT_VIEW_ID);
       notifySuccess(`Deleted “${view.name}”.`);
     }, 'Could not delete the view.');

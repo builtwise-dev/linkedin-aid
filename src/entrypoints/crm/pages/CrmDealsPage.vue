@@ -4,6 +4,7 @@ import CrmDealsToolbar from '@/components/crm/CrmDealsToolbar.vue';
 import CrmDealDialog from '@/components/crm/CrmDealDialog.vue';
 import CrmPipelineDialog from '@/components/crm/CrmPipelineDialog.vue';
 import { useCrmDealsList } from '@/composables/crm/useCrmDealsList';
+import { useCrmObjectViewRoute } from '@/composables/crm/useCrmObjectViewRoute';
 
 const {
   selectedPipelineId,
@@ -36,6 +37,8 @@ const {
   deletePipeline,
 } = useCrmDealsList();
 
+const { viewId, openView } = useCrmObjectViewRoute('deals');
+
 async function removeSelected(records: Array<Record<string, unknown>>, clear: () => void) {
   const removed = await removeDeals(records.map((record) => String(record.id)));
   if (removed) clear();
@@ -45,6 +48,7 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
 <template>
   <CrmObjectViews
     :object-id="objectId"
+    :view-id="viewId"
     object-label="Deals"
     object-icon="mdi-handshake-outline"
     :fields="viewFields"
@@ -56,6 +60,7 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
     :error="error?.message ?? ''"
     empty-message="Create a deal to track a revenue opportunity."
     @retry="retry"
+    @open-view="openView"
     @update-record-field="updateField"
   >
     <template #header-actions>

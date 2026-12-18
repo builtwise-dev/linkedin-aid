@@ -8,6 +8,8 @@
         "@apollo/client": "^4.3.8",
         "@dicebear/core": "^11.1.0",
         "@dicebear/styles": "^11.1.0",
+        "@dnd-kit/abstract": "^0.5.3",
+        "@dnd-kit/dom": "^0.5.3",
         "@dnd-kit/vue": "^0.5.3",
         "@mdi/font": "^7.4.47",
         "@tanstack/vue-table": "^9.3.1",

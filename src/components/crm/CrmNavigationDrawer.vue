@@ -1,9 +1,15 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
+import { DragDropProvider, type DragEndEvent } from '@dnd-kit/vue';
+import { isSortable } from '@dnd-kit/vue/sortable';
+import { RestrictToVerticalAxis } from '@dnd-kit/abstract/modifiers';
+import { RestrictToElement } from '@dnd-kit/dom/modifiers';
 import {
   useCrmWorkspaceRoute,
   type CrmWorkspaceSimpleRouteName,
 } from '@/composables/crm/useCrmWorkspaceRoute';
+import { useCrmFavoritesStore } from '@/store/crm-favorites-store';
+import CrmFavoriteViewItem from './CrmFavoriteViewItem.vue';
 
 type NavigationItem = {
   title: string;
@@ -15,11 +21,10 @@ type NavigationGroup = {
   groupName: string;
   icon: string;
   items: NavigationItem[];
-  favoriteSection?: boolean;
 };
 
 const emit = defineEmits<{ openCommandPalette: [] }>();
-const { toWorkspaceRoute } = useCrmWorkspaceRoute();
+const { workspaceId, toWorkspaceRoute } = useCrmWorkspaceRoute();
 
 const primaryItems: NavigationItem[] = [
   { title: 'Home', icon: 'mdi-home-outline', to: 'crm-home', exact: true },
@@ -49,18 +54,46 @@ const navigationGroups: NavigationGroup[] = [
       { title: 'Deals', icon: 'mdi-handshake-outline', to: 'crm-deals' },
     ],
   },
-  {
-    groupName: 'Favorites',
-    icon: 'mdi-star-outline',
-    items: [],
-    favoriteSection: true,
-  },
 ];
+
+const FAVORITES_GROUP = 'Favorites';
 
 // Every group starts expanded; users can still collapse them individually.
 // The list uses the "multiple" open strategy: Vuetify's default "list" strategy
 // replaces the opened groups with the active route's parent path on load.
-const openedGroups = ref<string[]>(navigationGroups.map((group) => group.groupName));
+const openedGroups = ref<string[]>([
+  ...navigationGroups.map((group) => group.groupName),
+  FAVORITES_GROUP,
+]);
+
+// Favorites
+
+const favoritesStore = useCrmFavoritesStore();
+
+const favoritesList = ref<HTMLElement | null>(null);
+
+// Favorites only move up and down, and stay within their own list.
+const favoriteDragModifiers = [
+  RestrictToVerticalAxis,
+  RestrictToElement.configure({ element: () => favoritesList.value }),
+];
+
+watch(
+  workspaceId,
+  (id) => {
+    if (id) void favoritesStore.load(id);
+  },
+  { immediate: true },
+);
+
+function handleFavoriteDragEnd(event: DragEndEvent) {
+  if (event.canceled) return;
+
+  const { source } = event.operation;
+  if (!isSortable(source)) return;
+
+  favoritesStore.move(source.initialIndex, source.index);
+}
 </script>
 
 <template>
@@ -94,12 +127,7 @@ const openedGroups = ref<string[]>(navigationGroups.map((group) => group.groupNa
       <v-divider />
     </template>
 
-    <v-list
-      v-model:opened="openedGroups"
-      open-strategy="multiple"
-      class="crm-navigation"
-      nav
-    >
+    <v-list v-model:opened="openedGroups" open-strategy="multiple" class="crm-navigation" nav>
       <v-list-item
         v-for="item in primaryItems"
         :key="item.to"
@@ -139,10 +167,47 @@ const openedGroups = ref<string[]>(navigationGroups.map((group) => group.groupNa
           density="compact"
           color="primary"
         />
+      </v-list-group>
+
+      <v-list-group :value="FAVORITES_GROUP">
+        <template #activator="{ props }">
+          <v-list-item
+            v-bind="props"
+            :title="FAVORITES_GROUP"
+            prepend-icon="mdi-star-outline"
+            density="compact"
+          />
+        </template>
+
+        <v-skeleton-loader
+          v-if="!favoritesStore.loaded && favoritesStore.loading"
+          type="list-item@2"
+          aria-label="Loading favorites"
+          class="favorites-skeleton"
+        />
+
+        <DragDropProvider
+          v-else-if="favoritesStore.favorites.length"
+          :modifiers="favoriteDragModifiers"
+          @drag-end="handleFavoriteDragEnd"
+        >
+          <div ref="favoritesList">
+            <CrmFavoriteViewItem
+              v-for="(view, index) in favoritesStore.favorites"
+              :key="view.id"
+              :view="view"
+              :index="index"
+              :count="favoritesStore.favorites.length"
+              @move="favoritesStore.move(index, index + $event)"
+              @remove="favoritesStore.unfavorite(view.id)"
+            />
+          </div>
+        </DragDropProvider>
 
         <v-list-item
-          v-if="group.favoriteSection && !group.items.length"
+          v-else
           title="No favorites yet"
+          subtitle="Star a saved view to pin it here."
           disabled
           density="compact"
         />
@@ -162,3 +227,10 @@ const openedGroups = ref<string[]>(navigationGroups.map((group) => group.groupNa
     </template>
   </v-navigation-drawer>
 </template>
+
+<style scoped>
+/* The skeleton sits in the drawer's indented group, so it takes the drawer's background. */
+.favorites-skeleton {
+  background: transparent;
+}
+</style>

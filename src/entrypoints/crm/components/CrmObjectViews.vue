@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive, ref, useSlots, watch } from 'vue';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
-import { useCrmSavedViews } from '@/composables/crm/useCrmSavedViews';
+import { DEFAULT_VIEW_ID, useCrmSavedViews } from '@/composables/crm/useCrmSavedViews';
+import { useSnackbar } from '@/composables/useSnackbar';
 import { getCrmFieldTypeOption } from '@/constants/crm-field-types';
 import {
   createFilterRule,
@@ -25,6 +26,8 @@ const props = withDefaults(
     objectId: string;
     objectLabel: string;
     objectIcon: string;
+    /** The view the address asks for; the default view when not set. */
+    viewId?: string;
     fields: CrmViewField[];
     records: CrmViewRecord[];
     nameField?: string;
@@ -40,6 +43,7 @@ const props = withDefaults(
     onUpdateRecordField?: (recordId: string, fieldKey: string, value: unknown) => unknown;
   }>(),
   {
+    viewId: DEFAULT_VIEW_ID,
     nameField: 'name',
     defaultVisibleFields: () => [],
     defaultLayout: 'table',
@@ -53,9 +57,13 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   retry: [];
+  /** The selected view changed; the page puts it in the address. */
+  openView: [viewId: string, options: { replace: boolean }];
 }>();
 
 const { confirmAction } = useConfirmDialog();
+
+const { notifyError } = useSnackbar();
 
 // Fields
 
@@ -127,6 +135,30 @@ const {
   groupBy,
   visibleFields,
 } = view;
+
+// Address
+
+// The address picks the view once the saved views have loaded, and again when it changes.
+watch(
+  [() => props.viewId, viewsLoaded],
+  ([id, loaded]) => {
+    if (!loaded || id === selectedViewId.value) return;
+
+    if (id === DEFAULT_VIEW_ID || views.value.some((item) => item.id === id)) {
+      view.selectView(id);
+      return;
+    }
+
+    notifyError('This saved view no longer exists.');
+    emit('openView', selectedViewId.value, { replace: true });
+  },
+  { immediate: true },
+);
+
+// Choosing, creating or deleting a view moves the address along.
+watch(selectedViewId, (id) => {
+  if (viewsLoaded.value && id !== props.viewId) emit('openView', id, { replace: false });
+});
 
 // Table
 

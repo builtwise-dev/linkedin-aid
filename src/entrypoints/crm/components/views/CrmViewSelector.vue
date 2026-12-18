@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { DEFAULT_VIEW_ID, type CrmSavedView } from '@/composables/crm/useCrmSavedViews';
+import { useCrmFavoritesStore } from '@/store/crm-favorites-store';
 
 const props = defineProps<{
   views: CrmSavedView[];
@@ -15,7 +16,16 @@ const emit = defineEmits<{
   'toggle-favorite': [viewId: string];
 }>();
 
-const favorites = computed(() => props.views.filter((view) => view.isFavorite));
+const favoritesStore = useCrmFavoritesStore();
+
+// In the order the favorites are arranged in the navigation drawer.
+const favorites = computed(() => {
+  const position = new Map(favoritesStore.favorites.map((view, index) => [view.id, index]));
+
+  return props.views
+    .filter((view) => view.isFavorite)
+    .sort((a, b) => (position.get(a.id) ?? Infinity) - (position.get(b.id) ?? Infinity));
+});
 
 const others = computed(() => props.views.filter((view) => !view.isFavorite));
 </script>

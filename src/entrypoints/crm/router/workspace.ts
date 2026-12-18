@@ -19,16 +19,42 @@ export const workspaceRoutes = defineRoutes([
     children: [
       { path: '', name: 'crm-home', component: CrmHomePage, meta: { title: 'Home' } },
       {
+        // Saved views have their own address; the list keeps its route, so links to
+        // 'crm-people' stay active while one of its views is open.
         path: 'people',
-        name: 'crm-people',
-        component: CrmPeoplePage,
-        meta: { title: 'People' },
+        children: [
+          {
+            path: '',
+            name: 'crm-people',
+            component: CrmPeoplePage,
+            meta: { title: 'People' },
+          },
+          {
+            path: 'views/:viewId',
+            name: 'crm-people-view',
+            component: CrmPeoplePage,
+            meta: { title: 'People' },
+          },
+        ],
       },
       {
+        // Saved views have their own address; the list keeps its route, so links to
+        // 'crm-companies' stay active while one of its views is open.
         path: 'companies',
-        name: 'crm-companies',
-        component: CrmCompaniesPage,
-        meta: { title: 'Companies' },
+        children: [
+          {
+            path: '',
+            name: 'crm-companies',
+            component: CrmCompaniesPage,
+            meta: { title: 'Companies' },
+          },
+          {
+            path: 'views/:viewId',
+            name: 'crm-companies-view',
+            component: CrmCompaniesPage,
+            meta: { title: 'Companies' },
+          },
+        ],
       },
       {
         path: 'tasks',
@@ -83,7 +109,25 @@ export const workspaceRoutes = defineRoutes([
         component: CrmSignalsPage,
         meta: { title: 'Signals' },
       },
-      { path: 'deals', name: 'crm-deals', component: CrmDealsPage, meta: { title: 'Deals' } },
+      {
+        // Saved views have their own address; the list keeps its route, so links to
+        // 'crm-deals' stay active while one of its views is open.
+        path: 'deals',
+        children: [
+          {
+            path: '',
+            name: 'crm-deals',
+            component: CrmDealsPage,
+            meta: { title: 'Deals' },
+          },
+          {
+            path: 'views/:viewId',
+            name: 'crm-deals-view',
+            component: CrmDealsPage,
+            meta: { title: 'Deals' },
+          },
+        ],
+      },
       {
         path: 'activity',
         name: 'crm-activity',

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CrmObjectViews from '@/entrypoints/crm/components/CrmObjectViews.vue';
 import { useCrmPeopleList } from '@/composables/crm/useCrmPeopleList';
+import { useCrmObjectViewRoute } from '@/composables/crm/useCrmObjectViewRoute';
 
 const {
   people,
@@ -28,6 +29,8 @@ const {
   updateField,
 } = useCrmPeopleList();
 
+const { viewId, openView } = useCrmObjectViewRoute('people');
+
 async function removeSelected(records: Array<Record<string, unknown>>, clear: () => void) {
   const removed = await removePeople(records.map((record) => String(record.id)));
   if (removed) clear();
@@ -42,6 +45,7 @@ function openCompanies(recordId: unknown) {
 <template>
   <CrmObjectViews
     :object-id="objectId"
+    :view-id="viewId"
     object-label="People"
     object-icon="mdi-account-multiple"
     :fields="viewFields"
@@ -59,6 +63,7 @@ function openCompanies(recordId: unknown) {
     :error="error?.message ?? ''"
     empty-message="Save a profile from LinkedIn to add it here."
     @retry="retry"
+    @open-view="openView"
     @update-record-field="updateField"
   >
     <template #record-name="{ record, label }">
