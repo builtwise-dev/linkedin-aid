@@ -3,7 +3,12 @@ query CrmDealsWorkspace($pipelineId: String) {
     id
     name
     isDefault
-    stages { id name position category }
+    stages {
+      id
+      name
+      position
+      category
+    }
   }
   dealsList(pipelineId: $pipelineId) {
     id
@@ -13,14 +18,53 @@ query CrmDealsWorkspace($pipelineId: String) {
     currency
     expectedCloseAt
     closedAt
+    labels
+    probability
+    forecastCategory
+    lossReason
     companyId
     pipelineId
     stageId
-    company { id name }
-    stage { id name category }
-    people { personId person { firstName lastName headline } }
+    company {
+      id
+      name
+    }
+    stage {
+      id
+      name
+      category
+    }
+    people {
+      personId
+      person {
+        firstName
+        lastName
+        headline
+      }
+    }
+    customFieldValues {
+      fieldId
+      fieldKey
+      textValue
+      numberValue
+      booleanValue
+      dateValue
+      listValue
+    }
+    tagValues {
+      fieldKey
+      tagIds
+    }
+    createdAt
     updatedAt
   }
-  companies { id name }
-  people { id firstName lastName }
+  companies {
+    id
+    name
+  }
+  people {
+    id
+    firstName
+    lastName
+  }
 }

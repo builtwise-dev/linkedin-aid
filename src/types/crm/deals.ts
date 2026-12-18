@@ -1,3 +1,5 @@
+import type { CrmFieldValue, CrmTagsFieldValue } from './data';
+
 export interface DealStage {
   id: string;
   name: string;
@@ -26,12 +28,21 @@ export interface Deal {
   currency: string;
   expectedCloseAt?: string | null;
   closedAt?: string | null;
+  labels?: string[];
+  probability?: number | null;
+  forecastCategory?: string | null;
+  lossReason?: string | null;
   companyId: string;
   pipelineId: string;
   stageId: string;
   company: { id: string; name: string };
   stage: DealStage;
   people: { personId: string; person: DealPerson }[];
+  /** Values of custom fields the workspace defined for Deals. */
+  customFieldValues?: CrmFieldValue[];
+  /** Tag ids per tags field: the predefined "tags" field and custom ones. */
+  tagValues?: CrmTagsFieldValue[];
+  createdAt?: string;
   updatedAt: string;
 }
 

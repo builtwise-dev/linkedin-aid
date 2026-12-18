@@ -1,71 +1,95 @@
-import { computed } from 'vue';
-import { useWindowVirtualizer } from '@tanstack/vue-virtual';
-import { tableFeatures, useTable, type ColumnDef } from '@tanstack/vue-table';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useSnackbar } from '@/composables/useSnackbar';
-import { useCrmCompanies } from '@/composables/crm/useCrmCompanies';
-import { useCrmCompaniesMutations } from '@/composables/crm/useCrmCompanies';
+import { useCrmCompanies, useCrmCompaniesMutations } from '@/composables/crm/useCrmCompanies';
+import { calendarDay, useCrmObjectRecords } from '@/composables/crm/useCrmObjectRecords';
+import type { CrmViewRecord } from '@/composables/crm/crmViewQuery';
 import type { CrmCompany } from '@/types/crm/data';
 
-const lifecycleOptions = [
-  { title: 'Prospect', value: 'prospect' },
-  { title: 'Customer', value: 'customer' },
-  { title: 'Former customer', value: 'former_customer' },
-];
-const classificationOptions = [
-  { title: 'Target', value: 'target' },
-  { title: 'Active account', value: 'active_account' },
-  { title: 'Partner', value: 'partner' },
-];
+// Companies fields stored in their own column that can be edited from a view.
+// Mirrors the API's column map; everything else is computed, filled in by an
+// integration, or points at another record (people, deals, tasks).
+const EDITABLE_KEYS = new Set([
+  'name',
+  'linkedinUrl',
+  'website',
+  'description',
+  'industry',
+  'categories',
+  'companyType',
+  'specialties',
+  'location',
+  'headquarters',
+  'employeeCount',
+  'employeeCountRange',
+  'yearFounded',
+  'foundationDate',
+  'leadSource',
+  'labels',
+  'lifecycleStage',
+  'accountClassification',
+]);
+
+// View field keys whose `Company` property has a different name.
+const COMPANY_PROPERTIES: Record<string, keyof CrmCompany & string> = {
+  linkedinUrl: 'profileUrl',
+};
+
+// The name and status columns always hold a value, so they cannot be cleared.
+const REQUIRED_KEYS = ['name', 'lifecycleStage', 'accountClassification'];
+
+function personName(person: { firstName?: string | null; lastName?: string | null }) {
+  return [person.firstName, person.lastName].filter(Boolean).join(' ') || 'Unnamed person';
+}
+
+/** Maps a company onto the keys of the Companies object definition's standard fields. */
+function toViewRecord(company: CrmCompany): CrmViewRecord {
+  const relationships = company.personRelationships ?? [];
+
+  return {
+    linkedinUrl: company.profileUrl,
+    logo: company.logoUrl,
+    foundationDate: calendarDay(company.foundationDate),
+    people: relationships.map(personName),
+    primaryPeople: relationships.filter((relationship) => relationship.isPrimary).map(personName),
+    deals: (company.deals ?? []).map((deal) => deal.title),
+  };
+}
 
 export function useCrmCompaniesList() {
-  const { records: companies, loading, error, refetch } = useCrmCompanies();
-  const { deleteCompany, removingCompany, updateCompanyStatus } = useCrmCompaniesMutations();
+  const {
+    records: companies,
+    loading: recordsLoading,
+    error: recordsError,
+    refetch,
+  } = useCrmCompanies();
+
+  const { deleteCompany, removingCompany, updateCompanyField } = useCrmCompaniesMutations();
+
+  const { objectId, viewFields, viewRecords, loading, error, retry, updateField } =
+    useCrmObjectRecords<CrmCompany>({
+      objectKey: 'companies',
+      records: companies,
+      recordsLoading,
+      recordsError,
+      refetchRecords: refetch,
+      editableKeys: EDITABLE_KEYS,
+      requiredKeys: REQUIRED_KEYS,
+      properties: COMPANY_PROPERTIES,
+      toRecord: toViewRecord,
+      recordName: (company) => company.name || 'Company',
+      saveField: (companyId, fieldKey, value, optimistic) =>
+        updateCompanyField({
+          variables: { companyId, fieldKey, value },
+          ...(optimistic && { optimisticResponse: { updateCompanyField: optimistic } }),
+        }),
+    });
+
   const { confirmAction } = useConfirmDialog();
   const { notifyError, notifySuccess, errorText } = useSnackbar();
-  const features = tableFeatures({});
-  const columns: ColumnDef<typeof features, CrmCompany>[] = [
-    { accessorKey: 'name' },
-    { accessorKey: 'industry' },
-    { accessorKey: 'location' },
-    { accessorKey: 'lifecycleStage' },
-  ];
-  const table = useTable({
-    features,
-    columns,
-    data: companies,
-    getRowId: (company: CrmCompany) => company.id,
-  });
-  const rows = computed(() => table.getRowModel().rows);
-  const virtualizer = useWindowVirtualizer(
-    computed(() => ({
-      count: rows.value.length,
-      estimateSize: () => 88,
-      getItemKey: (index: number) => rows.value[index]?.id ?? index,
-      overscan: 8,
-    })),
-  );
 
-  const run = async (action: () => Promise<unknown>, failure: string, success?: string) => {
-    try {
-      await action();
-      if (success) notifySuccess(success);
-    } catch (caught) {
-      notifyError(errorText(caught, failure));
-    }
-  };
-  const setLifecycle = (companyId: string, lifecycleStage: string) =>
-    run(async () => {
-      await updateCompanyStatus({ variables: { companyId, lifecycleStage } });
-      await refetch();
-    }, 'Could not update lifecycle stage.');
-  const setClassification = (companyId: string, accountClassification: string) =>
-    run(async () => {
-      await updateCompanyStatus({ variables: { companyId, accountClassification } });
-      await refetch();
-    }, 'Could not update classification.');
   const removeCompany = async (companyId: string) => {
     const company = companies.value.find((item) => item.id === companyId);
+
     if (
       !(await confirmAction({
         title: `Remove ${company?.name ?? 'this company'} from your CRM?`,
@@ -74,28 +98,59 @@ export function useCrmCompaniesList() {
       }))
     )
       return;
-    await run(
-      async () => {
-        await deleteCompany({ variables: { companyId } });
-        await refetch();
-      },
-      'Could not remove company.',
-      'Company removed from CRM.',
+
+    try {
+      await deleteCompany({ variables: { companyId } });
+      await refetch();
+      notifySuccess('Company removed from CRM.');
+    } catch (caught) {
+      notifyError(errorText(caught, 'Could not remove company.'));
+    }
+  };
+
+  /** Removes several companies after one confirmation; resolves to whether any were removed. */
+  const removeCompanies = async (companyIds: string[]) => {
+    if (!companyIds.length) return false;
+
+    const count = companyIds.length;
+    const noun = count === 1 ? 'company' : 'companies';
+
+    if (
+      !(await confirmAction({
+        title: `Remove ${count} ${noun} from your CRM?`,
+        message: 'Their CRM records and relationships will be removed.',
+        confirmText: 'Remove',
+      }))
+    )
+      return false;
+
+    const results = await Promise.allSettled(
+      companyIds.map((companyId) => deleteCompany({ variables: { companyId } })),
     );
+    const failed = results.filter((result) => result.status === 'rejected').length;
+
+    await refetch();
+
+    if (failed) {
+      notifyError(`Could not remove ${failed} of ${count} ${noun}.`);
+    } else {
+      notifySuccess(`${count} ${noun} removed from CRM.`);
+    }
+
+    return failed < count;
   };
 
   return {
     companies,
+    objectId,
+    viewFields,
+    viewRecords,
     loading,
     error,
-    refetch,
-    rows,
-    virtualizer,
+    retry,
     removingCompany,
-    lifecycleOptions,
-    classificationOptions,
-    setLifecycle,
-    setClassification,
     removeCompany,
+    removeCompanies,
+    updateField,
   };
 }

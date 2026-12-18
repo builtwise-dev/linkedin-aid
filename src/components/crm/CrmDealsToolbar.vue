@@ -19,55 +19,74 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="d-flex align-center ga-3 mb-5 flex-wrap">
+  <div class="d-flex align-center ga-2">
     <v-select
       v-model="selectedPipelineId"
       :items="pipelines"
       item-title="name"
       item-value="id"
-      label="Pipeline"
+      prefix="Pipeline"
       density="compact"
       variant="outlined"
       hide-details
       class="pipeline-select"
     />
-    <v-btn prepend-icon="mdi-plus" variant="outlined" @click="emit('createPipeline')">
-      New pipeline
-    </v-btn>
-    <v-tooltip
-      v-if="activePipeline && !activePipeline.isDefault"
-      text="Move or delete all deals in this pipeline to enable deletion."
-      :disabled="dealCount === 0"
-    >
-      <template #activator="{ props }">
-        <span v-bind="props" class="d-inline-flex">
-          <v-btn
+
+    <v-menu location="bottom end">
+      <template #activator="{ props: menuProps }">
+        <v-btn
+          v-bind="menuProps"
+          icon="mdi-cog-outline"
+          variant="text"
+          density="comfortable"
+          aria-label="Pipeline options"
+          title="Pipeline options"
+        />
+      </template>
+
+      <v-list density="compact">
+        <v-list-item prepend-icon="mdi-plus" title="New pipeline" @click="emit('createPipeline')" />
+
+        <template v-if="activePipeline && !activePipeline.isDefault">
+          <v-divider class="my-1" />
+
+          <v-list-item
             prepend-icon="mdi-delete-outline"
-            variant="text"
-            color="error"
-            :disabled="dealCount > 0"
-            :loading="deletingPipeline"
+            title="Delete pipeline"
+            :subtitle="dealCount > 0 ? 'Move or delete its deals first' : undefined"
+            base-color="error"
+            :disabled="dealCount > 0 || deletingPipeline"
             @click="emit('deletePipeline')"
+          />
+        </template>
+      </v-list>
+    </v-menu>
+
+    <v-tooltip
+      text="Save a company from LinkedIn before creating a deal."
+      :disabled="!!companyCount"
+    >
+      <template #activator="{ props: tooltipProps }">
+        <span v-bind="tooltipProps" class="d-inline-flex">
+          <v-btn
+            color="primary"
+            variant="flat"
+            prepend-icon="mdi-plus"
+            class="text-none"
+            :disabled="!activePipeline || !companyCount"
+            @click="emit('createDeal')"
           >
-            Delete pipeline
+            New deal
           </v-btn>
         </span>
       </template>
     </v-tooltip>
-    <v-spacer />
-    <v-btn
-      color="primary"
-      prepend-icon="mdi-plus"
-      :disabled="!activePipeline || !companyCount"
-      @click="emit('createDeal')"
-    >
-      New deal
-    </v-btn>
   </div>
 </template>
 
 <style scoped>
 .pipeline-select {
+  min-width: 220px;
   max-width: 280px;
 }
 </style>

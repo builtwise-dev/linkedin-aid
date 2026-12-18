@@ -1,0 +1,50 @@
+mutation UpdateDealField($dealId: String!, $fieldKey: String!, $value: String) {
+  updateDealField(dealId: $dealId, fieldKey: $fieldKey, value: $value) {
+    id
+    title
+    description
+    amount
+    currency
+    expectedCloseAt
+    closedAt
+    labels
+    probability
+    forecastCategory
+    lossReason
+    companyId
+    pipelineId
+    stageId
+    company {
+      id
+      name
+    }
+    stage {
+      id
+      name
+      category
+    }
+    people {
+      personId
+      person {
+        firstName
+        lastName
+        headline
+      }
+    }
+    customFieldValues {
+      fieldId
+      fieldKey
+      textValue
+      numberValue
+      booleanValue
+      dateValue
+      listValue
+    }
+    tagValues {
+      fieldKey
+      tagIds
+    }
+    createdAt
+    updatedAt
+  }
+}

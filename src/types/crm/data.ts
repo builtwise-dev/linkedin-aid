@@ -83,12 +83,41 @@ export interface CrmCompany {
   id: string;
   linkedinUrn: string;
   name: string;
+  profileUrl?: string | null;
   logoUrl?: string | null;
   industry?: string | null;
+  website?: string | null;
+  description?: string | null;
   location?: string | null;
+  employeeCountRange?: string | null;
+  categories?: string[];
+  companyType?: string | null;
+  specialties?: string[];
+  headquarters?: string | null;
+  employeeCount?: number | null;
+  yearFounded?: number | null;
+  foundationDate?: string | null;
+  leadSource?: string | null;
+  labels?: string[];
   lifecycleStage: string;
   accountClassification: string;
   peopleCount?: number;
+  /** People linked to the company. */
+  personRelationships?: {
+    personId: string;
+    firstName?: string | null;
+    lastName?: string | null;
+    roleTitle?: string | null;
+    isCurrent: boolean;
+    isPrimary: boolean;
+  }[];
+  /** Deals of the company, most recently updated first. */
+  deals?: { id: string; title: string }[];
+  /** Values of custom fields the workspace defined for Companies. */
+  customFieldValues?: CrmFieldValue[];
+  /** Tag ids per tags field: the predefined "tags" field and custom ones. */
+  tagValues?: CrmTagsFieldValue[];
+  createdAt?: string;
   updatedAt: string;
 }
 

@@ -336,6 +336,8 @@ async function deleteView() {
 
         <v-spacer />
 
+        <slot name="header-actions" />
+
         <template v-if="isDirty">
           <v-btn variant="text" class="text-none" :disabled="saving" @click="view.resetChanges">
             Reset
@@ -493,7 +495,11 @@ async function deleteView() {
 
       <v-divider />
 
-      <v-alert v-if="error" type="error" variant="tonal" class="ma-4">
+      <!--
+        Vuetify alerts are `flex: 1 1` with hidden overflow: in this flex column they either
+        fill the card or, without growth, collapse. `flex-0-0` keeps them at content height.
+      -->
+      <v-alert v-if="error" type="error" variant="tonal" class="flex-0-0 ma-4">
         {{ error }}
 
         <template #append>

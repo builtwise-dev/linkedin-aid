@@ -3,12 +3,51 @@ query CrmCompanies {
     id
     linkedinUrn
     name
+    profileUrl
     logoUrl
     industry
+    website
+    description
     location
+    employeeCountRange
+    categories
+    companyType
+    specialties
+    headquarters
+    employeeCount
+    yearFounded
+    foundationDate
+    leadSource
+    labels
     lifecycleStage
     accountClassification
     peopleCount
+    personRelationships {
+      personId
+      firstName
+      lastName
+      roleTitle
+      isCurrent
+      isPrimary
+    }
+    deals {
+      id
+      title
+    }
+    customFieldValues {
+      fieldId
+      fieldKey
+      textValue
+      numberValue
+      booleanValue
+      dateValue
+      listValue
+    }
+    tagValues {
+      fieldKey
+      tagIds
+    }
+    createdAt
     updatedAt
   }
 }

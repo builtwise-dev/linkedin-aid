@@ -1,89 +1,12 @@
 import { computed, ref } from 'vue';
-import { gql, type DocumentNode } from '@apollo/client';
-import { useQuery } from '@vue/apollo-composable';
-import definitionsSource from '@/graphql/operations/crm-object-definitions.graphql?raw';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useSnackbar } from '@/composables/useSnackbar';
 import { useCrmCompanies } from '@/composables/crm/useCrmCompanies';
 import { useCrmPeople, useCrmPeopleMutations } from '@/composables/crm/useCrmPeople';
 import { useCrmPersonCompanyRelations } from '@/composables/crm/useCrmPersonCompanyRelations';
-import { useCrmTagGroups, useCrmTags } from '@/composables/crm/useCrmTags';
-import type { CrmFieldValue, CrmPerson, CrmTag, CrmTagGroup } from '@/types/crm/data';
-import {
-  fieldKind,
-  formatFieldValue,
-  type CrmViewField,
-  type CrmViewRecord,
-} from '@/composables/crm/crmViewQuery';
-import { useCrmWorkspaceRoute } from '@/composables/crm/useCrmWorkspaceRoute';
-
-interface CrmFieldDefinition {
-  id: string;
-  key: string;
-  label: string;
-  type: string;
-  kind?: string | null;
-  required?: boolean | null;
-  options?: string | null;
-  tagGroupId?: string | null;
-}
-
-interface CrmObjectDefinitionsResult {
-  crmObjectDefinitions: Array<{
-    id: string;
-    key: string;
-    fields: CrmFieldDefinition[];
-  }>;
-}
-
-const definitionsDocument = gql(definitionsSource) as DocumentNode;
-
-// Custom field types the API can store; mirrors `isCustomFieldTypeSupported`.
-const CUSTOM_VALUE_TYPES = new Set([
-  'text',
-  'multiline_text',
-  'location',
-  'phone',
-  'email',
-  'url',
-  'urn',
-  'single_select',
-  'number',
-  'currency',
-  'checkbox',
-  'date',
-  'date_time',
-  'multi_select',
-  'email_addresses',
-  'phone_numbers',
-]);
-
-function isEditable(field: CrmFieldDefinition) {
-  if (EDITABLE_KEYS.has(field.key) || field.type === 'tags') return true;
-  return field.kind === 'custom' && CUSTOM_VALUE_TYPES.has(field.type);
-}
-
-/** Reads a custom value from the column that matches the field's type. */
-function customFieldValue(value: CrmFieldValue, type: string | undefined): unknown {
-  switch (type) {
-    case 'number':
-    case 'currency':
-      return value.numberValue ?? null;
-    case 'checkbox':
-      return value.booleanValue ?? null;
-    case 'date':
-      // Dates are stored at midnight UTC; keep only the calendar day.
-      return value.dateValue?.slice(0, 10) ?? null;
-    case 'date_time':
-      return value.dateValue ?? null;
-    case 'multi_select':
-    case 'email_addresses':
-    case 'phone_numbers':
-      return value.listValue;
-    default:
-      return value.textValue ?? null;
-  }
-}
+import { useCrmObjectRecords } from '@/composables/crm/useCrmObjectRecords';
+import type { CrmPerson } from '@/types/crm/data';
+import type { CrmViewRecord } from '@/composables/crm/crmViewQuery';
 
 // People fields stored in their own column that can be edited from a view.
 // Mirrors the API's column map; everything else is computed, not stored, or
@@ -113,92 +36,17 @@ const EDITABLE_KEYS = new Set([
 ]);
 
 // View field keys whose `Person` property has a different name.
-const PERSON_PROPERTIES: Record<string, keyof CrmPerson> = {
+const PERSON_PROPERTIES: Record<string, keyof CrmPerson & string> = {
   title: 'currentTitle',
   linkedinUrl: 'profileUrl',
   email: 'emails',
   phone: 'phones',
 };
 
-const LIST_TYPES = new Set(['multi_select', 'email_addresses', 'phone_numbers']);
-
-/** Builds the custom value row the API would store for `value`, keyed by the field's type. */
-function customValueFor(field: CrmFieldDefinition, value: unknown): CrmFieldValue {
-  // Apollo needs the type name to write the row into its cache.
-  const row: CrmFieldValue & { __typename: string } = {
-    __typename: 'CrmFieldValueRecord',
-    fieldId: field.id,
-    fieldKey: field.key,
-    textValue: null,
-    numberValue: null,
-    booleanValue: null,
-    dateValue: null,
-    listValue: [],
-  };
-
-  if (value === null || value === undefined || value === '') return row;
-
-  switch (field.type) {
-    case 'number':
-    case 'currency':
-      return { ...row, numberValue: Number(value) };
-    case 'checkbox':
-      return { ...row, booleanValue: Boolean(value) };
-    case 'date':
-    case 'date_time':
-      return { ...row, dateValue: String(value) };
-    default:
-      return LIST_TYPES.has(field.type)
-        ? { ...row, listValue: Array.isArray(value) ? value.map(String) : [] }
-        : { ...row, textValue: String(value) };
-  }
-}
-
-/**
- * The person as the API will return it after `fieldKey` is set to `value`, so
- * views show the change before the server answers. The server's reply replaces it.
- */
-function optimisticPerson(person: CrmPerson, field: CrmFieldDefinition, value: unknown): CrmPerson {
-  if (field.kind === 'custom') {
-    const others = (person.customFieldValues ?? []).filter((item) => item.fieldKey !== field.key);
-    return { ...person, customFieldValues: [...others, customValueFor(field, value)] };
-  }
-
-  const property = PERSON_PROPERTIES[field.key] ?? (field.key as keyof CrmPerson);
-  const isList = Array.isArray(person[property]);
-
-  return { ...person, [property]: value ?? (isList ? [] : null) };
-}
-
 // Status columns always hold a value, so they cannot be cleared.
 const REQUIRED_KEYS = ['lifecycleStage', 'connectionStatus', 'outreachStatus'];
 
 const SALES_NAVIGATOR_LEAD_URL = 'https://www.linkedin.com/sales/lead/';
-
-interface TagContext {
-  tags: CrmTag[];
-  groups: CrmTagGroup[];
-}
-
-function toViewField(field: CrmFieldDefinition, tagContext?: TagContext): CrmViewField {
-  const isTags = field.type === 'tags';
-
-  return {
-    id: field.id,
-    key: field.key,
-    label: field.label,
-    type: field.type,
-    options: field.options,
-    readonly: !isEditable(field),
-    required: REQUIRED_KEYS.includes(field.key) || Boolean(field.required),
-    ...(isTags && {
-      tagGroupId: field.tagGroupId ?? null,
-      tagGroupName:
-        tagContext?.groups.find((group) => group.id === field.tagGroupId)?.name ?? null,
-      tags: tagContext?.tags ?? [],
-    }),
-  };
-}
 
 function formatPeriod(startYear?: number | null, endYear?: number | null, isCurrent = false) {
   if (!startYear && !endYear) return isCurrent ? 'present' : '';
@@ -222,33 +70,12 @@ function formatEducations(person: CrmPerson) {
   });
 }
 
-/** Maps a person onto the keys of the People object definition. */
-function toViewRecord(
-  person: CrmPerson,
-  fieldTypes: Map<string, string>,
-  tagNames: Map<string, string>,
-): CrmViewRecord {
-  const customValues = Object.fromEntries(
-    (person.customFieldValues ?? []).map((value) => [
-      value.fieldKey,
-      customFieldValue(value, fieldTypes.get(value.fieldKey)),
-    ]),
-  );
-  // Tag names are unique in a workspace, so views search, sort and filter by them.
-  const tagValues = Object.fromEntries(
-    (person.tagValues ?? []).map((value) => [
-      value.fieldKey,
-      value.tagIds.flatMap((tagId) => tagNames.get(tagId) ?? []),
-    ]),
-  );
+/** Maps a person onto the keys of the People object definition's standard fields. */
+function toViewRecord(person: CrmPerson): CrmViewRecord {
   const primaryCompany = person.companyRelationships.find((relationship) => relationship.isPrimary);
   const companyNames = person.companyRelationships.map((relationship) => relationship.company.name);
 
   return {
-    // Custom field keys never match standard ones: field keys are unique per object.
-    ...customValues,
-    ...person,
-    ...tagValues,
     name:
       [person.firstName, person.lastName].filter(Boolean).join(' ') ||
       person.publicIdentifier ||
@@ -259,7 +86,6 @@ function toViewRecord(
       ? `${SALES_NAVIGATOR_LEAD_URL}${person.salesNavigatorId}`
       : null,
     profileImage: person.profileImageUrl,
-    recordId: person.id,
     email: person.emails ?? [],
     phone: person.phones ?? [],
     positions: formatPositions(person),
@@ -271,6 +97,10 @@ function toViewRecord(
   };
 }
 
+function personName(person: CrmPerson) {
+  return [person.firstName, person.lastName].filter(Boolean).join(' ') || 'Person';
+}
+
 export function useCrmPeopleList() {
   const {
     records: people,
@@ -279,60 +109,29 @@ export function useCrmPeopleList() {
     refetch,
   } = useCrmPeople();
 
-  const { workspaceId } = useCrmWorkspaceRoute();
+  const { deletePerson, removingPerson, updatePersonField } = useCrmPeopleMutations();
 
-  // The definitions change rarely, so cached ones render at once while a fresh copy loads.
-  const definitionsQuery = useQuery<CrmObjectDefinitionsResult, { workspaceId: string }>(
-    definitionsDocument,
-    {
-      variables: computed(() => ({ workspaceId: workspaceId.value ?? '' })),
-      fetchPolicy: 'cache-and-network',
-      enabled: computed(() => Boolean(workspaceId.value)),
-    },
-  );
+  const { workspaceId, objectId, viewFields, viewRecords, loading, error, retry, updateField } =
+    useCrmObjectRecords<CrmPerson>({
+      objectKey: 'people',
+      records: people,
+      recordsLoading,
+      recordsError,
+      refetchRecords: refetch,
+      editableKeys: EDITABLE_KEYS,
+      requiredKeys: REQUIRED_KEYS,
+      properties: PERSON_PROPERTIES,
+      toRecord: toViewRecord,
+      recordName: personName,
+      saveField: (personId, fieldKey, value, optimistic) =>
+        updatePersonField({
+          variables: { personId, fieldKey, value },
+          ...(optimistic && { optimisticResponse: { updatePersonField: optimistic } }),
+        }),
+    });
 
-  const peopleDefinition = computed(() =>
-    definitionsQuery.result.value?.crmObjectDefinitions.find(
-      (definition) => definition.key === 'people',
-    ),
-  );
-
-  const objectId = computed(() => peopleDefinition.value?.id ?? '');
-  const objectFields = computed(() => peopleDefinition.value?.fields ?? []);
-
-  // Records are typed and shown through their fields, so the list waits for both.
-  const fieldsReady = computed(() => Boolean(definitionsQuery.result.value));
-
-  const loading = computed(
-    () => recordsLoading.value || (!fieldsReady.value && !definitionsQuery.error.value),
-  );
-
-  const error = computed(() => recordsError.value ?? definitionsQuery.error.value ?? null);
-
-  function retry() {
-    if (recordsError.value) void refetch();
-    if (definitionsQuery.error.value) void definitionsQuery.refetch();
-  }
-
-  const hasTagsFields = computed(() => objectFields.value.some((field) => field.type === 'tags'));
-  const tagsQuery = useCrmTags({ enabled: hasTagsFields });
-  const tagGroupsQuery = useCrmTagGroups({ enabled: hasTagsFields });
-
-  const viewFields = computed(() =>
-    objectFields.value.map((field) =>
-      toViewField(field, { tags: tagsQuery.records.value, groups: tagGroupsQuery.records.value }),
-    ),
-  );
-  const viewRecords = computed(() => {
-    if (!fieldsReady.value) return [];
-
-    const fieldTypes = new Map(objectFields.value.map((field) => [field.key, field.type]));
-    const tagNames = new Map(tagsQuery.records.value.map((tag) => [tag.id, tag.name]));
-    return people.value.map((person) => toViewRecord(person, fieldTypes, tagNames));
-  });
   const companyDialogOpen = ref(false);
   const { records: companies } = useCrmCompanies(computed(() => companyDialogOpen.value));
-  const { deletePerson, removingPerson, updatePersonField } = useCrmPeopleMutations();
   const { linkPersonToCompany, unlinkPersonFromCompany } = useCrmPersonCompanyRelations();
   const { confirmAction } = useConfirmDialog();
   const { notifyError, notifySuccess, errorText } = useSnackbar();
@@ -477,63 +276,6 @@ export function useCrmPeopleList() {
     }
 
     return failed < count;
-  };
-
-  const personName = (person: CrmPerson) =>
-    [person.firstName, person.lastName].filter(Boolean).join(' ') || 'Person';
-
-  const updateSuccessText = (person: CrmPerson, field: CrmFieldDefinition, value: unknown) => {
-    const name = personName(person);
-    const viewField = toViewField(field);
-
-    if (fieldKind(viewField) === 'select' && value !== null && value !== undefined) {
-      return `${name} moved to ${formatFieldValue(value, viewField)}.`;
-    }
-
-    return `${field.label} updated for ${name}.`;
-  };
-
-  // The mutation returns the whole person, so Apollo's cache updates every view in place:
-  // no refetch, and the optimistic copy is rolled back on its own if the save fails.
-  const updateField = (personId: string, fieldKey: string, value: unknown) => {
-    const field = objectFields.value.find((item) => item.key === fieldKey);
-    const person = people.value.find((item) => item.id === personId);
-    if (!field || !person) return Promise.resolve();
-
-    // A tags value can create tags, so it waits for the server and then
-    // reloads the tags to show their names and counts.
-    if (field.type === 'tags') {
-      return run(
-        async () => {
-          await updatePersonField({
-            variables: {
-              personId,
-              fieldKey,
-              value: value === undefined || value === null ? null : JSON.stringify(value),
-            },
-          });
-          await tagsQuery.refetch();
-        },
-        `Could not update ${field.label.toLocaleLowerCase()}.`,
-        `${field.label} updated for ${personName(person)}.`,
-      );
-    }
-
-    return run(
-      () =>
-        updatePersonField({
-          variables: {
-            personId,
-            fieldKey,
-            value: value === undefined || value === null ? null : JSON.stringify(value),
-          },
-          optimisticResponse: {
-            updatePersonField: optimisticPerson(person, field, value),
-          },
-        }),
-      `Could not update ${field.label.toLocaleLowerCase()}.`,
-      updateSuccessText(person, field, value),
-    );
   };
 
   return {
