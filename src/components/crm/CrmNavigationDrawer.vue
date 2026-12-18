@@ -22,12 +22,12 @@ const navigation: NavigationGroup[] = [
       { title: 'Home', icon: 'mdi-home-outline', to: 'crm-home', exact: true },
       { title: 'Calendar', icon: 'mdi-calendar-month-outline', to: 'crm-calendar' },
       { title: 'Tasks', icon: 'mdi-check-circle-outline', to: 'crm-tasks' },
-      { title: 'Actions', icon: 'mdi-lightning-bolt-outline', to: 'crm-actions' },
     ],
   },
   {
     groupName: 'Engage',
     items: [
+      { title: 'Actions', icon: 'mdi-lightning-bolt-outline', to: 'crm-actions' },
       { title: 'Messaging', icon: 'mdi-message-outline', to: 'crm-messaging' },
       { title: 'Sequences', icon: 'mdi-format-list-numbered', to: 'crm-sequences' },
       { title: 'Workflows', icon: 'mdi-graph-outline', to: 'crm-workflows' },
