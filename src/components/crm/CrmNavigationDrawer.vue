@@ -10,7 +10,7 @@ type NavigationItem = {
   to: CrmWorkspaceSimpleRouteName;
   exact?: boolean;
 };
-type NavigationGroup = { groupName: string; items: NavigationItem[] };
+type NavigationGroup = { groupName: string; items: NavigationItem[]; favoriteSection?: boolean };
 
 const emit = defineEmits<{ openCommandPalette: [] }>();
 const { toWorkspaceRoute } = useCrmWorkspaceRoute();
@@ -25,6 +25,7 @@ const navigation: NavigationGroup[] = [
       { title: 'Tasks', icon: 'mdi-check-circle-outline', to: 'crm-tasks' },
     ],
   },
+  { groupName: 'Favorites', items: [], favoriteSection: true },
   {
     groupName: 'Engage',
     items: [
@@ -55,7 +56,9 @@ const navigation: NavigationGroup[] = [
             <v-icon icon="mdi-linkedin" color="white" />
           </v-avatar>
         </template>
-        <v-list-item-title class="text-title-medium font-weight-bold">LinkedIn AID</v-list-item-title>
+        <v-list-item-title class="text-title-medium font-weight-bold">
+          LinkedIn AID
+        </v-list-item-title>
         <v-list-item-subtitle>CRM workspace</v-list-item-subtitle>
       </v-list-item>
       <div class="px-3 pb-2">
@@ -75,9 +78,37 @@ const navigation: NavigationGroup[] = [
       <v-divider />
     </template>
 
-    <v-list v-for="group in navigation" :key="group.groupName" nav>
-      <v-list-subheader v-if="group.groupName">{{ group.groupName }}</v-list-subheader>
+    <v-list v-for="group in navigation" :key="group.groupName || 'primary'" nav>
+      <template v-if="group.groupName">
+        <v-list-group :value="group.groupName">
+          <template #activator="{ props }">
+            <v-list-item
+              v-bind="props"
+              :title="group.groupName"
+              :prepend-icon="group.favoriteSection ? 'mdi-star-outline' : undefined"
+            />
+          </template>
+          <v-list-item
+            v-for="item in group.items"
+            :key="item.to"
+            :to="toWorkspaceRoute(item.to)"
+            :exact="item.exact"
+            :prepend-icon="item.icon"
+            :title="item.title"
+            :lines="false"
+            density="comfortable"
+            color="primary"
+          />
+          <v-list-item
+            v-if="group.favoriteSection && !group.items.length"
+            title="No favorites yet"
+            disabled
+            density="compact"
+          />
+        </v-list-group>
+      </template>
       <v-list-item
+        v-else
         v-for="item in group.items"
         :key="item.to"
         :to="toWorkspaceRoute(item.to)"
