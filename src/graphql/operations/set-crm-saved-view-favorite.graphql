@@ -2,6 +2,7 @@ mutation SetCrmSavedViewFavorite($viewId: String!, $isFavorite: Boolean!) {
   setCrmSavedViewFavorite(viewId: $viewId, isFavorite: $isFavorite) {
     id
     objectId
+    objectKey
     name
     icon
     layout

@@ -102,7 +102,7 @@ function handleFavoriteDragEnd(event: DragEndEvent) {
   const { source } = event.operation;
   if (!isSortable(source)) return;
 
-  favoritesStore.move(source.initialIndex, source.index);
+  void favoritesStore.move(source.initialIndex, source.index);
 }
 </script>
 
@@ -209,7 +209,7 @@ function handleFavoriteDragEnd(event: DragEndEvent) {
               :view="view"
               :index="index"
               :count="favoritesStore.favorites.length"
-              @move="favoritesStore.move(index, index + $event)"
+              @move="void favoritesStore.move(index, index + $event)"
               @remove="favoritesStore.unfavorite(view.id)"
             />
           </div>

@@ -2,6 +2,7 @@ mutation UpdateCrmSavedView($viewId: String!, $input: SaveCrmViewInput!) {
   updateCrmSavedView(viewId: $viewId, input: $input) {
     id
     objectId
+    objectKey
     name
     icon
     layout

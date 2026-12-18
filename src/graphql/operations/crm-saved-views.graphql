@@ -2,6 +2,7 @@ query CrmSavedViews($objectId: String!) {
   crmSavedViews(objectId: $objectId) {
     id
     objectId
+    objectKey
     name
     icon
     layout

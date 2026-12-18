@@ -23,6 +23,8 @@ export { DEFAULT_VIEW_ID };
 export interface CrmSavedView {
   id: string;
   objectId: string;
+  /** Key of the object the view belongs to, such as `people`. */
+  objectKey: string;
   name: string;
   /** Emoji shown with the name; the object's icon when null. */
   icon: string | null;

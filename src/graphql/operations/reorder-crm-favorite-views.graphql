@@ -1,0 +1,14 @@
+mutation ReorderCrmFavoriteViews($viewIds: [String!]!) {
+  reorderCrmFavoriteViews(viewIds: $viewIds) {
+    id
+    objectId
+    objectKey
+    name
+    icon
+    layout
+    isFavorite
+    filters
+    sorting
+    visibleFields
+  }
+}

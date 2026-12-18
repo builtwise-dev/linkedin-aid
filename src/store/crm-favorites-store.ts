@@ -3,122 +3,60 @@ import { defineStore } from 'pinia';
 import { gql, type DocumentNode } from '@apollo/client';
 import { apolloClient } from '@/graphql/client';
 import { workspaceContext } from '@/graphql/workspace-context';
-import { storageService } from '@/services/storage-service';
 import { useSnackbar } from '@/composables/useSnackbar';
-import { CRM_FAVORITE_VIEWS_ORDER_KEY_PREFIX } from '@/constants/workspace';
 import { isCrmViewObjectKey, type CrmViewObjectKey } from '@/composables/crm/useCrmObjectViewRoute';
 import type { CrmSavedView } from '@/composables/crm/useCrmSavedViews';
-import definitionsSource from '@/graphql/operations/crm-object-definitions.graphql?raw';
-import savedViewsSource from '@/graphql/operations/crm-saved-views.graphql?raw';
+import favoriteViewsSource from '@/graphql/operations/crm-favorite-views.graphql?raw';
+import reorderFavoritesSource from '@/graphql/operations/reorder-crm-favorite-views.graphql?raw';
 import setFavoriteSource from '@/graphql/operations/set-crm-saved-view-favorite.graphql?raw';
 
-/** A favorite saved view, with the object it belongs to. */
+/** A favorite saved view of an object that has its own pages. */
 export interface CrmFavoriteView extends CrmSavedView {
   objectKey: CrmViewObjectKey;
 }
 
-const definitionsDocument = gql(definitionsSource) as DocumentNode;
-const savedViewsDocument = gql(savedViewsSource) as DocumentNode;
+const favoriteViewsDocument = gql(favoriteViewsSource) as DocumentNode;
+const reorderFavoritesDocument = gql(reorderFavoritesSource) as DocumentNode;
 const setFavoriteDocument = gql(setFavoriteSource) as DocumentNode;
 
-const orderKey = (workspaceId: string) => `${CRM_FAVORITE_VIEWS_ORDER_KEY_PREFIX}${workspaceId}`;
-
-/**
- * Favorite saved views of the workspace, across objects, in the order the user arranged them.
- * The API only marks views as favorites, so the order is kept in this browser's storage.
- */
+/** Favorite saved views of the workspace, across objects, in the order the API keeps. */
 export const useCrmFavoritesStore = defineStore('crm-favorites', () => {
   const { notifyError, errorText } = useSnackbar();
 
   const workspaceId = ref<string>();
+  // Every favorite of the workspace, in order, as the API returns them.
   const views = ref<CrmSavedView[]>([]);
-  // Object definition ids of the objects whose views can be favorites.
-  const objectKeys = ref<Record<string, CrmViewObjectKey>>({});
-  const order = ref<string[]>([]);
   const loading = ref(false);
   const loaded = ref(false);
 
-  const favorites = computed<CrmFavoriteView[]>(() => {
-    const position = new Map(order.value.map((id, index) => [id, index]));
+  // Each reorder sends the whole order, so only the latest answer may replace the list.
+  let reorderRequest = 0;
 
-    return views.value
-      .map((view) => ({ ...view, objectKey: objectKeys.value[view.objectId] }))
-      .filter((view): view is CrmFavoriteView => Boolean(view.objectKey))
-      .sort((a, b) => (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0));
-  });
+  const favorites = computed(() =>
+    views.value.filter((view): view is CrmFavoriteView => isCrmViewObjectKey(view.objectKey)),
+  );
 
   const favoriteIds = computed(() => new Set(views.value.map((view) => view.id)));
-
-  function persistOrder() {
-    const id = workspaceId.value;
-    if (!id) return;
-
-    void storageService.setLocal({ [orderKey(id)]: order.value }).catch((error: unknown) => {
-      console.error('Failed to save the order of favorite views.', error);
-    });
-  }
-
-  /** Keeps every favorite in the order once, dropping views that are no longer favorites. */
-  function normalizeOrder(stored: string[]) {
-    const ids = views.value.map((view) => view.id);
-    const kept = stored.filter((id, index) => ids.includes(id) && stored.indexOf(id) === index);
-
-    return [...kept, ...ids.filter((id) => !kept.includes(id))];
-  }
 
   async function load(id: string, options: { force?: boolean } = {}) {
     if (!options.force && workspaceId.value === id && (loaded.value || loading.value)) return;
 
     workspaceId.value = id;
     views.value = [];
-    order.value = [];
     loaded.value = false;
     loading.value = true;
 
-    const context = workspaceContext(id);
-
     try {
-      const definitions = await apolloClient.query<{
-        crmObjectDefinitions: Array<{ id: string; key: string }>;
-      }>({
-        query: definitionsDocument,
-        variables: { workspaceId: id },
-        context,
+      const result = await apolloClient.query<{ crmFavoriteViews: CrmSavedView[] }>({
+        query: favoriteViewsDocument,
+        fetchPolicy: 'network-only',
+        context: workspaceContext(id),
       });
-
-      const objects = (definitions.data?.crmObjectDefinitions ?? []).filter((object) =>
-        isCrmViewObjectKey(object.key),
-      );
-
-      const results = await Promise.all(
-        objects.map((object) =>
-          apolloClient.query<{ crmSavedViews: CrmSavedView[] }>({
-            query: savedViewsDocument,
-            variables: { objectId: object.id },
-            fetchPolicy: 'network-only',
-            context,
-          }),
-        ),
-      );
-
-      const stored = await storageService.getLocal(orderKey(id));
 
       // The workspace changed while this loaded; its own load owns the favorites now.
       if (workspaceId.value !== id) return;
 
-      objectKeys.value = Object.fromEntries(
-        objects.map((object) => [object.id, object.key as CrmViewObjectKey]),
-      );
-
-      views.value = results
-        .flatMap((result) => result.data?.crmSavedViews ?? [])
-        .filter((view) => view.isFavorite)
-        .map((view) => ({ ...view }));
-
-      const storedOrder = stored?.[orderKey(id)];
-      order.value = normalizeOrder(Array.isArray(storedOrder) ? storedOrder.map(String) : []);
-      persistOrder();
-
+      views.value = (result.data?.crmFavoriteViews ?? []).map((view) => ({ ...view }));
       loaded.value = true;
     } catch (error) {
       if (workspaceId.value === id) notifyError(errorText(error, 'Could not load favorites.'));
@@ -127,9 +65,12 @@ export const useCrmFavoritesStore = defineStore('crm-favorites', () => {
     }
   }
 
-  /** Takes in a saved view that changed elsewhere: adds, updates or drops it as a favorite. */
+  /**
+   * Takes in a saved view that changed on an object page. A new favorite joins the end, where
+   * the API puts it too.
+   */
   function sync(view: CrmSavedView) {
-    if (!loaded.value || !objectKeys.value[view.objectId]) return;
+    if (!loaded.value) return;
 
     const known = favoriteIds.value.has(view.id);
 
@@ -137,11 +78,6 @@ export const useCrmFavoritesStore = defineStore('crm-favorites', () => {
       views.value = known
         ? views.value.map((item) => (item.id === view.id ? { ...view } : item))
         : [...views.value, { ...view }];
-
-      if (!order.value.includes(view.id)) {
-        order.value = [...order.value, view.id];
-        persistOrder();
-      }
     } else if (known) {
       forget(view.id);
     }
@@ -150,27 +86,52 @@ export const useCrmFavoritesStore = defineStore('crm-favorites', () => {
   /** Drops a view that is no longer a favorite or no longer exists. */
   function forget(viewId: string) {
     views.value = views.value.filter((view) => view.id !== viewId);
+  }
 
-    if (order.value.includes(viewId)) {
-      order.value = order.value.filter((id) => id !== viewId);
-      persistOrder();
+  /** Moves a favorite from one place in `favorites` to another, and saves the new order. */
+  async function move(from: number, to: number) {
+    const shown = favorites.value.map((view) => view.id);
+    if (from === to || from < 0 || to < 0 || from >= shown.length || to >= shown.length) return;
+
+    const [id] = shown.splice(from, 1);
+    shown.splice(to, 0, id);
+
+    // The API needs every favorite; ones the drawer does not list keep their place at the end.
+    const byId = new Map(views.value.map((view) => [view.id, view]));
+    const hidden = views.value.filter((view) => !shown.includes(view.id));
+    const ordered = [...shown.map((viewId) => byId.get(viewId)!), ...hidden];
+
+    const previous = views.value;
+    const request = ++reorderRequest;
+    const workspace = workspaceId.value;
+
+    views.value = ordered;
+
+    try {
+      const result = await apolloClient.mutate<{ reorderCrmFavoriteViews: CrmSavedView[] }>({
+        mutation: reorderFavoritesDocument,
+        variables: { viewIds: ordered.map((view) => view.id) },
+        context: workspaceContext(workspace),
+      });
+
+      const saved = result.data?.reorderCrmFavoriteViews;
+      if (saved && request === reorderRequest && workspaceId.value === workspace) {
+        views.value = saved.map((view) => ({ ...view }));
+      }
+    } catch (error) {
+      if (request !== reorderRequest || workspaceId.value !== workspace) return;
+
+      views.value = previous;
+      notifyError(errorText(error, 'Could not save the order of favorites.'));
+
+      // Favorites may have changed elsewhere; start again from the API's list.
+      if (workspace) void load(workspace, { force: true });
     }
   }
 
-  function move(from: number, to: number) {
-    const ids = favorites.value.map((view) => view.id);
-    if (from === to || from < 0 || to < 0 || from >= ids.length || to >= ids.length) return;
-
-    const [id] = ids.splice(from, 1);
-    ids.splice(to, 0, id);
-
-    order.value = ids;
-    persistOrder();
-  }
-
   async function unfavorite(viewId: string) {
-    const view = views.value.find((item) => item.id === viewId);
-    const position = order.value.indexOf(viewId);
+    const previous = views.value;
+    const view = previous.find((item) => item.id === viewId);
     if (!view) return;
 
     forget(viewId);
@@ -183,12 +144,7 @@ export const useCrmFavoritesStore = defineStore('crm-favorites', () => {
       });
     } catch (error) {
       // Put it back where it was.
-      views.value = [...views.value, view];
-      const ids = order.value.filter((id) => id !== viewId);
-      ids.splice(position < 0 ? ids.length : position, 0, viewId);
-      order.value = ids;
-      persistOrder();
-
+      views.value = previous;
       notifyError(errorText(error, `Could not remove “${view.name}” from favorites.`));
     }
   }

@@ -1,0 +1,14 @@
+query CrmFavoriteViews {
+  crmFavoriteViews {
+    id
+    objectId
+    objectKey
+    name
+    icon
+    layout
+    isFavorite
+    filters
+    sorting
+    visibleFields
+  }
+}
