@@ -18,6 +18,7 @@ import CrmViewFieldsMenu from './views/CrmViewFieldsMenu.vue';
 import CrmFieldCell from './views/CrmFieldCell.vue';
 import CrmColumnMenu from './views/CrmColumnMenu.vue';
 import CrmObjectBoard from './views/CrmObjectBoard.vue';
+import CrmViewSkeleton from './views/CrmViewSkeleton.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -118,6 +119,7 @@ const {
   selectedViewIsFavorite,
   isDirty,
   saving,
+  viewsLoaded,
   layout,
   conjunction,
   filters,
@@ -330,7 +332,7 @@ async function deleteView() {
 
           <h1 class="text-title-large font-weight-bold">{{ objectLabel }}</h1>
 
-          <v-chip v-if="!loading && !error" size="small" variant="tonal">
+          <v-chip v-if="viewsLoaded && !loading && !error" size="small" variant="tonal">
             {{
               filteredRecords.length === records.length
                 ? records.length
@@ -340,6 +342,7 @@ async function deleteView() {
         </div>
 
         <CrmViewSelector
+          v-if="viewsLoaded"
           :views="views"
           :selected-view-id="selectedViewId"
           :selected-view-name="selectedViewName"
@@ -349,11 +352,13 @@ async function deleteView() {
           @toggle-favorite="view.toggleFavorite"
         />
 
+        <CrmViewSkeleton v-else-if="!error" variant="view-selector" />
+
         <v-spacer />
 
         <slot name="header-actions" />
 
-        <template v-if="isDirty">
+        <template v-if="viewsLoaded && isDirty">
           <v-btn variant="text" class="text-none" :disabled="saving" @click="view.resetChanges">
             Reset
           </v-btn>
@@ -383,7 +388,7 @@ async function deleteView() {
           </v-btn>
         </template>
 
-        <v-menu location="bottom end">
+        <v-menu v-if="viewsLoaded" location="bottom end">
           <template #activator="{ props: menuProps }">
             <v-btn
               v-bind="menuProps"
@@ -449,7 +454,7 @@ async function deleteView() {
         <slot name="bulk-actions" :records="selectedRecords" :clear="clearSelection" />
       </v-card>
 
-      <div v-else class="d-flex flex-wrap align-center ga-1 px-3 py-2">
+      <div v-else-if="viewsLoaded" class="d-flex flex-wrap align-center ga-1 px-3 py-2">
         <CrmViewFilterMenu
           v-model:open="filterMenuOpen"
           v-model:filters="filters"
@@ -508,6 +513,8 @@ async function deleteView() {
         />
       </div>
 
+      <CrmViewSkeleton v-else-if="!error" variant="toolbar" />
+
       <v-divider />
 
       <!--
@@ -522,7 +529,13 @@ async function deleteView() {
         </template>
       </v-alert>
 
-      <v-skeleton-loader v-else-if="loading && !records.length" type="table-thead, table-row@5" />
+      <!-- The layout belongs to the view, so records wait for the views as well. -->
+      <CrmViewSkeleton
+        v-else-if="!viewsLoaded || (loading && !records.length)"
+        :variant="layout === 'board' ? 'board' : 'table'"
+        :label="objectLabel.toLocaleLowerCase()"
+        :columns="columns.length"
+      />
 
       <v-data-table
         v-else-if="layout === 'table' && filteredRecords.length"
@@ -713,6 +726,7 @@ async function deleteView() {
 .selection-bar {
   min-height: 56px;
 }
+
 
 .object-views-card {
   flex: 1 1 auto;

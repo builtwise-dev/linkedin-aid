@@ -154,6 +154,8 @@ export function useCrmSavedViews(
   const views = ref<CrmSavedView[]>([]);
   const selectedViewId = ref(DEFAULT_VIEW_ID);
   const loadingViews = ref(false);
+  // Whether the object's saved views have been loaded once, so the view controls can show.
+  const viewsLoaded = ref(false);
   const saving = ref(false);
 
   const layout = ref<'table' | 'board'>('table');
@@ -251,6 +253,9 @@ export function useCrmSavedViews(
         fetchPolicy: 'network-only',
       });
 
+      // The object changed while this loaded; its own load owns the views now.
+      if (toValue(objectId) !== object) return;
+
       views.value = (result.data?.crmSavedViews ?? []).map((view) => ({ ...view }));
 
       if (selectedViewId.value !== DEFAULT_VIEW_ID && !selectedView.value) {
@@ -260,6 +265,9 @@ export function useCrmSavedViews(
       notifyError(errorText(error, 'Could not load saved views.'));
     } finally {
       loadingViews.value = false;
+
+      // Without its saved views the object still has the default view to show.
+      if (toValue(objectId) === object) viewsLoaded.value = true;
     }
   };
 
@@ -272,6 +280,7 @@ export function useCrmSavedViews(
     () => toValue(objectId),
     () => {
       views.value = [];
+      viewsLoaded.value = false;
       selectView(DEFAULT_VIEW_ID);
       void loadViews();
     },
@@ -418,6 +427,7 @@ export function useCrmSavedViews(
     selectedViewName,
     selectedViewIsFavorite,
     loadingViews,
+    viewsLoaded,
     saving,
     isDirty,
     layout,
