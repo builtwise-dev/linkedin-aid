@@ -3,7 +3,7 @@ import { gql, type DocumentNode } from '@apollo/client';
 import { useMutation, useQuery } from '@vue/apollo-composable';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useSnackbar } from '@/composables/useSnackbar';
-import { calendarDay, useCrmObjectRecords } from '@/composables/crm/useCrmObjectRecords';
+import { useCrmObjectRecords } from '@/composables/crm/useCrmObjectRecords';
 import type { CrmViewField, CrmViewRecord } from '@/composables/crm/crmViewQuery';
 import type {
   Deal,
@@ -26,42 +26,18 @@ interface WorkspaceData {
   people: DealPerson[];
 }
 
-// Deals fields stored in their own column that can be edited from a view.
-// Mirrors the API's column map; the stage moves the deal within its
-// pipeline, and the pipeline, company and people point at other records.
-const EDITABLE_KEYS = new Set([
-  'name',
-  'description',
-  'amount',
-  'stage',
-  'closeDate',
-  'closedAt',
-  'labels',
-  'probability',
-  'forecastCategory',
-  'lossReason',
-]);
-
-// The name and stage always hold a value, so they cannot be cleared.
-const REQUIRED_KEYS = ['name', 'stage'];
-
 const STAGE_FIELD = 'stage';
 
 function personName(person: { firstName?: string | null; lastName?: string | null }) {
   return [person.firstName, person.lastName].filter(Boolean).join(' ') || 'Unnamed person';
 }
 
-/** Maps a deal onto the keys of the Deals object definition's standard fields. */
+/** Values of Deals fields that come from related records. */
 function toViewRecord(deal: Deal, pipeline?: DealPipeline): CrmViewRecord {
   return {
-    name: deal.title,
-    amount: deal.amount === null || deal.amount === undefined ? null : Number(deal.amount),
-    // Stages are the deal pipeline's own, so the view picks them by ID.
-    stage: deal.stageId,
     pipeline: pipeline?.name ?? null,
     company: deal.company.name,
     people: deal.people.map((entry) => personName(entry.person)),
-    closeDate: calendarDay(deal.expectedCloseAt),
   };
 }
 
@@ -129,49 +105,50 @@ export function useCrmDealsList() {
 
   // Object views
 
-  /** The stage field offers the active pipeline's stages instead of fixed options. */
+  const peopleOptions = computed(() =>
+    JSON.stringify(people.value.map((person) => ({ label: personName(person), value: person.id }))),
+  );
+
+  /**
+   * The stage field offers the active pipeline's stages instead of fixed
+   * options, and fields that link one person offer the people of the CRM.
+   */
   function adjustField(field: CrmViewField): CrmViewField {
-    if (field.key !== STAGE_FIELD) return field;
+    if (field.key === STAGE_FIELD) {
+      const stages = activePipeline.value?.stages ?? [];
 
-    const stages = activePipeline.value?.stages ?? [];
+      return {
+        ...field,
+        options: JSON.stringify(stages.map((stage) => ({ label: stage.name, value: stage.id }))),
+      };
+    }
 
-    return {
-      ...field,
-      options: JSON.stringify(stages.map((stage) => ({ label: stage.name, value: stage.id }))),
-    };
+    if (!field.readonly && field.relatedObjectKey === 'people') {
+      return { ...field, type: 'single_select', options: peopleOptions.value };
+    }
+
+    return field;
   }
 
-  /** The deal as the API will return it after a standard field changed. */
+  /** The deal as the API will return it after it moves to another stage. */
   function optimisticStandardRecord(deal: Deal, fieldKey: string, value: unknown) {
-    switch (fieldKey) {
-      case 'name':
-        return { ...deal, title: String(value ?? '') };
-      case 'amount':
-        return {
-          ...deal,
-          amount: value === null || value === undefined || value === '' ? null : String(value),
-        };
-      case 'closeDate':
-        return { ...deal, expectedCloseAt: value ? String(value) : null };
-      case STAGE_FIELD: {
-        const stage = activePipeline.value?.stages.find((item) => item.id === value);
-        if (!stage) return undefined;
+    if (fieldKey !== STAGE_FIELD) return undefined;
 
-        return {
-          ...deal,
-          stageId: stage.id,
-          stage: { ...deal.stage, id: stage.id, name: stage.name, category: stage.category },
-        };
-      }
-      default:
-        return undefined;
-    }
+    const stage = activePipeline.value?.stages.find((item) => item.id === value);
+    if (!stage) return undefined;
+
+    return {
+      ...deal,
+      stageId: stage.id,
+      stage: { ...deal.stage, id: stage.id, name: stage.name, category: stage.category },
+    };
   }
 
   const {
     objectId,
     defaultLayout,
     defaultGroupBy,
+    defaultVisibleFields,
     viewFields,
     viewRecords,
     loading,
@@ -184,8 +161,6 @@ export function useCrmDealsList() {
     recordsLoading: query.loading,
     recordsError: query.error,
     refetchRecords: () => query.refetch(),
-    editableKeys: EDITABLE_KEYS,
-    requiredKeys: REQUIRED_KEYS,
     toRecord: (deal) => toViewRecord(deal, activePipeline.value),
     adjustField,
     recordName: (deal) => deal.title || 'Deal',
@@ -351,6 +326,7 @@ export function useCrmDealsList() {
     objectId,
     defaultLayout,
     defaultGroupBy,
+    defaultVisibleFields,
     viewFields,
     viewRecords,
     loading,

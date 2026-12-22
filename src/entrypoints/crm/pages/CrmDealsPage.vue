@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import CrmObjectViews from '@/entrypoints/crm/components/CrmObjectViews.vue';
 import CrmDealsToolbar from '@/components/crm/CrmDealsToolbar.vue';
 import CrmDealDialog from '@/components/crm/CrmDealDialog.vue';
@@ -16,6 +17,7 @@ const {
   objectId,
   defaultLayout,
   defaultGroupBy,
+  defaultVisibleFields,
   viewFields,
   viewRecords,
   loading,
@@ -37,6 +39,12 @@ const {
   deletePipeline,
 } = useCrmDealsList();
 
+// New pipelines start from the stages of the workspace's default one.
+const defaultStageNames = computed(
+  () =>
+    pipelines.value.find((pipeline) => pipeline.isDefault)?.stages.map((stage) => stage.name) ?? [],
+);
+
 const { viewId, openView } = useCrmObjectViewRoute('deals');
 
 async function removeSelected(records: Array<Record<string, unknown>>, clear: () => void) {
@@ -55,7 +63,7 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
     :records="viewRecords"
     :default-layout="defaultLayout"
     :default-group-by="defaultGroupBy"
-    :default-visible-fields="['company', 'amount', 'stage', 'closeDate', 'updatedAt']"
+    :default-visible-fields="defaultVisibleFields"
     :loading="loading"
     :error="error?.message ?? ''"
     empty-message="Create a deal to track a revenue opportunity."
@@ -155,6 +163,7 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
 
   <CrmPipelineDialog
     v-model:open="pipelineDialog"
+    :initial-stages="defaultStageNames"
     :creating="creatingPipeline"
     @create="createPipeline"
   />

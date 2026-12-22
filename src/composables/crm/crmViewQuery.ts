@@ -8,6 +8,8 @@ export interface CrmViewField {
   readonly?: boolean;
   /** An empty value is not allowed, so editors do not offer to clear it. */
   required?: boolean;
+  /** Relationship fields: key of the object the field points at. */
+  relatedObjectKey?: string | null;
   /** Tags fields: the group the field is limited to, if any. */
   tagGroupId?: string | null;
   tagGroupName?: string | null;
@@ -117,7 +119,7 @@ export function operatorNeedsValue(operator: CrmFilterOperator) {
   return !valuelessOperators.includes(operator);
 }
 
-export function fieldOptions(field: CrmViewField | undefined): CrmFieldOption[] {
+export function fieldOptions(field: Pick<CrmViewField, 'options'> | undefined): CrmFieldOption[] {
   if (!field?.options) return [];
 
   try {

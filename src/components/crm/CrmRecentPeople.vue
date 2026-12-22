@@ -1,8 +1,19 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import type { CrmPerson } from '@/types/crm/data';
+import { fieldOptions } from '@/composables/crm/crmViewQuery';
+import { useCrmObjectDefinition } from '@/composables/crm/useCrmObjectDefinition';
 import { useCrmWorkspaceRoute } from '@/composables/crm/useCrmWorkspaceRoute';
 
 const { toWorkspaceRoute } = useCrmWorkspaceRoute();
+
+const { definition } = useCrmObjectDefinition('people');
+
+const stageLabels = computed(() => {
+  const field = definition.value?.fields.find((item) => item.key === 'lifecycleStage');
+
+  return new Map(fieldOptions(field).map((option) => [option.value, option.title]));
+});
 
 defineProps<{
   people: CrmPerson[];
@@ -49,7 +60,9 @@ defineProps<{
           </v-avatar>
         </template>
         <template #append>
-          <v-chip size="small" variant="tonal" color="primary">{{ person.lifecycleStage }}</v-chip>
+          <v-chip size="small" variant="tonal" color="primary">
+            {{ stageLabels.get(person.lifecycleStage) ?? person.lifecycleStage }}
+          </v-chip>
         </template>
       </v-list-item>
     </v-list>

@@ -22,6 +22,10 @@ query CrmDealsWorkspace($pipelineId: String) {
     probability
     forecastCategory
     lossReason
+    ownerId
+    economicBuyerId
+    championId
+    lastInteractionAt
     companyId
     pipelineId
     stageId

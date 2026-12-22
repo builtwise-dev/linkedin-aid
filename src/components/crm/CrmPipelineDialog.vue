@@ -1,12 +1,23 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import type { PipelineFormValues } from '@/types/crm/deals';
 
-defineProps<{ creating: boolean }>();
+const props = defineProps<{
+  creating: boolean;
+  /** Stage names the form starts with. */
+  initialStages: string[];
+}>();
 
 const isOpen = defineModel<boolean>('open', { required: true });
 const name = ref('');
-const stagesText = ref('New Opportunity\nQualified\nDiscovery\nProposal\nNegotiation\nWon\nLost');
+const stagesText = ref('');
+
+watch(isOpen, (open) => {
+  if (!open) return;
+
+  name.value = '';
+  stagesText.value = props.initialStages.join('\n');
+});
 
 const emit = defineEmits<{ create: [values: PipelineFormValues] }>();
 
@@ -28,7 +39,7 @@ function create() {
           v-model="stagesText"
           label="Stages, one per line"
           rows="8"
-          hint="Include stages named Won and Lost for terminal outcomes."
+          hint="Include a Closed won and a Closed lost stage for the final outcomes."
           persistent-hint
           variant="outlined"
         />

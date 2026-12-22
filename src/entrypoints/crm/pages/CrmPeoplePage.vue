@@ -8,6 +8,7 @@ const {
   objectId,
   defaultLayout,
   defaultGroupBy,
+  defaultVisibleFields,
   viewFields,
   viewRecords,
   loading,
@@ -52,13 +53,7 @@ function openCompanies(recordId: unknown) {
     :records="viewRecords"
     :default-layout="defaultLayout"
     :default-group-by="defaultGroupBy"
-    :default-visible-fields="[
-      'currentCompanyName',
-      'lifecycleStage',
-      'connectionStatus',
-      'outreachStatus',
-      'updatedAt',
-    ]"
+    :default-visible-fields="defaultVisibleFields"
     :loading="loading"
     :error="error?.message ?? ''"
     empty-message="Save a profile from LinkedIn to add it here."

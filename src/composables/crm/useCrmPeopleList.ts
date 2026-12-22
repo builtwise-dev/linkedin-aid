@@ -8,44 +8,6 @@ import { useCrmObjectRecords } from '@/composables/crm/useCrmObjectRecords';
 import type { CrmPerson } from '@/types/crm/data';
 import type { CrmViewRecord } from '@/composables/crm/crmViewQuery';
 
-// People fields stored in their own column that can be edited from a view.
-// Mirrors the API's column map; everything else is computed, not stored, or
-// points at another record (companies, deals, the current company).
-const EDITABLE_KEYS = new Set([
-  'firstName',
-  'lastName',
-  'headline',
-  'summary',
-  'location',
-  'title',
-  'linkedinUrl',
-  'email',
-  'phone',
-  'leadSource',
-  'persona',
-  'labels',
-  'convertedAt',
-  'skills',
-  'languages',
-  'isPremium',
-  'isOpenLink',
-  'isJobSeeker',
-  'lifecycleStage',
-  'connectionStatus',
-  'outreachStatus',
-]);
-
-// View field keys whose `Person` property has a different name.
-const PERSON_PROPERTIES: Record<string, keyof CrmPerson & string> = {
-  title: 'currentTitle',
-  linkedinUrl: 'profileUrl',
-  email: 'emails',
-  phone: 'phones',
-};
-
-// Status columns always hold a value, so they cannot be cleared.
-const REQUIRED_KEYS = ['lifecycleStage', 'connectionStatus', 'outreachStatus'];
-
 const SALES_NAVIGATOR_LEAD_URL = 'https://www.linkedin.com/sales/lead/';
 
 function formatPeriod(startYear?: number | null, endYear?: number | null, isCurrent = false) {
@@ -70,7 +32,7 @@ function formatEducations(person: CrmPerson) {
   });
 }
 
-/** Maps a person onto the keys of the People object definition's standard fields. */
+/** Values of People fields the API computes from related records or leaves to the client. */
 function toViewRecord(person: CrmPerson): CrmViewRecord {
   const primaryCompany = person.companyRelationships.find((relationship) => relationship.isPrimary);
   const companyNames = person.companyRelationships.map((relationship) => relationship.company.name);
@@ -80,14 +42,10 @@ function toViewRecord(person: CrmPerson): CrmViewRecord {
       [person.firstName, person.lastName].filter(Boolean).join(' ') ||
       person.publicIdentifier ||
       'Unnamed person',
-    title: person.currentTitle,
-    linkedinUrl: person.profileUrl,
     linkedinSnProfile: person.salesNavigatorId
       ? `${SALES_NAVIGATOR_LEAD_URL}${person.salesNavigatorId}`
       : null,
     profileImage: person.profileImageUrl,
-    email: person.emails ?? [],
-    phone: person.phones ?? [],
     positions: formatPositions(person),
     education: formatEducations(person),
     company: primaryCompany?.company.name ?? null,
@@ -102,12 +60,7 @@ function personName(person: CrmPerson) {
 }
 
 export function useCrmPeopleList() {
-  const {
-    records: people,
-    loading: recordsLoading,
-    error: recordsError,
-    refetch,
-  } = useCrmPeople();
+  const { records: people, loading: recordsLoading, error: recordsError, refetch } = useCrmPeople();
 
   const { deletePerson, removingPerson, updatePersonField } = useCrmPeopleMutations();
 
@@ -116,6 +69,7 @@ export function useCrmPeopleList() {
     objectId,
     defaultLayout,
     defaultGroupBy,
+    defaultVisibleFields,
     viewFields,
     viewRecords,
     loading,
@@ -128,9 +82,6 @@ export function useCrmPeopleList() {
     recordsLoading,
     recordsError,
     refetchRecords: refetch,
-    editableKeys: EDITABLE_KEYS,
-    requiredKeys: REQUIRED_KEYS,
-    properties: PERSON_PROPERTIES,
     toRecord: toViewRecord,
     recordName: personName,
     saveField: (personId, fieldKey, value, optimistic) =>
@@ -294,6 +245,7 @@ export function useCrmPeopleList() {
     objectId,
     defaultLayout,
     defaultGroupBy,
+    defaultVisibleFields,
     viewFields,
     viewRecords,
     loading,

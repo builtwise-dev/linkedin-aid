@@ -7,6 +7,7 @@ const {
   objectId,
   defaultLayout,
   defaultGroupBy,
+  defaultVisibleFields,
   viewFields,
   viewRecords,
   loading,
@@ -36,13 +37,7 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
     :records="viewRecords"
     :default-layout="defaultLayout"
     :default-group-by="defaultGroupBy"
-    :default-visible-fields="[
-      'industry',
-      'location',
-      'lifecycleStage',
-      'accountClassification',
-      'updatedAt',
-    ]"
+    :default-visible-fields="defaultVisibleFields"
     :loading="loading"
     :error="error?.message ?? ''"
     empty-message="Save a company from LinkedIn to add it here."

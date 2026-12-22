@@ -5,7 +5,6 @@ import { useMutation, useQuery } from '@vue/apollo-composable';
 import crmPeopleSource from '@/graphql/operations/crm-people.graphql?raw';
 import saveCrmPersonSource from '@/graphql/operations/save-crm-person.graphql?raw';
 import deleteCrmPersonSource from '@/graphql/operations/delete-crm-person.graphql?raw';
-import updatePersonStatusSource from '@/graphql/operations/update-person-status.graphql?raw';
 import updatePersonFieldSource from '@/graphql/operations/update-person-field.graphql?raw';
 import personStatusSource from '@/graphql/operations/crm-person-status.graphql?raw';
 import type { CrmPerson } from '@/types/crm/data';
@@ -87,23 +86,6 @@ export function useCrmPeopleMutations() {
   const remove = useMutation<{ deletePerson: boolean }, { personId: string }>(
     gql(deleteCrmPersonSource) as DocumentNode,
   );
-  const updateStatus = useMutation<
-    {
-      updatePersonStatus: {
-        id: string;
-        lifecycleStage: string;
-        connectionStatus: string;
-        outreachStatus: string;
-      };
-    },
-    {
-      personId: string;
-      lifecycleStage?: string;
-      connectionStatus?: string;
-      outreachStatus?: string;
-    }
-  >(gql(updatePersonStatusSource) as DocumentNode);
-
   const updateField = useMutation<
     { updatePersonField: Partial<CrmPerson> & { id: string } },
     { personId: string; fieldKey: string; value: string | null }
@@ -112,7 +94,6 @@ export function useCrmPeopleMutations() {
   return {
     savePerson: save.mutate,
     deletePerson: remove.mutate,
-    updatePersonStatus: updateStatus.mutate,
     updatePersonField: updateField.mutate,
     savingPerson: save.loading,
     removingPerson: remove.loading,

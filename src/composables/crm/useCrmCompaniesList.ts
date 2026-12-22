@@ -1,54 +1,20 @@
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useSnackbar } from '@/composables/useSnackbar';
 import { useCrmCompanies, useCrmCompaniesMutations } from '@/composables/crm/useCrmCompanies';
-import { calendarDay, useCrmObjectRecords } from '@/composables/crm/useCrmObjectRecords';
+import { useCrmObjectRecords } from '@/composables/crm/useCrmObjectRecords';
 import type { CrmViewRecord } from '@/composables/crm/crmViewQuery';
 import type { CrmCompany } from '@/types/crm/data';
-
-// Companies fields stored in their own column that can be edited from a view.
-// Mirrors the API's column map; everything else is computed, filled in by an
-// integration, or points at another record (people, deals, tasks).
-const EDITABLE_KEYS = new Set([
-  'name',
-  'linkedinUrl',
-  'website',
-  'description',
-  'industry',
-  'categories',
-  'companyType',
-  'specialties',
-  'location',
-  'headquarters',
-  'employeeCount',
-  'employeeCountRange',
-  'yearFounded',
-  'foundationDate',
-  'leadSource',
-  'labels',
-  'lifecycleStage',
-  'accountClassification',
-]);
-
-// View field keys whose `Company` property has a different name.
-const COMPANY_PROPERTIES: Record<string, keyof CrmCompany & string> = {
-  linkedinUrl: 'profileUrl',
-};
-
-// The name and status columns always hold a value, so they cannot be cleared.
-const REQUIRED_KEYS = ['name', 'lifecycleStage', 'accountClassification'];
 
 function personName(person: { firstName?: string | null; lastName?: string | null }) {
   return [person.firstName, person.lastName].filter(Boolean).join(' ') || 'Unnamed person';
 }
 
-/** Maps a company onto the keys of the Companies object definition's standard fields. */
+/** Values of Companies fields that come from related records. */
 function toViewRecord(company: CrmCompany): CrmViewRecord {
   const relationships = company.personRelationships ?? [];
 
   return {
-    linkedinUrl: company.profileUrl,
     logo: company.logoUrl,
-    foundationDate: calendarDay(company.foundationDate),
     people: relationships.map(personName),
     primaryPeople: relationships.filter((relationship) => relationship.isPrimary).map(personName),
     deals: (company.deals ?? []).map((deal) => deal.title),
@@ -69,6 +35,7 @@ export function useCrmCompaniesList() {
     objectId,
     defaultLayout,
     defaultGroupBy,
+    defaultVisibleFields,
     viewFields,
     viewRecords,
     loading,
@@ -81,9 +48,6 @@ export function useCrmCompaniesList() {
     recordsLoading,
     recordsError,
     refetchRecords: refetch,
-    editableKeys: EDITABLE_KEYS,
-    requiredKeys: REQUIRED_KEYS,
-    properties: COMPANY_PROPERTIES,
     toRecord: toViewRecord,
     recordName: (company) => company.name || 'Company',
     saveField: (companyId, fieldKey, value, optimistic) =>
@@ -154,6 +118,7 @@ export function useCrmCompaniesList() {
     objectId,
     defaultLayout,
     defaultGroupBy,
+    defaultVisibleFields,
     viewFields,
     viewRecords,
     loading,

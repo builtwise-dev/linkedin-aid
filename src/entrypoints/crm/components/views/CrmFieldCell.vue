@@ -15,6 +15,9 @@ const emit = defineEmits<{
   update: [value: unknown];
 }>();
 
+// Longer option lists, such as people, can be searched by typing.
+const SEARCHABLE_FROM = 12;
+
 const LIST_TYPES = ['multi_select', 'email_addresses', 'phone_numbers'];
 
 const INPUT_TYPES: Record<string, string> = {
@@ -41,8 +44,9 @@ const isEmpty = computed(
 
 // Inline controls: selects and checkboxes are edited right in the cell.
 
+// A select whose options are still loading stays a select, so nobody types a raw value.
 const isInlineSelect = computed(
-  () => props.field.type === 'single_select' && options.value.length > 0,
+  () => props.field.type === 'single_select' && Boolean(props.field.options),
 );
 
 function updateSelect(value: unknown) {
@@ -153,7 +157,8 @@ function clear() {
     />
   </label>
 
-  <v-select
+  <component
+    :is="options.length > SEARCHABLE_FROM ? 'v-autocomplete' : 'v-select'"
     v-else-if="isInlineSelect"
     :model-value="value ?? null"
     :items="options"

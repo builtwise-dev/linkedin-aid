@@ -1,7 +1,4 @@
 import { computed, type Ref } from 'vue';
-import { gql, type DocumentNode } from '@apollo/client';
-import { useQuery } from '@vue/apollo-composable';
-import definitionsSource from '@/graphql/operations/crm-object-definitions.graphql?raw';
 import { useSnackbar } from '@/composables/useSnackbar';
 import { useCrmTagGroups, useCrmTags } from '@/composables/crm/useCrmTags';
 import type { CrmFieldValue, CrmTag, CrmTagGroup, CrmTagsFieldValue } from '@/types/crm/data';
@@ -11,28 +8,11 @@ import {
   type CrmViewField,
   type CrmViewRecord,
 } from '@/composables/crm/crmViewQuery';
-import { useCrmWorkspaceRoute } from '@/composables/crm/useCrmWorkspaceRoute';
-
-export interface CrmFieldDefinition {
-  id: string;
-  key: string;
-  label: string;
-  type: string;
-  kind?: string | null;
-  required?: boolean | null;
-  options?: string | null;
-  tagGroupId?: string | null;
-}
-
-interface CrmObjectDefinitionsResult {
-  crmObjectDefinitions: Array<{
-    id: string;
-    key: string;
-    defaultLayout?: string | null;
-    defaultGroupBy?: string | null;
-    fields: CrmFieldDefinition[];
-  }>;
-}
+import {
+  useCrmObjectDefinition,
+  type CrmFieldDefinition,
+} from '@/composables/crm/useCrmObjectDefinition';
+import { useCrmWorkspaceMembers } from '@/composables/crm/useCrmWorkspaceMembers';
 
 /** A record of a standard object, with the values of its custom and tags fields. */
 export interface CrmObjectRecord {
@@ -40,28 +20,6 @@ export interface CrmObjectRecord {
   customFieldValues?: CrmFieldValue[];
   tagValues?: CrmTagsFieldValue[];
 }
-
-const definitionsDocument = gql(definitionsSource) as DocumentNode;
-
-// Custom field types the API can store; mirrors `isCustomFieldTypeSupported`.
-const CUSTOM_VALUE_TYPES = new Set([
-  'text',
-  'multiline_text',
-  'location',
-  'phone',
-  'email',
-  'url',
-  'urn',
-  'single_select',
-  'number',
-  'currency',
-  'checkbox',
-  'date',
-  'date_time',
-  'multi_select',
-  'email_addresses',
-  'phone_numbers',
-]);
 
 const LIST_TYPES = new Set(['multi_select', 'email_addresses', 'phone_numbers']);
 
@@ -119,9 +77,26 @@ function customValueFor(field: CrmFieldDefinition, value: unknown): CrmFieldValu
   }
 }
 
-/** Calendar day of a date the API returns at midnight UTC. */
-export function calendarDay(value?: string | null) {
-  return value ? value.slice(0, 10) : null;
+/** The record property that holds a field's value. */
+function propertyOf(field: CrmFieldDefinition) {
+  return field.recordProperty ?? field.key;
+}
+
+/** Reads a standard value from its property, in the shape views use for the field's type. */
+function propertyValue(value: unknown, type: string): unknown {
+  if (value === null || value === undefined || value === '') return null;
+
+  switch (type) {
+    case 'currency':
+    case 'number':
+      // Decimal amounts arrive as text.
+      return Number(value);
+    case 'date':
+      // Dates are stored at midnight UTC; keep only the calendar day.
+      return String(value).slice(0, 10);
+    default:
+      return value;
+  }
 }
 
 interface TagContext {
@@ -136,16 +111,7 @@ export interface CrmObjectRecordsOptions<T extends CrmObjectRecord> {
   recordsLoading: Ref<boolean>;
   recordsError: Ref<Error | null | undefined>;
   refetchRecords: () => unknown;
-  /**
-   * Standard fields stored in their own column that can be edited from a
-   * view. Mirrors the API's column map for the object.
-   */
-  editableKeys: Set<string>;
-  /** Standard fields that always hold a value, so they cannot be cleared. */
-  requiredKeys?: string[];
-  /** View field keys whose record property has a different name. */
-  properties?: Record<string, keyof T & string>;
-  /** Maps a record onto the keys of its object definition's standard fields. */
+  /** Values the record has no property for, such as names of linked records, by field key. */
   toRecord: (record: T) => CrmViewRecord;
   /** Adjusts a view field, such as giving it options that depend on the record set. */
   adjustField?: (field: CrmViewField) => CrmViewField;
@@ -176,33 +142,22 @@ export interface CrmObjectRecordsOptions<T extends CrmObjectRecord> {
 export function useCrmObjectRecords<T extends CrmObjectRecord>(
   options: CrmObjectRecordsOptions<T>,
 ) {
-  const { workspaceId } = useCrmWorkspaceRoute();
+  const {
+    workspaceId,
+    query: definitionsQuery,
+    definition,
+  } = useCrmObjectDefinition(options.objectKey);
   const { notifyError, notifySuccess, errorText } = useSnackbar();
-
-  // The definitions change rarely, so cached ones render at once while a fresh copy loads.
-  const definitionsQuery = useQuery<CrmObjectDefinitionsResult, { workspaceId: string }>(
-    definitionsDocument,
-    {
-      variables: computed(() => ({ workspaceId: workspaceId.value ?? '' })),
-      fetchPolicy: 'cache-and-network',
-      enabled: computed(() => Boolean(workspaceId.value)),
-    },
-  );
-
-  const definition = computed(() =>
-    definitionsQuery.result.value?.crmObjectDefinitions.find(
-      (item) => item.key === options.objectKey,
-    ),
-  );
 
   const objectId = computed(() => definition.value?.id ?? '');
   const objectFields = computed(() => definition.value?.fields ?? []);
 
-  // The API decides how the object's default view lays out records.
+  // The API decides what the object's default view shows and how.
   const defaultLayout = computed<'table' | 'board'>(() =>
     definition.value?.defaultLayout === 'board' ? 'board' : 'table',
   );
   const defaultGroupBy = computed(() => definition.value?.defaultGroupBy ?? '');
+  const defaultVisibleFields = computed(() => definition.value?.defaultVisibleFields ?? []);
 
   // Records are typed and shown through their fields, so the list waits for both.
   const fieldsReady = computed(() => Boolean(definitionsQuery.result.value));
@@ -222,10 +177,20 @@ export function useCrmObjectRecords<T extends CrmObjectRecord>(
   const tagsQuery = useCrmTags({ enabled: hasTagsFields });
   const tagGroupsQuery = useCrmTagGroups({ enabled: hasTagsFields });
 
-  function isEditable(field: CrmFieldDefinition) {
-    if (options.editableKeys.has(field.key) || field.type === 'tags') return true;
-    return field.kind === 'custom' && CUSTOM_VALUE_TYPES.has(field.type);
-  }
+  // Owners are stored by ID, so member fields offer the workspace's members as options.
+  const hasMemberFields = computed(() =>
+    objectFields.value.some((field) => field.type === 'workspace_member' && field.editable),
+  );
+  const members = useCrmWorkspaceMembers(workspaceId, hasMemberFields);
+
+  const memberOptions = computed(() =>
+    JSON.stringify(
+      members.value.map((member) => ({
+        label: member.displayName || member.email,
+        value: member.userId,
+      })),
+    ),
+  );
 
   function toViewField(field: CrmFieldDefinition, tagContext?: TagContext): CrmViewField {
     const isTags = field.type === 'tags';
@@ -236,8 +201,11 @@ export function useCrmObjectRecords<T extends CrmObjectRecord>(
       label: field.label,
       type: field.type,
       options: field.options,
-      readonly: !isEditable(field),
-      required: Boolean(options.requiredKeys?.includes(field.key)) || Boolean(field.required),
+      readonly: !field.editable,
+      required: Boolean(field.required),
+      relatedObjectKey: field.relatedObjectKey,
+      ...(field.type === 'workspace_member' &&
+        field.editable && { type: 'single_select', options: memberOptions.value }),
       ...(isTags && {
         tagGroupId: field.tagGroupId ?? null,
         tagGroupName:
@@ -261,7 +229,15 @@ export function useCrmObjectRecords<T extends CrmObjectRecord>(
     const fieldTypes = new Map(objectFields.value.map((field) => [field.key, field.type]));
     const tagNames = new Map(tagsQuery.records.value.map((tag) => [tag.id, tag.name]));
 
+    const propertyFields = objectFields.value.filter((field) => field.recordProperty);
+
     return options.records.value.map((record) => {
+      const propertyValues = Object.fromEntries(
+        propertyFields.map((field) => [
+          field.key,
+          propertyValue(record[propertyOf(field) as keyof T], field.type),
+        ]),
+      );
       const customValues = Object.fromEntries(
         (record.customFieldValues ?? []).map((value) => [
           value.fieldKey,
@@ -280,6 +256,7 @@ export function useCrmObjectRecords<T extends CrmObjectRecord>(
         // Custom field keys never match standard ones: field keys are unique per object.
         ...customValues,
         ...record,
+        ...propertyValues,
         ...tagValues,
         recordId: record.id,
         ...options.toRecord(record),
@@ -292,7 +269,7 @@ export function useCrmObjectRecords<T extends CrmObjectRecord>(
    * views show the change before the server answers. The server's reply replaces it.
    */
   function optimisticRecord(record: T, field: CrmFieldDefinition, value: unknown): T | undefined {
-    if (field.kind === 'custom') {
+    if (field.storedAsValue) {
       const others = (record.customFieldValues ?? []).filter((item) => item.fieldKey !== field.key);
       return { ...record, customFieldValues: [...others, customValueFor(field, value)] };
     }
@@ -302,7 +279,7 @@ export function useCrmObjectRecords<T extends CrmObjectRecord>(
       if (adjusted) return adjusted;
     }
 
-    const property = (options.properties?.[field.key] ?? field.key) as keyof T;
+    const property = propertyOf(field) as keyof T;
     const isList = Array.isArray(record[property]);
 
     return { ...record, [property]: value ?? (isList ? [] : null) };
@@ -321,7 +298,8 @@ export function useCrmObjectRecords<T extends CrmObjectRecord>(
     const name = options.recordName(record);
     const viewField = toViewField(field);
 
-    if (fieldKind(viewField) === 'select' && value !== null && value !== undefined) {
+    // Statuses and stages always hold a value; other selects are plain choices.
+    if (viewField.required && fieldKind(viewField) === 'select') {
       return `${name} moved to ${formatFieldValue(value, viewField)}.`;
     }
 
@@ -364,6 +342,7 @@ export function useCrmObjectRecords<T extends CrmObjectRecord>(
     objectFields,
     defaultLayout,
     defaultGroupBy,
+    defaultVisibleFields,
     viewFields,
     viewRecords,
     loading,

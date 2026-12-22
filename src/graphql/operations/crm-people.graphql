@@ -26,8 +26,11 @@ query CrmPeople {
     labels
     convertedAt
     lifecycleStage
+    leadStatus
     connectionStatus
     outreachStatus
+    ownerId
+    lastInteractionAt
     positions {
       id
       linkedinPositionId

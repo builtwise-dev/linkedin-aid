@@ -26,8 +26,11 @@ mutation UpdatePersonField($personId: String!, $fieldKey: String!, $value: Strin
     labels
     convertedAt
     lifecycleStage
+    leadStatus
     connectionStatus
     outreachStatus
+    ownerId
+    lastInteractionAt
     positions {
       id
       linkedinPositionId

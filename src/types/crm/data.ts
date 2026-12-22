@@ -60,8 +60,11 @@ export interface CrmPerson {
   labels?: string[];
   convertedAt?: string | null;
   lifecycleStage: string;
+  leadStatus: string;
   connectionStatus: string;
   outreachStatus: string;
+  ownerId?: string | null;
+  lastInteractionAt?: string | null;
   positions?: CrmPersonPosition[];
   educations?: CrmPersonEducation[];
   companyRelationships: {
@@ -71,7 +74,7 @@ export interface CrmPerson {
     isPrimary: boolean;
     company: { id: string; name: string };
   }[];
-  /** Values of custom fields the workspace defined for People. */
+  /** Values of fields without a property of their own, custom ones included. */
   customFieldValues?: CrmFieldValue[];
   /** Tag ids per tags field: the predefined "tags" field and custom ones. */
   tagValues?: CrmTagsFieldValue[];
@@ -87,6 +90,7 @@ export interface CrmCompany {
   logoUrl?: string | null;
   industry?: string | null;
   website?: string | null;
+  domain?: string | null;
   description?: string | null;
   location?: string | null;
   employeeCountRange?: string | null;
@@ -101,6 +105,8 @@ export interface CrmCompany {
   labels?: string[];
   lifecycleStage: string;
   accountClassification: string;
+  ownerId?: string | null;
+  lastInteractionAt?: string | null;
   peopleCount?: number;
   /** People linked to the company. */
   personRelationships?: {
@@ -113,7 +119,7 @@ export interface CrmCompany {
   }[];
   /** Deals of the company, most recently updated first. */
   deals?: { id: string; title: string }[];
-  /** Values of custom fields the workspace defined for Companies. */
+  /** Values of fields without a property of their own, custom ones included. */
   customFieldValues?: CrmFieldValue[];
   /** Tag ids per tags field: the predefined "tags" field and custom ones. */
   tagValues?: CrmTagsFieldValue[];

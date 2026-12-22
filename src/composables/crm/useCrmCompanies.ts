@@ -5,7 +5,6 @@ import { useMutation, useQuery } from '@vue/apollo-composable';
 import crmCompaniesSource from '@/graphql/operations/crm-companies.graphql?raw';
 import saveCrmCompanySource from '@/graphql/operations/save-crm-company.graphql?raw';
 import deleteCrmCompanySource from '@/graphql/operations/delete-crm-company.graphql?raw';
-import updateCompanyStatusSource from '@/graphql/operations/update-company-status.graphql?raw';
 import updateCompanyFieldSource from '@/graphql/operations/update-company-field.graphql?raw';
 import companyStatusSource from '@/graphql/operations/crm-saved-company-status.graphql?raw';
 import type { CrmCompany } from '@/types/crm/data';
@@ -43,10 +42,6 @@ export function useCrmCompaniesMutations() {
   const remove = useMutation<{ deleteCompany: boolean }, { companyId: string }>(
     gql(deleteCrmCompanySource) as DocumentNode,
   );
-  const updateStatus = useMutation<
-    { updateCompanyStatus: { id: string; lifecycleStage: string; accountClassification: string } },
-    { companyId: string; lifecycleStage?: string; accountClassification?: string }
-  >(gql(updateCompanyStatusSource) as DocumentNode);
   const updateField = useMutation<
     { updateCompanyField: CrmCompany },
     { companyId: string; fieldKey: string; value: string | null }
@@ -55,7 +50,6 @@ export function useCrmCompaniesMutations() {
   return {
     saveCompany: save.mutate,
     deleteCompany: remove.mutate,
-    updateCompanyStatus: updateStatus.mutate,
     updateCompanyField: updateField.mutate,
     savingCompany: save.loading,
     removingCompany: remove.loading,

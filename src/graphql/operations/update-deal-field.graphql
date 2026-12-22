@@ -11,6 +11,10 @@ mutation UpdateDealField($dealId: String!, $fieldKey: String!, $value: String) {
     probability
     forecastCategory
     lossReason
+    ownerId
+    economicBuyerId
+    championId
+    lastInteractionAt
     companyId
     pipelineId
     stageId

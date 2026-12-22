@@ -9,6 +9,7 @@ query CrmObjectDefinitions($workspaceId: String!) {
     position
     defaultLayout
     defaultGroupBy
+    defaultVisibleFields
     fields {
       id
       objectId
@@ -29,6 +30,9 @@ query CrmObjectDefinitions($workspaceId: String!) {
       hasPrimary
       tagGroupId
       defaultTagIds
+      editable
+      storedAsValue
+      recordProperty
     }
   }
 }
