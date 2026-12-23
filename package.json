@@ -44,6 +44,7 @@
     "@graphql-codegen/cli": "^8.0.0",
     "@graphql-codegen/client-preset": "^7.0.0",
     "@types/ms": "^2.1.0",
+    "@wxt-dev/auto-icons": "^2.0.0",
     "@wxt-dev/module-vue": "^1.0.3",
     "prettier": "^3.6.2",
     "typescript": "^5.9.3",

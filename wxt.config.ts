@@ -33,5 +33,10 @@ export default defineConfig({
       },
     };
   },
-  modules: ['@wxt-dev/module-vue'],
+  modules: ['@wxt-dev/module-vue', '@wxt-dev/auto-icons'],
+  autoIcons: {
+    // Relative to `srcDir`
+    baseIconPath: '../public/logo.svg',
+    sizes: [128, 96, 48, 32, 16],
+  },
 });
