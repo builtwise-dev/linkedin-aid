@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
+import { useLocalStorage } from '@vueuse/core';
 import { DragDropProvider, type DragEndEvent } from '@dnd-kit/vue';
 import { isSortable } from '@dnd-kit/vue/sortable';
 import { RestrictToVerticalAxis } from '@dnd-kit/abstract/modifiers';
@@ -60,13 +61,43 @@ const navigationGroups: NavigationGroup[] = [
 
 const FAVORITES_GROUP = 'Favorites';
 
-// Every group starts expanded; users can still collapse them individually.
-// The list uses the "multiple" open strategy: Vuetify's default "list" strategy
-// replaces the opened groups with the active route's parent path on load.
-const openedGroups = ref<string[]>([
-  ...navigationGroups.map((group) => group.groupName),
-  FAVORITES_GROUP,
-]);
+const groupNames = [...navigationGroups.map((group) => group.groupName), FAVORITES_GROUP];
+
+// Every group starts expanded; the ones users collapse stay collapsed after a reload.
+// Saving the collapsed groups, not the opened ones, keeps groups added later expanded.
+const collapsedGroups = useLocalStorage<string[]>('crm-navigation-collapsed-groups', [], {
+  // Collapsing a group in one tab leaves other open tabs as they are.
+  listenToStorageChanges: false,
+});
+
+const openedGroups = computed<string[]>({
+  get: () => groupNames.filter((name) => !collapsedGroups.value.includes(name)),
+  set: (opened) => {
+    collapsedGroups.value = groupNames.filter((name) => !opened.includes(name));
+  },
+});
+
+type GroupOpenChange = {
+  id: unknown;
+  value: boolean;
+  opened: Set<unknown>;
+  event?: Event;
+};
+
+// Only clicks open or close a group. Vuetify's own strategies also open the group of any
+// link matching the route, without an event: a favorite's route is under its object's, so
+// it would open Data, and a reload would reopen a collapsed group.
+const clickOpenStrategy = {
+  open: ({ id, value, opened, event }: GroupOpenChange) => {
+    if (!event) return opened;
+
+    if (value) opened.add(id);
+    else opened.delete(id);
+
+    return opened;
+  },
+  select: () => null,
+};
 
 // Favorites
 
@@ -74,11 +105,13 @@ const favoritesStore = useCrmFavoritesStore();
 
 const route = useRoute();
 
-// An open favorite is highlighted in Favorites, so its object's link stays plain.
-const favoriteOpen = computed(() => {
+// An open favorite is highlighted in Favorites, so its object's link stays plain. While
+// favorites load, any open view may be one, so the link waits rather than flashing active.
+const objectLinkPlain = computed(() => {
   const viewId = route.params.viewId;
+  if (typeof viewId !== 'string') return false;
 
-  return typeof viewId === 'string' && favoritesStore.favoriteIds.has(viewId);
+  return favoritesStore.loading || favoritesStore.favoriteIds.has(viewId);
 });
 
 const favoritesList = ref<HTMLElement | null>(null);
@@ -160,7 +193,12 @@ function handleFavoriteDragEnd(event: DragEndEvent) {
       <v-divider />
     </template>
 
-    <v-list v-model:opened="openedGroups" open-strategy="multiple" class="crm-navigation" nav>
+    <v-list
+      v-model:opened="openedGroups"
+      :open-strategy="clickOpenStrategy"
+      class="crm-navigation"
+      nav
+    >
       <v-list-item
         v-for="item in primaryItems"
         :key="item.to"
@@ -194,7 +232,7 @@ function handleFavoriteDragEnd(event: DragEndEvent) {
           :key="item.to"
           :to="toWorkspaceRoute(item.to)"
           :exact="item.exact"
-          :active="favoriteOpen ? false : undefined"
+          :active="objectLinkPlain ? false : undefined"
           :prepend-icon="item.icon"
           :title="item.title"
           :lines="false"
