@@ -11,7 +11,7 @@ import {
   primaryCompany,
 } from '@/helpers/crm-company-relationship-helper';
 import type { CrmPerson, CrmPersonCompanyRelationship } from '@/types/crm/data';
-import type { CrmViewRecord } from '@/composables/crm/crmViewQuery';
+import type { CrmViewField, CrmViewRecord } from '@/composables/crm/crmViewQuery';
 
 const SALES_NAVIGATOR_LEAD_URL = 'https://www.linkedin.com/sales/lead/';
 
@@ -194,15 +194,15 @@ export function useCrmPeopleList() {
       'Company unlinked.',
     );
   };
-  const setPrimaryCompany = async (companyId: string) => {
-    const person = selectedPerson.value;
+  const setPrimaryCompany = async (personId: string, companyId: string) => {
+    const person = people.value.find((item) => item.id === personId);
     const relationship = person?.companyRelationships.find((item) => item.companyId === companyId);
     if (!person || !relationship || relationship.isPrimary) return;
     await run(
       async () => {
         await linkPersonToCompany({
           variables: {
-            personId: person.id,
+            personId,
             companyId,
             isPrimary: true,
           },
@@ -212,6 +212,35 @@ export function useCrmPeopleList() {
       'Could not set primary company.',
       'Primary company updated.',
     );
+  };
+  /**
+   * The primary company as a select of the person's own companies. The API
+   * lists the field as read-only, since it is a link rather than a value.
+   * Resolves to `null` for a person without companies.
+   */
+  const primaryCompanySelect = (personId: string, field: CrmViewField) => {
+    const relationships =
+      people.value.find((person) => person.id === personId)?.companyRelationships ?? [];
+    if (!relationships.length) return null;
+
+    const choices = [
+      ...currentCompanies(relationships),
+      ...relationships.filter((relationship) => !relationship.isCurrent),
+    ].map(({ companyId, company, isCurrent }) => ({
+      label: isCurrent ? company.name : `${company.name} (not current)`,
+      value: companyId,
+    }));
+
+    return {
+      value: primaryCompany(relationships)?.companyId ?? null,
+      field: {
+        ...field,
+        type: 'single_select',
+        options: JSON.stringify(choices),
+        readonly: false,
+        required: true,
+      } satisfies CrmViewField,
+    };
   };
   const removePerson = async (personId: string) => {
     const person = people.value.find((item) => item.id === personId);
@@ -293,6 +322,7 @@ export function useCrmPeopleList() {
     addCompanyRelationship,
     removeCompanyRelationship,
     setPrimaryCompany,
+    primaryCompanySelect,
     removePerson,
     removePeople,
     updateField,

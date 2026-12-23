@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import CrmObjectViews from '@/entrypoints/crm/components/CrmObjectViews.vue';
+import CrmFieldCell from '@/entrypoints/crm/components/views/CrmFieldCell.vue';
 import { useCrmPeopleList } from '@/composables/crm/useCrmPeopleList';
 import { useCrmObjectViewRoute } from '@/composables/crm/useCrmObjectViewRoute';
-import type { CrmViewRecord } from '@/composables/crm/crmViewQuery';
+import type { CrmViewField, CrmViewRecord } from '@/composables/crm/crmViewQuery';
 
 const {
   people,
@@ -30,6 +31,7 @@ const {
   addCompanyRelationship,
   removeCompanyRelationship,
   setPrimaryCompany,
+  primaryCompanySelect,
   removePerson,
   removePeople,
   updateField,
@@ -44,6 +46,24 @@ function recordSubtitle(record: CrmViewRecord) {
 async function removeSelected(records: Array<Record<string, unknown>>, clear: () => void) {
   const removed = await removePeople(records.map((record) => String(record.id)));
   if (removed) clear();
+}
+
+const PRIMARY_COMPANY_FIELD = 'company';
+
+/** What a table cell shows and edits; the primary company gets a select per person. */
+function cellProps(record: CrmViewRecord, field: CrmViewField, value: unknown) {
+  const select =
+    field.key === PRIMARY_COMPANY_FIELD ? primaryCompanySelect(String(record.id), field) : null;
+
+  return select ?? { field, value };
+}
+
+function updateCell(record: CrmViewRecord, field: CrmViewField, value: unknown) {
+  const personId = String(record.id);
+
+  return field.key === PRIMARY_COMPANY_FIELD
+    ? setPrimaryCompany(personId, String(value))
+    : updateField(personId, field.key, value);
 }
 
 function openCompanies(recordId: unknown) {
@@ -107,6 +127,14 @@ function openCompanies(recordId: unknown) {
           </template>
         </v-tooltip>
       </div>
+    </template>
+
+    <template #cell="{ record, field, value, formatted }">
+      <CrmFieldCell
+        v-bind="cellProps(record, field, value)"
+        :formatted="formatted"
+        @update="updateCell(record, field, $event)"
+      />
     </template>
 
     <template #bulk-actions="{ records, clear }">
@@ -205,7 +233,7 @@ function openCompanies(recordId: unknown) {
                   variant="text"
                   size="small"
                   class="mr-2"
-                  @click="setPrimaryCompany(relationship.companyId)"
+                  @click="setPrimaryCompany(selectedPerson.id, relationship.companyId)"
                 />
               </template>
 
