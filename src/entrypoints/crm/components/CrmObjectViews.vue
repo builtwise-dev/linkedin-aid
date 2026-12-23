@@ -237,8 +237,8 @@ const tableHeaders = computed(() => [
         class: 'column-header',
         'aria-sort': sorted ? (sorted === 'asc' ? 'ascending' : 'descending') : undefined,
       },
-      // The built-in field cell fills these cells edge to edge; a custom `cell` slot keeps the padding.
-      cellProps: !isName && !slots.cell ? { class: 'field-cell' } : undefined,
+      // Field cells fill these cells edge to edge, including the ones in a page's `cell` slot.
+      cellProps: isName ? undefined : { class: 'field-cell' },
     };
   }),
   ...(slots.actions
