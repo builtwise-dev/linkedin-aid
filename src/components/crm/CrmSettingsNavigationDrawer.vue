@@ -201,8 +201,8 @@ const activeSection = computed(
   <v-navigation-drawer permanent rail rail-width="96" color="surface-light">
     <template #prepend>
       <div class="d-flex justify-center pt-4 pb-6">
-        <v-avatar color="primary" rounded="lg" size="40">
-          <v-icon icon="mdi-linkedin" color="white" />
+        <v-avatar rounded="0" color="transparent" size="40">
+          <v-img src="/logo.svg" />
         </v-avatar>
       </div>
     </template>

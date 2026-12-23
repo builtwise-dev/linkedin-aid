@@ -167,8 +167,8 @@ function handleFavoriteDragEnd(event: DragEndEvent) {
     <template #prepend>
       <v-list-item class="px-6 py-4">
         <template #prepend>
-          <v-avatar color="primary" rounded="lg" size="40">
-            <v-icon icon="mdi-linkedin" color="white" />
+          <v-avatar rounded="0" color="transparent" size="40">
+            <v-img src="/logo.svg" />
           </v-avatar>
         </template>
         <v-list-item-title class="text-title-medium font-weight-bold">
