@@ -13,6 +13,17 @@ export function currentCompanies(relationships: Relationships) {
     .sort((left, right) => Number(right.isPrimary) - Number(left.isPrimary));
 }
 
+/** Companies under a heading each: the current ones first, then the others. */
+export function companyGroups(relationships: Relationships) {
+  return [
+    { title: 'Current companies', relationships: currentCompanies(relationships) },
+    {
+      title: 'Other companies',
+      relationships: relationships.filter((relationship) => !relationship.isCurrent),
+    },
+  ].filter((group) => group.relationships.length);
+}
+
 /** The primary company when the person no longer works there. */
 export function outdatedPrimaryCompany(relationships: Relationships) {
   const primary = primaryCompany(relationships);

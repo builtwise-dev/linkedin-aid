@@ -56,6 +56,20 @@ const isInlineSelect = computed(
   () => props.field.type === 'single_select' && Boolean(props.field.options),
 );
 
+/** Options with a heading above each group and a divider between groups. */
+const selectItems = computed(() =>
+  options.value.flatMap((option, index) => {
+    const startsGroup = option.group && option.group !== options.value[index - 1]?.group;
+    if (!startsGroup) return [option];
+
+    return [
+      ...(index ? [{ type: 'divider' }] : []),
+      { type: 'subheader', title: option.group },
+      option,
+    ];
+  }),
+);
+
 function updateSelect(value: unknown) {
   emit('update', value === undefined || value === '' ? null : value);
 }
@@ -170,7 +184,7 @@ function clear() {
     :is="options.length > SEARCHABLE_FROM ? 'v-autocomplete' : 'v-select'"
     v-else-if="isInlineSelect"
     :model-value="value ?? null"
-    :items="options"
+    :items="selectItems"
     :aria-label="field.label"
     :clearable="!field.required"
     placeholder="—"

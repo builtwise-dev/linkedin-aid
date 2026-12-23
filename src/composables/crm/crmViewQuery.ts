@@ -51,6 +51,8 @@ export interface CrmSortRule {
 export interface CrmFieldOption {
   title: string;
   value: string;
+  /** Heading the option is listed under; options of a group follow each other. */
+  group?: string;
 }
 
 export type CrmFieldKind = 'text' | 'number' | 'date' | 'select' | 'boolean';
@@ -123,7 +125,9 @@ export function fieldOptions(field: Pick<CrmViewField, 'options'> | undefined): 
   if (!field?.options) return [];
 
   try {
-    const options = JSON.parse(field.options) as Array<string | { label?: string; value?: string }>;
+    const options = JSON.parse(field.options) as Array<
+      string | { label?: string; value?: string; group?: string }
+    >;
     if (!Array.isArray(options)) return [];
 
     return options.map((option) =>
@@ -132,6 +136,7 @@ export function fieldOptions(field: Pick<CrmViewField, 'options'> | undefined): 
         : {
             title: option.label ?? option.value ?? '',
             value: option.value ?? option.label ?? '',
+            ...(option.group && { group: option.group }),
           },
     );
   } catch {

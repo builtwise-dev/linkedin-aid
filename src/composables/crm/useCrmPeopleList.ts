@@ -6,6 +6,7 @@ import { useCrmPeople, useCrmPeopleMutations } from '@/composables/crm/useCrmPeo
 import { useCrmPersonCompanyRelations } from '@/composables/crm/useCrmPersonCompanyRelations';
 import { useCrmObjectRecords } from '@/composables/crm/useCrmObjectRecords';
 import {
+  companyGroups,
   currentCompanies,
   outdatedPrimaryCompany,
   primaryCompany,
@@ -113,17 +114,9 @@ export function useCrmPeopleList() {
   const roleTitle = ref('');
   const relationshipIsCurrent = ref(false);
 
-  const relationshipGroups = computed(() => {
-    const relationships = selectedPerson.value?.companyRelationships ?? [];
-
-    return [
-      { title: 'Current companies', relationships: currentCompanies(relationships) },
-      {
-        title: 'Other companies',
-        relationships: relationships.filter((relationship) => !relationship.isCurrent),
-      },
-    ].filter((group) => group.relationships.length);
-  });
+  const relationshipGroups = computed(() =>
+    companyGroups(selectedPerson.value?.companyRelationships ?? []),
+  );
 
   const outdatedPrimary = computed(() =>
     outdatedPrimaryCompany(selectedPerson.value?.companyRelationships ?? []),
@@ -223,13 +216,13 @@ export function useCrmPeopleList() {
       people.value.find((person) => person.id === personId)?.companyRelationships ?? [];
     if (!relationships.length) return null;
 
-    const choices = [
-      ...currentCompanies(relationships),
-      ...relationships.filter((relationship) => !relationship.isCurrent),
-    ].map(({ companyId, company, isCurrent }) => ({
-      label: isCurrent ? company.name : `${company.name} (not current)`,
-      value: companyId,
-    }));
+    const choices = companyGroups(relationships).flatMap((group) =>
+      group.relationships.map(({ companyId, company }) => ({
+        label: company.name,
+        value: companyId,
+        group: group.title,
+      })),
+    );
 
     return {
       value: primaryCompany(relationships)?.companyId ?? null,
