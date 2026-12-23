@@ -25,6 +25,8 @@ export interface CrmFieldDefinition {
 export interface CrmObjectDefinition {
   id: string;
   key: string;
+  /** Name of one record, such as `Person`. */
+  label: string;
   defaultLayout?: string | null;
   defaultGroupBy?: string | null;
   /** Keys of the fields the default view shows, in order. */

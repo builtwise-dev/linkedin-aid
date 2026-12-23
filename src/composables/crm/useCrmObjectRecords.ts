@@ -150,6 +150,7 @@ export function useCrmObjectRecords<T extends CrmObjectRecord>(
   const { notifyError, notifySuccess, errorText } = useSnackbar();
 
   const objectId = computed(() => definition.value?.id ?? '');
+  const recordLabel = computed(() => definition.value?.label ?? '');
   const objectFields = computed(() => definition.value?.fields ?? []);
 
   // The API decides what the object's default view shows and how.
@@ -339,6 +340,7 @@ export function useCrmObjectRecords<T extends CrmObjectRecord>(
   return {
     workspaceId,
     objectId,
+    recordLabel,
     objectFields,
     defaultLayout,
     defaultGroupBy,

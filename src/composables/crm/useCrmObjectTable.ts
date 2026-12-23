@@ -64,6 +64,8 @@ export interface CrmObjectTableOptions {
   fields: MaybeRefOrGetter<CrmViewField[]>;
   records: MaybeRefOrGetter<CrmViewRecord[]>;
   nameField: MaybeRefOrGetter<string>;
+  /** Text shown under a record's name, which search covers along with the name. */
+  recordSubtitle?: (record: CrmViewRecord) => string;
   /** A clearable search field sets this to null when cleared. */
   search: Ref<string | null>;
   filters: Ref<CrmFilterRule[]>;
@@ -168,8 +170,15 @@ export function useCrmObjectTable(options: CrmObjectTableOptions) {
     })),
     onSortingChange: setSorting,
     onRowSelectionChange: setRowSelection,
-    globalFilterFn: (row, columnId, value: SearchValue) =>
-      value.columns.includes(columnId) && matchesSearch(row.original[columnId], value.term),
+    globalFilterFn: (row, columnId, value: SearchValue) => {
+      if (!value.columns.includes(columnId)) return false;
+      if (matchesSearch(row.original[columnId], value.term)) return true;
+
+      return (
+        columnId === toValue(options.nameField) &&
+        matchesSearch(options.recordSubtitle?.(row.original), value.term)
+      );
+    },
   });
 
   const rows = computed(() => table.getRowModel().rows);

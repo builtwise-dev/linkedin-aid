@@ -29,6 +29,10 @@ const props = withDefaults(
     objectId: string;
     objectLabel: string;
     objectIcon: string;
+    /** Header of the name column, such as `Person`; the name field's label when not set. */
+    recordLabel?: string;
+    /** Text the `record-name` slot shows under the name; search covers it. */
+    recordSubtitle?: (record: CrmViewRecord) => string;
     /** The view the address asks for; the default view when not set. */
     viewId?: string;
     fields: CrmViewField[];
@@ -48,6 +52,8 @@ const props = withDefaults(
   {
     viewId: DEFAULT_VIEW_ID,
     nameField: 'name',
+    recordLabel: '',
+    recordSubtitle: undefined,
     defaultVisibleFields: () => [],
     defaultLayout: 'table',
     defaultGroupBy: '',
@@ -181,6 +187,7 @@ const {
   fields: queryFields,
   records: () => props.records,
   nameField: () => props.nameField,
+  recordSubtitle: (record) => props.recordSubtitle?.(record) ?? '',
   search,
   filters,
   conjunction,
@@ -195,6 +202,12 @@ const columns = computed(() =>
 );
 
 const slots = useSlots();
+
+function columnLabel(key: string) {
+  if (key === props.nameField && props.recordLabel) return props.recordLabel;
+
+  return fieldByKey.value.get(key)?.label ?? nameLabel.value;
+}
 
 // TanStack has already filtered, sorted and ordered the rows and columns; the data
 // table only draws them, so its own sorting and paging stay off.
@@ -213,7 +226,7 @@ const tableHeaders = computed(() => [
 
     return {
       key,
-      title: fieldByKey.value.get(key)?.label ?? nameLabel.value,
+      title: columnLabel(key),
       value: (record: CrmViewRecord) => record[key],
       sortable: false,
       nowrap: true,
@@ -592,6 +605,7 @@ async function deleteView() {
           <CrmColumnMenu
             v-if="fieldByKey.get(header.column.id)"
             :field="fieldByKey.get(header.column.id)!"
+            :label="columnLabel(header.column.id)"
             :sorted="header.column.getIsSorted()"
             :sort-position="sortPosition(header.column.id)"
             :show-icon="header.column.id !== nameField"
@@ -641,7 +655,12 @@ async function deleteView() {
         </template>
 
         <template #[`item.${nameField}`]="{ item }">
-          <slot name="record-name" :record="item" :label="recordName(item)">
+          <slot
+            name="record-name"
+            :record="item"
+            :label="recordName(item)"
+            :subtitle="recordSubtitle?.(item) ?? ''"
+          >
             <span class="font-weight-medium">{{ recordName(item) }}</span>
           </slot>
         </template>
@@ -680,7 +699,12 @@ async function deleteView() {
           :update-record-field="onUpdateRecordField"
         >
           <template #title="{ record, label }">
-            <slot name="record-name" :record="record" :label="label">
+            <slot
+              name="record-name"
+              :record="record"
+              :label="label"
+              :subtitle="recordSubtitle?.(record) ?? ''"
+            >
               <span class="font-weight-medium">{{ label }}</span>
             </slot>
           </template>

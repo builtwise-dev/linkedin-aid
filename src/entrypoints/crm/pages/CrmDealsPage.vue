@@ -6,6 +6,7 @@ import CrmDealDialog from '@/components/crm/CrmDealDialog.vue';
 import CrmPipelineDialog from '@/components/crm/CrmPipelineDialog.vue';
 import { useCrmDealsList } from '@/composables/crm/useCrmDealsList';
 import { useCrmObjectViewRoute } from '@/composables/crm/useCrmObjectViewRoute';
+import type { CrmViewRecord } from '@/composables/crm/crmViewQuery';
 
 const {
   selectedPipelineId,
@@ -15,6 +16,7 @@ const {
   people,
   deals,
   objectId,
+  recordLabel,
   defaultLayout,
   defaultGroupBy,
   defaultVisibleFields,
@@ -47,6 +49,10 @@ const defaultStageNames = computed(
 
 const { viewId, openView } = useCrmObjectViewRoute('deals');
 
+function recordSubtitle(record: CrmViewRecord) {
+  return String(record.company ?? '');
+}
+
 async function removeSelected(records: Array<Record<string, unknown>>, clear: () => void) {
   const removed = await removeDeals(records.map((record) => String(record.id)));
   if (removed) clear();
@@ -59,6 +65,8 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
     :view-id="viewId"
     object-label="Deals"
     object-icon="mdi-handshake-outline"
+    :record-label="recordLabel"
+    :record-subtitle="recordSubtitle"
     :fields="viewFields"
     :records="viewRecords"
     :default-layout="defaultLayout"
@@ -85,7 +93,7 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
       />
     </template>
 
-    <template #record-name="{ record, label }">
+    <template #record-name="{ label, subtitle }">
       <div class="d-flex align-center ga-3">
         <v-avatar color="primary" variant="tonal" size="32">
           <v-icon icon="mdi-handshake-outline" size="small" />
@@ -95,10 +103,10 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
           <div class="font-weight-medium text-truncate">{{ label }}</div>
 
           <div
-            v-if="record.company"
+            v-if="subtitle"
             class="text-body-small text-medium-emphasis text-truncate deal-subtitle"
           >
-            {{ record.company }}
+            {{ subtitle }}
           </div>
         </div>
       </div>

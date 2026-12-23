@@ -6,6 +6,8 @@ import { getCrmFieldTypeOption } from '@/constants/crm-field-types';
 const props = withDefaults(
   defineProps<{
     field: CrmViewField;
+    /** Text of the header, when it differs from the field's label. */
+    label?: string;
     sorted: false | 'asc' | 'desc';
     /** Position among several sort rules, from 1; shown only when there is more than one. */
     sortPosition?: number;
@@ -15,6 +17,7 @@ const props = withDefaults(
     canMoveRight?: boolean;
   }>(),
   {
+    label: '',
     sortPosition: 0,
     showIcon: true,
     canHide: false,
@@ -30,6 +33,8 @@ const emit = defineEmits<{
   move: [offset: -1 | 1];
   hide: [];
 }>();
+
+const headerLabel = computed(() => props.label || props.field.label);
 
 const icon = computed(() => getCrmFieldTypeOption(props.field.type).icon);
 
@@ -62,7 +67,7 @@ const canMove = computed(() => props.canMoveLeft || props.canMoveRight);
       <v-btn
         v-bind="menuProps"
         :active="isActive"
-        :aria-label="`${field.label} column actions`"
+        :aria-label="`${headerLabel} column actions`"
         variant="text"
         rounded="0"
         :ripple="false"
@@ -73,7 +78,7 @@ const canMove = computed(() => props.canMoveLeft || props.canMoveRight);
           <v-icon :icon="icon" color="medium-emphasis" />
         </template>
 
-        <span class="column-label">{{ field.label }}</span>
+        <span class="column-label">{{ headerLabel }}</span>
 
         <span v-if="sorted" class="column-sort text-primary">
           <v-icon :icon="sorted === 'asc' ? 'mdi-arrow-up' : 'mdi-arrow-down'" size="14" />

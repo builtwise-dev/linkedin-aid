@@ -2,9 +2,11 @@
 import CrmObjectViews from '@/entrypoints/crm/components/CrmObjectViews.vue';
 import { useCrmCompaniesList } from '@/composables/crm/useCrmCompaniesList';
 import { useCrmObjectViewRoute } from '@/composables/crm/useCrmObjectViewRoute';
+import type { CrmViewRecord } from '@/composables/crm/crmViewQuery';
 
 const {
   objectId,
+  recordLabel,
   defaultLayout,
   defaultGroupBy,
   defaultVisibleFields,
@@ -21,6 +23,10 @@ const {
 
 const { viewId, openView } = useCrmObjectViewRoute('companies');
 
+function recordSubtitle(record: CrmViewRecord) {
+  return [record.industry, record.location].filter(Boolean).join(' · ');
+}
+
 async function removeSelected(records: Array<Record<string, unknown>>, clear: () => void) {
   const removed = await removeCompanies(records.map((record) => String(record.id)));
   if (removed) clear();
@@ -33,6 +39,8 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
     :view-id="viewId"
     object-label="Companies"
     object-icon="mdi-domain"
+    :record-label="recordLabel"
+    :record-subtitle="recordSubtitle"
     :fields="viewFields"
     :records="viewRecords"
     :default-layout="defaultLayout"
@@ -45,7 +53,7 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
     @open-view="openView"
     @update-record-field="updateField"
   >
-    <template #record-name="{ record, label }">
+    <template #record-name="{ record, label, subtitle }">
       <div class="d-flex align-center ga-3">
         <v-avatar color="primary" variant="tonal" rounded="lg" size="32">
           <v-img v-if="record.logoUrl" :src="String(record.logoUrl)" cover />
@@ -57,10 +65,10 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
           <div class="font-weight-medium text-truncate">{{ label }}</div>
 
           <div
-            v-if="record.industry || record.location"
+            v-if="subtitle"
             class="text-body-small text-medium-emphasis text-truncate company-subtitle"
           >
-            {{ [record.industry, record.location].filter(Boolean).join(' · ') }}
+            {{ subtitle }}
           </div>
         </div>
       </div>

@@ -146,6 +146,7 @@ export function useCrmDealsList() {
 
   const {
     objectId,
+    recordLabel,
     defaultLayout,
     defaultGroupBy,
     defaultVisibleFields,
@@ -324,6 +325,7 @@ export function useCrmDealsList() {
     people,
     deals,
     objectId,
+    recordLabel,
     defaultLayout,
     defaultGroupBy,
     defaultVisibleFields,

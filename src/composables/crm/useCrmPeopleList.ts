@@ -67,6 +67,7 @@ export function useCrmPeopleList() {
   const {
     workspaceId,
     objectId,
+    recordLabel,
     defaultLayout,
     defaultGroupBy,
     defaultVisibleFields,
@@ -243,6 +244,7 @@ export function useCrmPeopleList() {
     people,
     workspaceId,
     objectId,
+    recordLabel,
     defaultLayout,
     defaultGroupBy,
     defaultVisibleFields,

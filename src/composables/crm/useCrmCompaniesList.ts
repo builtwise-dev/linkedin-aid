@@ -33,6 +33,7 @@ export function useCrmCompaniesList() {
 
   const {
     objectId,
+    recordLabel,
     defaultLayout,
     defaultGroupBy,
     defaultVisibleFields,
@@ -116,6 +117,7 @@ export function useCrmCompaniesList() {
   return {
     companies,
     objectId,
+    recordLabel,
     defaultLayout,
     defaultGroupBy,
     defaultVisibleFields,

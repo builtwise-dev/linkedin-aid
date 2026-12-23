@@ -2,10 +2,12 @@
 import CrmObjectViews from '@/entrypoints/crm/components/CrmObjectViews.vue';
 import { useCrmPeopleList } from '@/composables/crm/useCrmPeopleList';
 import { useCrmObjectViewRoute } from '@/composables/crm/useCrmObjectViewRoute';
+import type { CrmViewRecord } from '@/composables/crm/crmViewQuery';
 
 const {
   people,
   objectId,
+  recordLabel,
   defaultLayout,
   defaultGroupBy,
   defaultVisibleFields,
@@ -32,6 +34,10 @@ const {
 
 const { viewId, openView } = useCrmObjectViewRoute('people');
 
+function recordSubtitle(record: CrmViewRecord) {
+  return String(record.currentTitle || record.headline || '');
+}
+
 async function removeSelected(records: Array<Record<string, unknown>>, clear: () => void) {
   const removed = await removePeople(records.map((record) => String(record.id)));
   if (removed) clear();
@@ -49,6 +55,8 @@ function openCompanies(recordId: unknown) {
     :view-id="viewId"
     object-label="People"
     object-icon="mdi-account-multiple"
+    :record-label="recordLabel"
+    :record-subtitle="recordSubtitle"
     :fields="viewFields"
     :records="viewRecords"
     :default-layout="defaultLayout"
@@ -61,7 +69,7 @@ function openCompanies(recordId: unknown) {
     @open-view="openView"
     @update-record-field="updateField"
   >
-    <template #record-name="{ record, label }">
+    <template #record-name="{ record, label, subtitle }">
       <div class="d-flex align-center ga-3">
         <v-avatar color="primary" variant="tonal" size="32">
           <v-img v-if="record.profileImageUrl" :src="String(record.profileImageUrl)" cover />
@@ -73,10 +81,10 @@ function openCompanies(recordId: unknown) {
           <div class="font-weight-medium text-truncate">{{ label }}</div>
 
           <div
-            v-if="record.currentTitle || record.headline"
+            v-if="subtitle"
             class="text-body-small text-medium-emphasis text-truncate person-subtitle"
           >
-            {{ record.currentTitle || record.headline }}
+            {{ subtitle }}
           </div>
         </div>
       </div>
