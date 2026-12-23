@@ -16,12 +16,14 @@ interface Props {
   statusError?: string;
   message?: string;
   messageError?: boolean;
+  messageWarning?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   statusError: '',
   message: '',
   messageError: false,
+  messageWarning: false,
 });
 
 const { workspaces } = useCrmWorkspaces({ enabled: computed(() => props.authenticated) });
@@ -40,6 +42,11 @@ const isLoading = computed(
 
 const canSave = computed(
   () => props.authenticated && !props.saved && !isLoading.value && !props.statusError,
+);
+
+// Saving again updates the record with what LinkedIn shows now.
+const canUpdate = computed(
+  () => props.authenticated && props.saved && !isLoading.value && !props.statusError,
 );
 
 const saveButtonLabel = computed(() => {
@@ -79,7 +86,11 @@ defineEmits<{ save: []; unsave: [] }>();
           <span
             v-else-if="message"
             class="status"
-            :class="{ error: messageError, success: !messageError }"
+            :class="{
+              error: messageError,
+              warning: messageWarning && !messageError,
+              success: !messageError && !messageWarning,
+            }"
           >
             {{ message }}
           </span>
@@ -96,6 +107,17 @@ defineEmits<{ save: []; unsave: [] }>();
             <span v-if="saved && !isLoading" class="check-icon" aria-hidden="true">✓</span>
             <span v-else-if="isLoading" class="spinner" aria-hidden="true" />
             <strong>{{ saveButtonLabel }}</strong>
+          </button>
+
+          <button
+            v-if="saved"
+            type="button"
+            class="update-button"
+            :disabled="!canUpdate"
+            title="Update the CRM record with the latest LinkedIn data"
+            @click="$emit('save')"
+          >
+            Update
           </button>
 
           <button
@@ -219,6 +241,29 @@ defineEmits<{ save: []; unsave: [] }>();
   background: #e8f5ee;
   border-color: #a8d5b8;
   color: #17663a;
+}
+.update-button {
+  min-height: 36px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  color: #0a66c2;
+  padding: 7px 12px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.update-button:focus-visible {
+  outline: 2px solid #0a66c2;
+  outline-offset: 2px;
+}
+.update-button:hover:not(:disabled) {
+  background: #f3f8fd;
+  border-color: #0a66c2;
+}
+.update-button:disabled {
+  opacity: 0.65;
+  cursor: default;
 }
 .remove-button {
   display: inline-flex;

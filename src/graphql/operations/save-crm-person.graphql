@@ -6,5 +6,15 @@ mutation SaveCrmPerson($input: SavePersonInput!) {
     lifecycleStage
     connectionStatus
     outreachStatus
+    companyRelationships {
+      companyId
+      roleTitle
+      isCurrent
+      isPrimary
+      company {
+        id
+        name
+      }
+    }
   }
 }

@@ -11,6 +11,7 @@ import { usePersonas } from '@/composables/usePersonas';
 import { useSearchSessions } from '@/composables/useSearchSessions';
 import { getPersonaSearchIdFromUrn } from '@/helpers/urn';
 import { getDisplayImageUrl } from '@/helpers/image-helper';
+import { organizationUrnFromSalesUrn } from '@/helpers/crm-person-helper';
 import CompanyPreview from '@/components/companies/CompanyPreview.vue';
 import LeadPreviewList from '@/components/leads/LeadPreviewList.vue';
 import AppSegmentedControl from '@/components/ui/AppSegmentedControl.vue';
@@ -47,14 +48,19 @@ const tabs = [
 ];
 
 const selectedPersonaId = ref('');
+
+// The CRM stores the organization URN, which positions of saved people use too.
+const crmCompanyUrn = computed(() =>
+  organizationUrnFromSalesUrn(currentUrlCompany.value?.entityUrn),
+);
 const {
   isSaved: apiCompanyIsSaved,
   recordId: savedCompanyId,
   loading: companyStatusLoading,
   error: companyStatusError,
 } = useCrmCompanySavedStatus(
-  computed(() => currentUrlCompany.value?.entityUrn),
-  computed(() => !!user.value && !!currentUrlCompany.value?.entityUrn),
+  crmCompanyUrn,
+  computed(() => !!user.value && !!crmCompanyUrn.value),
 );
 const isCompanySaved = computed(
   () => savedByMutationUrn.value === currentUrlCompany.value?.entityUrn || apiCompanyIsSaved.value,
@@ -71,7 +77,8 @@ const validWebUrl = (value?: string | null) =>
 const saveCurrentCompany = async () => {
   const company = currentUrlCompany.value;
   const name = company?.main?.name;
-  if (!company || !name || !user.value) return;
+  const linkedinUrn = crmCompanyUrn.value;
+  if (!company || !name || !linkedinUrn || !user.value) return;
 
   saveMessage.value = '';
   saveError.value = false;
@@ -79,7 +86,7 @@ const saveCurrentCompany = async () => {
     const result = await saveCompany({
       variables: {
         input: {
-          linkedinUrn: company.entityUrn,
+          linkedinUrn,
           name,
           profileUrl: validWebUrl(company.profileUrl || company.main?.flagshipCompanyUrl),
           industry: company.main?.industry,

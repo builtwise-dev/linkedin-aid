@@ -13,7 +13,6 @@ query CrmPeople {
     summary
     location
     currentTitle
-    currentCompanyName
     skills
     languages
     isPremium
@@ -35,6 +34,7 @@ query CrmPeople {
       id
       linkedinPositionId
       title
+      companyId
       companyName
       companyLinkedinUrn
       location

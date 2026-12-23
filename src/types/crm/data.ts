@@ -2,6 +2,8 @@ export interface CrmPersonPosition {
   id: string;
   linkedinPositionId: string;
   title?: string | null;
+  /** Company record of the position; null once that record is deleted. */
+  companyId?: string | null;
   companyName?: string | null;
   companyLinkedinUrn?: string | null;
   location?: string | null;
@@ -10,6 +12,16 @@ export interface CrmPersonPosition {
   endYear?: number | null;
   endMonth?: number | null;
   isCurrent: boolean;
+}
+
+/** A company a person belongs or belonged to; several can be current. */
+export interface CrmPersonCompanyRelationship {
+  companyId: string;
+  roleTitle?: string | null;
+  isCurrent: boolean;
+  /** The company the person is worked with through. */
+  isPrimary: boolean;
+  company: { id: string; name: string };
 }
 
 export interface CrmPersonEducation {
@@ -47,7 +59,6 @@ export interface CrmPerson {
   summary?: string | null;
   location?: string | null;
   currentTitle?: string | null;
-  currentCompanyName?: string | null;
   skills?: string[];
   languages?: string[];
   isPremium?: boolean | null;
@@ -67,13 +78,7 @@ export interface CrmPerson {
   lastInteractionAt?: string | null;
   positions?: CrmPersonPosition[];
   educations?: CrmPersonEducation[];
-  companyRelationships: {
-    companyId: string;
-    roleTitle?: string | null;
-    isCurrent: boolean;
-    isPrimary: boolean;
-    company: { id: string; name: string };
-  }[];
+  companyRelationships: CrmPersonCompanyRelationship[];
   /** Values of fields without a property of their own, custom ones included. */
   customFieldValues?: CrmFieldValue[];
   /** Tag ids per tags field: the predefined "tags" field and custom ones. */
@@ -84,7 +89,8 @@ export interface CrmPerson {
 
 export interface CrmCompany {
   id: string;
-  linkedinUrn: string;
+  /** Null for a company without a LinkedIn page. */
+  linkedinUrn?: string | null;
   name: string;
   profileUrl?: string | null;
   logoUrl?: string | null;

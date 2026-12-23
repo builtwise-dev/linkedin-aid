@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import type { CrmPerson } from '@/types/crm/data';
 import { fieldOptions } from '@/composables/crm/crmViewQuery';
+import { companySummary } from '@/helpers/crm-company-relationship-helper';
 import { useCrmObjectDefinition } from '@/composables/crm/useCrmObjectDefinition';
 import { useCrmWorkspaceRoute } from '@/composables/crm/useCrmWorkspaceRoute';
 
@@ -48,7 +49,7 @@ defineProps<{
           'Unnamed person'
         "
         :subtitle="
-          [person.currentTitle || person.headline, person.currentCompanyName]
+          [person.currentTitle || person.headline, companySummary(person)]
             .filter(Boolean)
             .join(' · ') || 'No role details available'
         "

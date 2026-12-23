@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { useRouter, type RouteLocationRaw } from 'vue-router';
 import { useHotkey } from 'vuetify';
+import { companySummary } from '@/helpers/crm-company-relationship-helper';
 import { useCrmCompanies } from '@/composables/crm/useCrmCompanies';
 import { useCrmPeople } from '@/composables/crm/useCrmPeople';
 import { toWorkspaceSettingsRoute } from '@/composables/crm/useCrmSettingsWorkspace';
@@ -128,7 +129,7 @@ const items = computed(() => {
         person.publicIdentifier ||
         'Unnamed person';
       const detail =
-        [person.currentTitle || person.headline, person.currentCompanyName]
+        [person.currentTitle || person.headline, companySummary(person)]
           .filter(Boolean)
           .join(' · ') || 'Saved person';
       return {

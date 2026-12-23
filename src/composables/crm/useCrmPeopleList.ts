@@ -5,7 +5,12 @@ import { useCrmCompanies } from '@/composables/crm/useCrmCompanies';
 import { useCrmPeople, useCrmPeopleMutations } from '@/composables/crm/useCrmPeople';
 import { useCrmPersonCompanyRelations } from '@/composables/crm/useCrmPersonCompanyRelations';
 import { useCrmObjectRecords } from '@/composables/crm/useCrmObjectRecords';
-import type { CrmPerson } from '@/types/crm/data';
+import {
+  currentCompanies,
+  outdatedPrimaryCompany,
+  primaryCompany,
+} from '@/helpers/crm-company-relationship-helper';
+import type { CrmPerson, CrmPersonCompanyRelationship } from '@/types/crm/data';
 import type { CrmViewRecord } from '@/composables/crm/crmViewQuery';
 
 const SALES_NAVIGATOR_LEAD_URL = 'https://www.linkedin.com/sales/lead/';
@@ -16,8 +21,14 @@ function formatPeriod(startYear?: number | null, endYear?: number | null, isCurr
 }
 
 function formatPositions(person: CrmPerson) {
+  const companyNames = new Map(
+    person.companyRelationships.map(({ companyId, company }) => [companyId, company.name]),
+  );
+
   return (person.positions ?? []).map((position) => {
-    const role = [position.title, position.companyName].filter(Boolean).join(' · ');
+    // The record's name, which members can change, over the one LinkedIn shows.
+    const companyName = companyNames.get(position.companyId ?? '') ?? position.companyName;
+    const role = [position.title, companyName].filter(Boolean).join(' · ');
     const period = formatPeriod(position.startYear, position.endYear, position.isCurrent);
     return period ? `${role} (${period})` : role;
   });
@@ -34,8 +45,8 @@ function formatEducations(person: CrmPerson) {
 
 /** Values of People fields the API computes from related records or leaves to the client. */
 function toViewRecord(person: CrmPerson): CrmViewRecord {
-  const primaryCompany = person.companyRelationships.find((relationship) => relationship.isPrimary);
-  const companyNames = person.companyRelationships.map((relationship) => relationship.company.name);
+  const relationships = person.companyRelationships;
+  const companyName = (relationship: CrmPersonCompanyRelationship) => relationship.company.name;
 
   return {
     name:
@@ -48,10 +59,10 @@ function toViewRecord(person: CrmPerson): CrmViewRecord {
     profileImage: person.profileImageUrl,
     positions: formatPositions(person),
     education: formatEducations(person),
-    company: primaryCompany?.company.name ?? null,
-    companies: companyNames,
-    currentCompanyName:
-      primaryCompany?.company.name || companyNames.join(', ') || person.currentCompanyName,
+    company: primaryCompany(relationships)?.company.name ?? null,
+    companies: relationships.map(companyName),
+    currentCompanies: currentCompanies(relationships).map(companyName),
+    outdatedPrimaryCompany: outdatedPrimaryCompany(relationships)?.company.name ?? null,
   };
 }
 
@@ -101,6 +112,27 @@ export function useCrmPeopleList() {
   const selectedCompanyId = ref<string | null>(null);
   const roleTitle = ref('');
   const relationshipIsCurrent = ref(false);
+
+  const relationshipGroups = computed(() => {
+    const relationships = selectedPerson.value?.companyRelationships ?? [];
+
+    return [
+      { title: 'Current companies', relationships: currentCompanies(relationships) },
+      {
+        title: 'Other companies',
+        relationships: relationships.filter((relationship) => !relationship.isCurrent),
+      },
+    ].filter((group) => group.relationships.length);
+  });
+
+  const outdatedPrimary = computed(() =>
+    outdatedPrimaryCompany(selectedPerson.value?.companyRelationships ?? []),
+  );
+
+  /** Companies of LinkedIn positions stay linked for as long as the position is saved. */
+  const canUnlink = (companyId: string) =>
+    !selectedPerson.value?.positions?.some((position) => position.companyId === companyId);
+
   const availableCompanies = computed(() => {
     const linkedIds = new Set(
       selectedPerson.value?.companyRelationships.map((relationship) => relationship.companyId) ??
@@ -132,9 +164,6 @@ export function useCrmPeopleList() {
   const addCompanyRelationship = async () => {
     if (!selectedPerson.value || !selectedCompanyId.value) return;
     const personId = selectedPerson.value.id;
-    const isPrimary = !selectedPerson.value.companyRelationships.some(
-      (relationship) => relationship.isPrimary,
-    );
     await run(
       async () => {
         await linkPersonToCompany({
@@ -143,7 +172,6 @@ export function useCrmPeopleList() {
             companyId: selectedCompanyId.value!,
             roleTitle: roleTitle.value || undefined,
             isCurrent: relationshipIsCurrent.value,
-            isPrimary,
           },
         });
         selectedCompanyId.value = null;
@@ -176,8 +204,6 @@ export function useCrmPeopleList() {
           variables: {
             personId: person.id,
             companyId,
-            roleTitle: relationship.roleTitle ?? undefined,
-            isCurrent: relationship.isCurrent,
             isPrimary: true,
           },
         });
@@ -259,6 +285,9 @@ export function useCrmPeopleList() {
     selectedCompanyId,
     roleTitle,
     relationshipIsCurrent,
+    relationshipGroups,
+    outdatedPrimary,
+    canUnlink,
     availableCompanies,
     openCompanyDialog,
     addCompanyRelationship,

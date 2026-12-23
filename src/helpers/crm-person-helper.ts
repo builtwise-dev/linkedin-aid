@@ -1,13 +1,25 @@
-import { getLeadAvatarUrl } from '@/helpers/lead-helper';
+import { getEffectivePositions, getLeadAvatarUrl } from '@/helpers/lead-helper';
 import type { Lead } from '@/types/linkedin/lead/lead';
+import type { Company } from '@/types/linkedin/company/company';
+import type { Position } from '@/types/linkedin/lead/salesApiProfiles';
+import type { DecoratedPosition } from '@/types/linkedin/search/salesApiLeadSearch';
 import type { OptionalDeepReadonly } from '@/types/common';
-
-type ReadonlyLead = OptionalDeepReadonly<Lead>;
 import type {
   SaveCrmPersonEducationInput,
   SaveCrmPersonInput,
   SaveCrmPersonPositionInput,
 } from '@/composables/crm/useCrmPeople';
+
+type ReadonlyLead = OptionalDeepReadonly<Lead>;
+
+/** Companies assigned to a lead's positions by hand, as lead copy uses them. */
+export interface LeadPositionContext {
+  /** Company URN per position ID, per lead URN. */
+  relations: OptionalDeepReadonly<Record<string, Record<number, string>>>;
+  companies: OptionalDeepReadonly<Record<string, Company>>;
+}
+
+type LeadPosition = (Position | DecoratedPosition) & { isManuallyLinked?: boolean };
 
 /** Stable identifiers of a LinkedIn member; none of them change over time. */
 export interface LinkedInPersonIds {
@@ -68,25 +80,36 @@ const uniqueTexts = (values: ReadonlyArray<string | null | undefined>) => [
   ...new Set(values.map((value) => value?.trim()).filter((value): value is string => !!value)),
 ];
 
-function leadPositions(lead: ReadonlyLead): SaveCrmPersonPositionInput[] | undefined {
-  const positions = lead.main?.positions;
-  if (!positions) return undefined;
+/**
+ * Positions of a lead, with companies assigned by hand in place of the ones
+ * LinkedIn lists. Search results only have the current positions.
+ */
+function leadPositions(lead: ReadonlyLead, context: LeadPositionContext): LeadPosition[] {
+  const positions = lead.main?.positions as Position[] | undefined;
 
-  return positions
-    .filter((position) => position.posId !== undefined && position.posId !== null)
-    .map((position) => ({
-      linkedinPositionId: String(position.posId),
-      title: text(position.title),
-      companyName: text(position.companyName),
-      companyLinkedinUrn: organizationUrnFromSalesUrn(position.companyUrn),
-      location: text(position.location),
-      description: text(position.description),
-      startYear: position.startedOn?.year,
-      startMonth: position.startedOn?.month,
-      endYear: position.endedOn?.year,
-      endMonth: position.endedOn?.month,
-      isCurrent: Boolean(position.current),
-    }));
+  const listed: LeadPosition[] = positions
+    ? getEffectivePositions(lead.entityUrn, positions, context.relations, context.companies)
+    : ((lead.searchResult?.currentPositions ?? []) as DecoratedPosition[]);
+
+  return listed.filter((position) => position.posId !== undefined && position.posId !== null);
+}
+
+function positionCompany(position: LeadPosition, lead: ReadonlyLead, context: LeadPositionContext) {
+  const urn = position.companyUrn || position.companyUrnResolutionResult?.entityUrn;
+  let name = text(position.companyName) ?? text(position.companyUrnResolutionResult?.name);
+
+  // An assigned company that was never captured has its name only in the
+  // position it was picked from.
+  if (position.isManuallyLinked && urn && !context.companies[urn]?.main?.name) {
+    const listed = [
+      ...(lead.main?.positions ?? []),
+      ...(lead.searchResult?.currentPositions ?? []),
+    ].find((item) => (item.companyUrn || item.companyUrnResolutionResult?.entityUrn) === urn);
+
+    name = text(listed?.companyName) ?? name;
+  }
+
+  return { name, linkedinUrn: organizationUrnFromSalesUrn(urn) };
 }
 
 function leadEducations(lead: ReadonlyLead): SaveCrmPersonEducationInput[] | undefined {
@@ -111,7 +134,10 @@ function leadEducations(lead: ReadonlyLead): SaveCrmPersonEducationInput[] | und
  *
  * Returns `null` when the lead has no stable identifier yet.
  */
-export function buildSavePersonInput(lead: ReadonlyLead): SaveCrmPersonInput | null {
+export function buildSavePersonInput(
+  lead: ReadonlyLead,
+  context: LeadPositionContext,
+): SaveCrmPersonInput | null {
   const ids = getLeadPersonIds(lead);
   if (!ids.linkedinMemberId && !ids.salesNavigatorId) return null;
 
@@ -119,11 +145,35 @@ export function buildSavePersonInput(lead: ReadonlyLead): SaveCrmPersonInput | n
   const extra = lead.extra;
   const search = lead.searchResult;
 
-  const currentPosition =
-    main?.positions?.find((position) => position.current) ??
-    search?.currentPositions?.find((position) => position.current) ??
-    main?.positions?.[0] ??
-    search?.currentPositions?.[0];
+  const listedPositions = leadPositions(lead, context);
+
+  const positions = listedPositions.map((position): SaveCrmPersonPositionInput => {
+    const company = positionCompany(position, lead, context);
+
+    return {
+      linkedinPositionId: String(position.posId),
+      title: text(position.title),
+      companyName: company.name,
+      companyLinkedinUrn: company.linkedinUrn,
+      location: 'location' in position ? text(position.location) : undefined,
+      description: text(position.description),
+      startYear: position.startedOn?.year,
+      startMonth: position.startedOn?.month,
+      endYear: 'endedOn' in position ? position.endedOn?.year : undefined,
+      endMonth: 'endedOn' in position ? position.endedOn?.month : undefined,
+      isCurrent: Boolean(position.current),
+    };
+  });
+
+  // LinkedIn's default position is the one it shows first on the profile.
+  const defaultPosition = main?.defaultPosition;
+  const mainPosition =
+    positions.find(
+      (position) =>
+        position.isCurrent && position.linkedinPositionId === String(defaultPosition?.posId),
+    ) ??
+    positions.find((position) => position.isCurrent) ??
+    positions[0];
 
   return {
     ...ids,
@@ -134,11 +184,11 @@ export function buildSavePersonInput(lead: ReadonlyLead): SaveCrmPersonInput | n
     headline: text(main?.headline),
     summary: text(main?.summary),
     location: text(main?.location || search?.geoRegion),
-    currentTitle: text(main?.defaultPosition?.title || currentPosition?.title),
-    currentCompanyName: text(main?.defaultPosition?.companyName || currentPosition?.companyName),
-    currentCompanyLinkedinUrn: organizationUrnFromSalesUrn(
-      main?.defaultPosition?.companyUrn || currentPosition?.companyUrn,
-    ),
+    currentTitle: text(defaultPosition?.title) ?? mainPosition?.title,
+    currentCompanyName: mainPosition?.companyName ?? text(defaultPosition?.companyName),
+    currentCompanyLinkedinUrn: mainPosition
+      ? mainPosition.companyLinkedinUrn
+      : organizationUrnFromSalesUrn(defaultPosition?.companyUrn),
     profileImageUrl: webUrl(getLeadAvatarUrl(lead)),
     skills: extra?.skills ? uniqueTexts(extra.skills.map((skill) => skill.name)) : undefined,
     languages: extra?.languages
@@ -151,7 +201,8 @@ export function buildSavePersonInput(lead: ReadonlyLead): SaveCrmPersonInput | n
     isPremium: extra?.memberBadges?.premium,
     isOpenLink: extra?.memberBadges?.openLink,
     isJobSeeker: extra?.memberBadges?.jobSeeker,
-    positions: leadPositions(lead),
+    positions: main?.positions || positions.length ? positions : undefined,
+    positionsArePartial: !main?.positions,
     educations: leadEducations(lead),
   };
 }

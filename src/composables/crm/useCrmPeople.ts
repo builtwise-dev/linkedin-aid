@@ -7,7 +7,7 @@ import saveCrmPersonSource from '@/graphql/operations/save-crm-person.graphql?ra
 import deleteCrmPersonSource from '@/graphql/operations/delete-crm-person.graphql?raw';
 import updatePersonFieldSource from '@/graphql/operations/update-person-field.graphql?raw';
 import personStatusSource from '@/graphql/operations/crm-person-status.graphql?raw';
-import type { CrmPerson } from '@/types/crm/data';
+import type { CrmPerson, CrmPersonCompanyRelationship } from '@/types/crm/data';
 import type { LinkedInPersonIds } from '@/helpers/crm-person-helper';
 import { useCrmQuery } from '@/composables/crm/useCrmQuery';
 
@@ -43,7 +43,7 @@ export interface SaveCrmPersonEducationInput {
 /**
  * Profile data to save. At least one stable identifier is required; omitted
  * fields keep their saved value, and `positions` / `educations` replace the
- * saved list when given.
+ * saved list when given. Companies of the positions are saved with them.
  */
 export interface SaveCrmPersonInput {
   linkedinMemberId?: string;
@@ -57,6 +57,7 @@ export interface SaveCrmPersonInput {
   summary?: string;
   location?: string;
   currentTitle?: string;
+  /** Company of the main position; primary unless a member chose another. */
   currentCompanyName?: string;
   currentCompanyLinkedinUrn?: string;
   profileImageUrl?: string;
@@ -66,6 +67,8 @@ export interface SaveCrmPersonInput {
   isOpenLink?: boolean;
   isJobSeeker?: boolean;
   positions?: SaveCrmPersonPositionInput[];
+  /** Only some positions are known, so saved ones that are missing are kept. */
+  positionsArePartial?: boolean;
   educations?: SaveCrmPersonEducationInput[];
 }
 
@@ -79,6 +82,7 @@ export function useCrmPeopleMutations() {
         lifecycleStage: string;
         connectionStatus: string;
         outreachStatus: string;
+        companyRelationships: CrmPersonCompanyRelationship[];
       };
     },
     { input: SaveCrmPersonInput }

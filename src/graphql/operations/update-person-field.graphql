@@ -13,7 +13,6 @@ mutation UpdatePersonField($personId: String!, $fieldKey: String!, $value: Strin
     summary
     location
     currentTitle
-    currentCompanyName
     skills
     languages
     isPremium
@@ -35,6 +34,7 @@ mutation UpdatePersonField($personId: String!, $fieldKey: String!, $value: Strin
       id
       linkedinPositionId
       title
+      companyId
       companyName
       companyLinkedinUrn
       location

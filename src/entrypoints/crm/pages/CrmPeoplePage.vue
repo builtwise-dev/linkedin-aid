@@ -22,6 +22,9 @@ const {
   selectedCompanyId,
   roleTitle,
   relationshipIsCurrent,
+  relationshipGroups,
+  outdatedPrimary,
+  canUnlink,
   availableCompanies,
   openCompanyDialog,
   addCompanyRelationship,
@@ -87,6 +90,22 @@ function openCompanies(recordId: unknown) {
             {{ subtitle }}
           </div>
         </div>
+
+        <v-tooltip
+          v-if="record.outdatedPrimaryCompany"
+          :text="`No longer works at the primary company, ${record.outdatedPrimaryCompany}`"
+          location="top"
+        >
+          <template #activator="{ props: tooltipProps }">
+            <v-icon
+              v-bind="tooltipProps"
+              icon="mdi-briefcase-remove-outline"
+              color="warning"
+              size="small"
+              :aria-label="`No longer works at the primary company, ${record.outdatedPrimaryCompany}`"
+            />
+          </template>
+        </v-tooltip>
       </div>
     </template>
 
@@ -118,7 +137,7 @@ function openCompanies(recordId: unknown) {
         <v-list density="compact">
           <v-list-item
             prepend-icon="mdi-domain"
-            title="Company relationships"
+            title="Companies"
             @click="openCompanies(record.id)"
           />
 
@@ -137,7 +156,7 @@ function openCompanies(recordId: unknown) {
   </CrmObjectViews>
 
   <v-dialog v-model="companyDialogOpen" max-width="560">
-    <v-card v-if="selectedPerson" title="Company relationships">
+    <v-card v-if="selectedPerson" title="Companies">
       <v-card-subtitle>
         {{
           [selectedPerson.firstName, selectedPerson.lastName].filter(Boolean).join(' ') ||
@@ -146,42 +165,69 @@ function openCompanies(recordId: unknown) {
         }}
       </v-card-subtitle>
       <v-card-text>
-        <div v-if="selectedPerson.companyRelationships.length" class="d-flex flex-wrap ga-2 mb-5">
-          <div
-            v-for="relationship in selectedPerson.companyRelationships"
-            :key="relationship.companyId"
-            class="d-flex align-center"
+        <v-alert
+          v-if="outdatedPrimary"
+          type="warning"
+          variant="tonal"
+          density="compact"
+          class="mb-4"
+        >
+          {{ outdatedPrimary.company.name }} is the primary company, but it is not a current one.
+          Star another company to change it.
+        </v-alert>
+
+        <template v-if="relationshipGroups.length">
+          <v-list
+            v-for="group in relationshipGroups"
+            :key="group.title"
+            density="compact"
+            class="py-0 mb-2"
           >
-            <v-chip closable @click:close="removeCompanyRelationship(relationship.companyId)">
-              <v-icon
-                v-if="relationship.isPrimary"
-                icon="mdi-star"
-                size="small"
-                class="mr-1"
-                color="amber-darken-2"
-              />
-              {{ relationship.company.name }}
-              <template v-if="relationship.roleTitle">· {{ relationship.roleTitle }}</template>
-              <v-icon
-                v-if="relationship.isCurrent"
-                icon="mdi-check-circle"
-                size="small"
-                class="ml-1"
-              />
-            </v-chip>
-            <v-btn
-              v-if="!relationship.isPrimary"
-              icon="mdi-star-outline"
-              variant="text"
-              size="x-small"
-              aria-label="Set as primary company"
-              title="Set as primary company"
-              @click="setPrimaryCompany(relationship.companyId)"
-            />
-          </div>
-        </div>
-        <div v-else class="text-medium-emphasis mb-4">No company relationships linked yet.</div>
-        <v-select
+            <v-list-subheader>{{ group.title }}</v-list-subheader>
+
+            <v-list-item
+              v-for="relationship in group.relationships"
+              :key="relationship.companyId"
+              :title="relationship.company.name"
+              :subtitle="relationship.roleTitle || undefined"
+            >
+              <template #prepend>
+                <v-btn
+                  :icon="relationship.isPrimary ? 'mdi-star' : 'mdi-star-outline'"
+                  :color="relationship.isPrimary ? 'warning' : undefined"
+                  :aria-pressed="relationship.isPrimary"
+                  :aria-label="
+                    relationship.isPrimary
+                      ? `${relationship.company.name} is the primary company`
+                      : `Set ${relationship.company.name} as primary company`
+                  "
+                  :title="relationship.isPrimary ? 'Primary company' : 'Set as primary company'"
+                  variant="text"
+                  size="small"
+                  class="mr-2"
+                  @click="setPrimaryCompany(relationship.companyId)"
+                />
+              </template>
+
+              <template v-if="canUnlink(relationship.companyId)" #append>
+                <v-btn
+                  icon="mdi-close"
+                  variant="text"
+                  size="small"
+                  :aria-label="`Unlink ${relationship.company.name}`"
+                  title="Unlink company"
+                  @click="removeCompanyRelationship(relationship.companyId)"
+                />
+              </template>
+            </v-list-item>
+          </v-list>
+        </template>
+
+        <div v-else class="text-medium-emphasis mb-4">No companies linked yet.</div>
+
+        <v-divider class="mb-4" />
+
+        <v-autocomplete
           v-model="selectedCompanyId"
           :items="availableCompanies"
           item-title="name"
@@ -192,6 +238,7 @@ function openCompanies(recordId: unknown) {
           hide-details
           class="mb-3"
         />
+
         <v-text-field
           v-model="roleTitle"
           label="Role or relationship"
@@ -202,7 +249,7 @@ function openCompanies(recordId: unknown) {
         />
         <v-switch
           v-model="relationshipIsCurrent"
-          label="Current company relationship"
+          label="Current company"
           color="primary"
           hide-details
         />
