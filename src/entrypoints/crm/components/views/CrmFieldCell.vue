@@ -3,7 +3,9 @@ import { computed, ref, watch } from 'vue';
 import { fieldOptions, type CrmViewField } from '@/composables/crm/crmViewQuery';
 import CrmTagsInput from '@/components/crm/CrmTagsInput.vue';
 import { tagChoiceConflicts } from '@/helpers/crm-tag-choice-helper';
+import { getExternalHref } from '@/helpers/url-helpers';
 import type { CrmTagChoice } from '@/types/crm/data';
+import CrmLinkButton from './CrmLinkButton.vue';
 
 const props = defineProps<{
   field: CrmViewField;
@@ -40,6 +42,11 @@ const isEmpty = computed(
     props.value === undefined ||
     props.value === '' ||
     (Array.isArray(props.value) && props.value.length === 0),
+);
+
+// A URL field whose value is not a web address stays plain text, so it can still be fixed.
+const linkHref = computed(() =>
+  props.field.type === 'url' ? getExternalHref(props.value) : null,
 );
 
 // Inline controls: selects and checkboxes are edited right in the cell.
@@ -141,7 +148,9 @@ function clear() {
 
 <template>
   <div v-if="!editable" class="cell-fill">
-    <span class="cell-text text-medium-emphasis" :title="formatted">
+    <CrmLinkButton v-if="linkHref" :href="linkHref" :url="String(value)" />
+
+    <span v-else class="cell-text text-medium-emphasis" :title="formatted">
       {{ formatted }}
     </span>
   </div>
@@ -180,7 +189,26 @@ function clear() {
     :min-width="isTags ? 360 : 280"
   >
     <template #activator="{ props: menuProps }">
+      <!-- The link opens the address; the rest of the cell opens the editor. -->
+      <div v-if="linkHref" class="link-cell">
+        <CrmLinkButton :href="linkHref" :url="String(value)" />
+
+        <v-btn
+          v-bind="menuProps"
+          :active="menuOpen"
+          :aria-label="`Edit ${field.label}`"
+          :title="`Edit ${field.label}`"
+          variant="text"
+          rounded="0"
+          :ripple="false"
+          class="link-edit-button"
+        >
+          <v-icon icon="mdi-pencil-outline" size="16" class="link-edit-icon" />
+        </v-btn>
+      </div>
+
       <v-btn
+        v-else
         v-bind="menuProps"
         :active="menuOpen"
         :class="{ 'text-disabled': isEmpty }"
@@ -346,6 +374,38 @@ function clear() {
   font-size: inherit;
   font-weight: inherit;
   letter-spacing: normal;
+}
+
+.link-cell {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  min-height: var(--v-table-row-height, 36px);
+  padding-inline-start: 16px;
+}
+
+/* Takes the space beside the link, so a click there edits like in the other cells. */
+.link-edit-button {
+  flex: 1 0 auto;
+  height: 100%;
+  min-height: var(--v-table-row-height, 36px);
+  min-width: 40px;
+  justify-content: flex-end;
+  margin-inline-start: 4px;
+  padding: 0 12px;
+}
+
+/* Shown on hover and focus to keep the table calm; always shown on touch screens. */
+@media (hover: hover) {
+  .link-edit-icon {
+    opacity: 0;
+  }
+
+  .link-cell:hover .link-edit-icon,
+  .link-edit-button:focus-visible .link-edit-icon,
+  .link-edit-button.v-btn--active .link-edit-icon {
+    opacity: var(--v-medium-emphasis-opacity);
+  }
 }
 
 /* The inset sits inside the field, so the whole cell opens the select. */

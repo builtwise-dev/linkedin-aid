@@ -54,3 +54,35 @@ export function normalizeUrl(url: string): string {
     return url.split(/[?#]/)[0];
   }
 }
+
+/**
+ * Turns a typed or stored web address into a safe link target. Addresses without a protocol
+ * get https; anything that is not a web address (including `javascript:` URLs) gives null.
+ */
+export function getExternalHref(value: unknown): string | null {
+  const text = String(value ?? '').trim();
+  if (!text || /\s/.test(text)) return null;
+
+  const hasProtocol = /^[a-z][a-z\d+.-]*:\/\//i.test(text);
+
+  try {
+    const parsed = new URL(hasProtocol ? text : `https://${text}`);
+    if (!['http:', 'https:'].includes(parsed.protocol)) return null;
+
+    // Without a protocol, only text that reads as a domain counts (not `mailto:a@b.com`).
+    if (!hasProtocol && (parsed.username || !parsed.hostname.includes('.'))) return null;
+
+    return parsed.href;
+  } catch (e) {
+    return null;
+  }
+}
+
+/** Shortens a web address for display: no protocol, `www.` or trailing slash. */
+export function getUrlLabel(url: string): string {
+  return url
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/^www\./i, '')
+    .replace(/\/$/, '');
+}
