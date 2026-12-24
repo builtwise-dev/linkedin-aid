@@ -21,7 +21,7 @@ export interface CrmPersonCompanyRelationship {
   isCurrent: boolean;
   /** The company the person is worked with through. */
   isPrimary: boolean;
-  company: { id: string; name: string };
+  company: { id: string; name: string; logoUrl?: string | null };
 }
 
 export interface CrmPersonEducation {
@@ -119,6 +119,7 @@ export interface CrmCompany {
     personId: string;
     firstName?: string | null;
     lastName?: string | null;
+    profileImageUrl?: string | null;
     roleTitle?: string | null;
     isCurrent: boolean;
     isPrimary: boolean;

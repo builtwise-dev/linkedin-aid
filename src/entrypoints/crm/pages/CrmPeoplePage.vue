@@ -3,7 +3,11 @@ import CrmObjectViews from '@/entrypoints/crm/components/CrmObjectViews.vue';
 import CrmFieldCell from '@/entrypoints/crm/components/views/CrmFieldCell.vue';
 import { useCrmPeopleList } from '@/composables/crm/useCrmPeopleList';
 import { useCrmObjectViewRoute } from '@/composables/crm/useCrmObjectViewRoute';
-import type { CrmViewField, CrmViewRecord } from '@/composables/crm/crmViewQuery';
+import {
+  relatedRecords,
+  type CrmViewField,
+  type CrmViewRecord,
+} from '@/composables/crm/crmViewQuery';
 
 const {
   people,
@@ -133,6 +137,7 @@ function openCompanies(recordId: unknown) {
       <CrmFieldCell
         v-bind="cellProps(record, field, value)"
         :formatted="formatted"
+        :related="relatedRecords(record, field)"
         @update="updateCell(record, field, $event)"
       />
     </template>

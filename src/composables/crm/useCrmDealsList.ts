@@ -4,7 +4,11 @@ import { useMutation, useQuery } from '@vue/apollo-composable';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useSnackbar } from '@/composables/useSnackbar';
 import { useCrmObjectRecords } from '@/composables/crm/useCrmObjectRecords';
-import type { CrmViewField, CrmViewRecord } from '@/composables/crm/crmViewQuery';
+import {
+  RELATED_RECORDS,
+  type CrmViewField,
+  type CrmViewRecord,
+} from '@/composables/crm/crmViewQuery';
 import type {
   Deal,
   DealFormValues,
@@ -38,6 +42,13 @@ function toViewRecord(deal: Deal, pipeline?: DealPipeline): CrmViewRecord {
     pipeline: pipeline?.name ?? null,
     company: deal.company.name,
     people: deal.people.map((entry) => personName(entry.person)),
+    [RELATED_RECORDS]: {
+      company: [{ name: deal.company.name, image: deal.company.logoUrl }],
+      people: deal.people.map(({ person }) => ({
+        name: personName(person),
+        image: person.profileImageUrl,
+      })),
+    },
   };
 }
 
@@ -106,7 +117,13 @@ export function useCrmDealsList() {
   // Object views
 
   const peopleOptions = computed(() =>
-    JSON.stringify(people.value.map((person) => ({ label: personName(person), value: person.id }))),
+    JSON.stringify(
+      people.value.map((person) => ({
+        label: personName(person),
+        value: person.id,
+        image: person.profileImageUrl,
+      })),
+    ),
   );
 
   /**

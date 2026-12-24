@@ -19,6 +19,30 @@ export interface CrmViewField {
 
 export type CrmViewRecord = Record<string, unknown>;
 
+/** A linked record as views show it: its name with a photo or logo. */
+export interface CrmRelatedRecord {
+  name: string;
+  image?: string | null;
+}
+
+/**
+ * View record property with the linked records per field key. The fields
+ * themselves hold only names, which views filter, sort and search by. Field
+ * keys never start with `$`.
+ */
+export const RELATED_RECORDS = '$related';
+
+/** Objects whose records have an image, with the icon for records without one. */
+const recordIcons: Record<string, string> = {
+  people: 'mdi-account-outline',
+  companies: 'mdi-domain',
+};
+
+/** The icon of the records a field points at; none when they have no images. */
+export function relatedRecordIcon(field: Pick<CrmViewField, 'relatedObjectKey'>) {
+  return field.relatedObjectKey ? recordIcons[field.relatedObjectKey] : undefined;
+}
+
 export type CrmFilterConjunction = 'and' | 'or';
 
 export type CrmFilterOperator =
@@ -53,6 +77,8 @@ export interface CrmFieldOption {
   value: string;
   /** Heading the option is listed under; options of a group follow each other. */
   group?: string;
+  /** Photo or logo of the record the option stands for. */
+  image?: string | null;
 }
 
 export type CrmFieldKind = 'text' | 'number' | 'date' | 'select' | 'boolean';
@@ -126,7 +152,7 @@ export function fieldOptions(field: Pick<CrmViewField, 'options'> | undefined): 
 
   try {
     const options = JSON.parse(field.options) as Array<
-      string | { label?: string; value?: string; group?: string }
+      string | { label?: string; value?: string; group?: string; image?: string | null }
     >;
     if (!Array.isArray(options)) return [];
 
@@ -137,6 +163,7 @@ export function fieldOptions(field: Pick<CrmViewField, 'options'> | undefined): 
             title: option.label ?? option.value ?? '',
             value: option.value ?? option.label ?? '',
             ...(option.group && { group: option.group }),
+            ...(option.image && { image: option.image }),
           },
     );
   } catch {
@@ -308,6 +335,18 @@ export function compareFieldValues(left: unknown, right: unknown, field: CrmView
   return typeof leftValue === 'number' && typeof rightValue === 'number'
     ? leftValue - rightValue
     : String(leftValue).localeCompare(String(rightValue), undefined, { numeric: true });
+}
+
+/** The linked records a field shows with an image, or none when it shows plain text. */
+export function relatedRecords(record: CrmViewRecord, field: CrmViewField): CrmRelatedRecord[] {
+  if (!relatedRecordIcon(field)) return [];
+
+  const related = record[RELATED_RECORDS] as Record<string, CrmRelatedRecord[]> | undefined;
+  if (related?.[field.key]) return related[field.key];
+
+  // Fields edited as a select hold the ID of the chosen record.
+  const option = fieldOptions(field).find((item) => item.value === record[field.key]);
+  return option ? [{ name: option.title, image: option.image }] : [];
 }
 
 export function formatFieldValue(value: unknown, field: CrmViewField): string {

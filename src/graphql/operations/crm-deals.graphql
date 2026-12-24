@@ -32,6 +32,7 @@ query CrmDealsWorkspace($pipelineId: String) {
     company {
       id
       name
+      logoUrl
     }
     stage {
       id
@@ -43,6 +44,7 @@ query CrmDealsWorkspace($pipelineId: String) {
       person {
         firstName
         lastName
+        profileImageUrl
         headline
       }
     }
@@ -70,5 +72,6 @@ query CrmDealsWorkspace($pipelineId: String) {
     id
     firstName
     lastName
+    profileImageUrl
   }
 }

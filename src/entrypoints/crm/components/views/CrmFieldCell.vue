@@ -1,16 +1,25 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { fieldOptions, type CrmViewField } from '@/composables/crm/crmViewQuery';
+import {
+  fieldOptions,
+  relatedRecordIcon,
+  type CrmRelatedRecord,
+  type CrmViewField,
+} from '@/composables/crm/crmViewQuery';
 import CrmTagsInput from '@/components/crm/CrmTagsInput.vue';
 import { tagChoiceConflicts } from '@/helpers/crm-tag-choice-helper';
 import { getExternalHref } from '@/helpers/url-helpers';
 import type { CrmTagChoice } from '@/types/crm/data';
 import CrmLinkButton from './CrmLinkButton.vue';
+import CrmRecordAvatar from './CrmRecordAvatar.vue';
+import CrmRelatedRecords from './CrmRelatedRecords.vue';
 
 const props = defineProps<{
   field: CrmViewField;
   value: unknown;
   formatted: string;
+  /** Linked records of the value, shown with their images. */
+  related?: CrmRelatedRecord[];
 }>();
 
 const emit = defineEmits<{
@@ -55,6 +64,15 @@ const linkHref = computed(() =>
 const isInlineSelect = computed(
   () => props.field.type === 'single_select' && Boolean(props.field.options),
 );
+
+// Selects of people or companies show the photo or logo of each option.
+const optionIcon = computed(() => relatedRecordIcon(props.field));
+
+const selectedOption = computed(() => options.value.find((option) => option.value === props.value));
+
+function optionImage(value: unknown) {
+  return options.value.find((option) => option.value === value)?.image;
+}
 
 /** Options with a heading above each group and a divider between groups. */
 const selectItems = computed(() =>
@@ -165,7 +183,13 @@ function clear() {
     <CrmLinkButton v-if="linkHref" :href="linkHref" :url="String(value)" />
 
     <span v-else class="cell-text text-medium-emphasis" :title="formatted">
-      {{ formatted }}
+      <CrmRelatedRecords
+        v-if="related?.length && optionIcon"
+        :records="related"
+        :icon="optionIcon"
+      />
+
+      <template v-else>{{ formatted }}</template>
     </span>
   </div>
 
@@ -193,7 +217,19 @@ function clear() {
     hide-details
     class="select-cell"
     @update:model-value="updateSelect"
-  />
+  >
+    <template v-if="optionIcon && selectedOption" #prepend-inner>
+      <CrmRecordAvatar :image="selectedOption.image" :icon="optionIcon" />
+    </template>
+
+    <template v-if="optionIcon" #item="{ props: itemProps }">
+      <v-list-item v-bind="itemProps" role="option" prepend-gap="12">
+        <template #prepend>
+          <CrmRecordAvatar :image="optionImage(itemProps.value)" :icon="optionIcon" />
+        </template>
+      </v-list-item>
+    </template>
+  </component>
 
   <v-menu
     v-else
@@ -444,7 +480,16 @@ function clear() {
   --v-field-padding-end: 16px;
 }
 
+/* An avatar takes the inset instead, with the usual gap to the name. */
+.select-cell :deep(.v-field--prepended) {
+  --v-field-padding-start: 8px;
+  --v-field-padding-after: 0px;
+
+  padding-inline-start: 16px;
+}
+
 /* Centers the value and icons in rows taller than the field, like the other cells. */
+.select-cell :deep(.v-field__prepend-inner),
 .select-cell :deep(.v-field__field),
 .select-cell :deep(.v-field__clearable),
 .select-cell :deep(.v-field__append-inner) {

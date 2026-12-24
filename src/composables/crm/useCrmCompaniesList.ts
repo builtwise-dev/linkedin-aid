@@ -2,7 +2,7 @@ import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useSnackbar } from '@/composables/useSnackbar';
 import { useCrmCompanies, useCrmCompaniesMutations } from '@/composables/crm/useCrmCompanies';
 import { useCrmObjectRecords } from '@/composables/crm/useCrmObjectRecords';
-import type { CrmViewRecord } from '@/composables/crm/crmViewQuery';
+import { RELATED_RECORDS, type CrmViewRecord } from '@/composables/crm/crmViewQuery';
 import type { CrmCompany } from '@/types/crm/data';
 
 function personName(person: { firstName?: string | null; lastName?: string | null }) {
@@ -12,12 +12,21 @@ function personName(person: { firstName?: string | null; lastName?: string | nul
 /** Values of Companies fields that come from related records. */
 function toViewRecord(company: CrmCompany): CrmViewRecord {
   const relationships = company.personRelationships ?? [];
+  const primary = relationships.filter((relationship) => relationship.isPrimary);
+  const related = (person: (typeof relationships)[number]) => ({
+    name: personName(person),
+    image: person.profileImageUrl,
+  });
 
   return {
     logo: company.logoUrl,
     people: relationships.map(personName),
-    primaryPeople: relationships.filter((relationship) => relationship.isPrimary).map(personName),
+    primaryPeople: primary.map(personName),
     deals: (company.deals ?? []).map((deal) => deal.title),
+    [RELATED_RECORDS]: {
+      people: relationships.map(related),
+      primaryPeople: primary.map(related),
+    },
   };
 }
 

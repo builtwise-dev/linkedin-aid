@@ -8,6 +8,7 @@ import {
   createFilterRule,
   fieldKind,
   formatFieldValue,
+  relatedRecords,
   type CrmViewField,
   type CrmViewRecord,
 } from '@/composables/crm/crmViewQuery';
@@ -677,6 +678,7 @@ async function deleteView() {
               :field="field"
               :value="item[field.key]"
               :formatted="formatFieldValue(item[field.key], field)"
+              :related="relatedRecords(item, field)"
               @update="onUpdateRecordField?.(String(item.id), field.key, $event)"
             />
           </slot>

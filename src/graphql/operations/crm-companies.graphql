@@ -29,6 +29,7 @@ query CrmCompanies {
       personId
       firstName
       lastName
+      profileImageUrl
       roleTitle
       isCurrent
       isPrimary

@@ -29,6 +29,7 @@ mutation UpdateCompanyField($companyId: String!, $fieldKey: String!, $value: Str
       personId
       firstName
       lastName
+      profileImageUrl
       roleTitle
       isCurrent
       isPrimary

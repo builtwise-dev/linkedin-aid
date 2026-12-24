@@ -21,6 +21,8 @@ export interface SaveCrmPersonPositionInput {
   title?: string;
   companyName?: string;
   companyLinkedinUrn?: string;
+  /** Stored when the company has no logo yet. */
+  companyLogoUrl?: string;
   location?: string;
   description?: string;
   startYear?: number;

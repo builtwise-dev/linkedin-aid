@@ -12,7 +12,11 @@ import {
   primaryCompany,
 } from '@/helpers/crm-company-relationship-helper';
 import type { CrmPerson, CrmPersonCompanyRelationship } from '@/types/crm/data';
-import type { CrmViewField, CrmViewRecord } from '@/composables/crm/crmViewQuery';
+import {
+  RELATED_RECORDS,
+  type CrmViewField,
+  type CrmViewRecord,
+} from '@/composables/crm/crmViewQuery';
 
 const SALES_NAVIGATOR_LEAD_URL = 'https://www.linkedin.com/sales/lead/';
 
@@ -47,7 +51,13 @@ function formatEducations(person: CrmPerson) {
 /** Values of People fields the API computes from related records or leaves to the client. */
 function toViewRecord(person: CrmPerson): CrmViewRecord {
   const relationships = person.companyRelationships;
+  const primary = primaryCompany(relationships);
+  const current = currentCompanies(relationships);
   const companyName = (relationship: CrmPersonCompanyRelationship) => relationship.company.name;
+  const related = ({ company }: CrmPersonCompanyRelationship) => ({
+    name: company.name,
+    image: company.logoUrl,
+  });
 
   return {
     name:
@@ -60,10 +70,15 @@ function toViewRecord(person: CrmPerson): CrmViewRecord {
     profileImage: person.profileImageUrl,
     positions: formatPositions(person),
     education: formatEducations(person),
-    company: primaryCompany(relationships)?.company.name ?? null,
+    company: primary?.company.name ?? null,
     companies: relationships.map(companyName),
-    currentCompanies: currentCompanies(relationships).map(companyName),
+    currentCompanies: current.map(companyName),
     outdatedPrimaryCompany: outdatedPrimaryCompany(relationships)?.company.name ?? null,
+    [RELATED_RECORDS]: {
+      company: primary ? [related(primary)] : [],
+      companies: relationships.map(related),
+      currentCompanies: current.map(related),
+    },
   };
 }
 
@@ -221,6 +236,7 @@ export function useCrmPeopleList() {
         label: company.name,
         value: companyId,
         group: group.title,
+        image: company.logoUrl,
       })),
     );
 

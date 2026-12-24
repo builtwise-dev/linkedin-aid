@@ -11,6 +11,7 @@ export interface DealPerson {
   id: string;
   firstName?: string | null;
   lastName?: string | null;
+  profileImageUrl?: string | null;
 }
 
 export interface DealPipeline {
@@ -39,7 +40,7 @@ export interface Deal {
   companyId: string;
   pipelineId: string;
   stageId: string;
-  company: { id: string; name: string };
+  company: { id: string; name: string; logoUrl?: string | null };
   stage: DealStage;
   people: { personId: string; person: DealPerson }[];
   /** Values of fields without a property of their own, custom ones included. */

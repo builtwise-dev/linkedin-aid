@@ -1,4 +1,6 @@
 import { getEffectivePositions, getLeadAvatarUrl } from '@/helpers/lead-helper';
+import { getDisplayImageUrl, isImageExpired } from '@/helpers/image-helper';
+import type { DisplayImage } from '@/types/linkedin/common';
 import type { Lead } from '@/types/linkedin/lead/lead';
 import type { Company } from '@/types/linkedin/company/company';
 import type { Position } from '@/types/linkedin/lead/salesApiProfiles';
@@ -94,6 +96,24 @@ function leadPositions(lead: ReadonlyLead, context: LeadPositionContext): LeadPo
   return listed.filter((position) => position.posId !== undefined && position.posId !== null);
 }
 
+/** The company's logo: from its captured page, else from a position that lists it. */
+function companyLogoUrl(urn: string | undefined, lead: ReadonlyLead, context: LeadPositionContext) {
+  if (!urn) return undefined;
+
+  const listed = [
+    ...(lead.main?.positions ?? []),
+    ...(lead.searchResult?.currentPositions ?? []),
+  ].filter((item) => (item.companyUrn || item.companyUrnResolutionResult?.entityUrn) === urn);
+
+  // LinkedIn's image links expire, so an old capture may only have a dead one.
+  return [
+    context.companies[urn]?.main?.companyPictureDisplayImage,
+    ...listed.map((item) => item.companyUrnResolutionResult?.companyPictureDisplayImage),
+  ]
+    .map((image) => webUrl(getDisplayImageUrl(image as DisplayImage | undefined)))
+    .find((url) => url && !isImageExpired(url));
+}
+
 function positionCompany(position: LeadPosition, lead: ReadonlyLead, context: LeadPositionContext) {
   const urn = position.companyUrn || position.companyUrnResolutionResult?.entityUrn;
   let name = text(position.companyName) ?? text(position.companyUrnResolutionResult?.name);
@@ -109,7 +129,11 @@ function positionCompany(position: LeadPosition, lead: ReadonlyLead, context: Le
     name = text(listed?.companyName) ?? name;
   }
 
-  return { name, linkedinUrn: organizationUrnFromSalesUrn(urn) };
+  return {
+    name,
+    linkedinUrn: organizationUrnFromSalesUrn(urn),
+    logoUrl: companyLogoUrl(urn, lead, context),
+  };
 }
 
 function leadEducations(lead: ReadonlyLead): SaveCrmPersonEducationInput[] | undefined {
@@ -155,6 +179,7 @@ export function buildSavePersonInput(
       title: text(position.title),
       companyName: company.name,
       companyLinkedinUrn: company.linkedinUrn,
+      companyLogoUrl: company.logoUrl,
       location: 'location' in position ? text(position.location) : undefined,
       description: text(position.description),
       startYear: position.startedOn?.year,

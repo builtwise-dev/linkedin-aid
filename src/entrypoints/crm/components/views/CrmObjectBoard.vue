@@ -6,10 +6,13 @@ import CrmBoardColumn from '@/components/crm/board/CrmBoardColumn.vue';
 import {
   fieldOptions,
   formatFieldValue,
+  relatedRecordIcon,
+  relatedRecords,
   type CrmViewField,
   type CrmViewRecord,
 } from '@/composables/crm/crmViewQuery';
 import { getCrmFieldTypeOption } from '@/constants/crm-field-types';
+import CrmRelatedRecords from './CrmRelatedRecords.vue';
 
 // Records without a value for the grouping field land in this column.
 const EMPTY_COLUMN = '__empty__';
@@ -170,7 +173,13 @@ function visibleCardFields(record: CrmViewRecord) {
                 class="text-body-medium text-truncate"
                 :title="formatFieldValue(record[field.key], field)"
               >
-                {{ formatFieldValue(record[field.key], field) }}
+                <CrmRelatedRecords
+                  v-if="relatedRecords(record, field).length"
+                  :records="relatedRecords(record, field)"
+                  :icon="relatedRecordIcon(field)!"
+                />
+
+                <template v-else>{{ formatFieldValue(record[field.key], field) }}</template>
               </dd>
             </template>
           </dl>

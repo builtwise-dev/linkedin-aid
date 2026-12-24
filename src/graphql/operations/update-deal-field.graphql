@@ -21,6 +21,7 @@ mutation UpdateDealField($dealId: String!, $fieldKey: String!, $value: String) {
     company {
       id
       name
+      logoUrl
     }
     stage {
       id
@@ -32,6 +33,7 @@ mutation UpdateDealField($dealId: String!, $fieldKey: String!, $value: String) {
       person {
         firstName
         lastName
+        profileImageUrl
         headline
       }
     }

@@ -74,6 +74,7 @@ query CrmPeople {
       company {
         id
         name
+        logoUrl
       }
     }
     createdAt
