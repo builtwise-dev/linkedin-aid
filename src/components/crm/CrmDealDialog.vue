@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, reactive, watch } from 'vue';
+import { reactive, watch } from 'vue';
 import type { Deal, DealFormValues, DealPerson, DealStage } from '@/types/crm/deals';
 import { crmCurrencyOptions } from '@/constants/crm-currencies';
 import CrmCompanySelect from '@/components/crm/CrmCompanySelect.vue';
+import CrmDateInput from '@/components/crm/CrmDateInput.vue';
 
 const props = defineProps<{
   deal: Deal | null;
@@ -40,21 +41,6 @@ watch(isOpen, (open) => {
   form.currency = props.deal?.currency ?? 'USD';
   form.expectedCloseAt = props.deal?.expectedCloseAt?.slice(0, 10) ?? '';
   form.personIds = props.deal?.people.map((entry) => entry.personId) ?? [];
-});
-
-/** The form keeps `YYYY-MM-DD`; the date input works with local `Date` values. */
-const expectedCloseDate = computed<Date | null>({
-  get: () => (form.expectedCloseAt ? new Date(`${form.expectedCloseAt}T00:00:00`) : null),
-  set: (date) => {
-    if (!date) {
-      form.expectedCloseAt = '';
-      return;
-    }
-
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    form.expectedCloseAt = `${date.getFullYear()}-${month}-${day}`;
-  },
 });
 
 function personName(person: DealPerson) {
@@ -117,16 +103,7 @@ function personName(person: DealPerson) {
           </v-col>
 
           <v-col cols="12" sm="4">
-            <v-date-input
-              v-model="expectedCloseDate"
-              label="Expected close"
-              prepend-icon=""
-              prepend-inner-icon="mdi-calendar-outline"
-              variant="outlined"
-              clearable
-              weeks-in-month="static"
-              :menu-props="{ contentClass: 'crm-deal-date-menu' }"
-            />
+            <CrmDateInput v-model="form.expectedCloseAt" label="Expected close" clearable />
           </v-col>
         </v-row>
         <v-textarea v-model="form.description" label="Notes" rows="3" variant="outlined" />
@@ -146,16 +123,3 @@ function personName(person: DealPerson) {
     </v-card>
   </v-dialog>
 </template>
-
-<style>
-/*
- * With static weeks, the day grid is a weekday row plus 6 weeks of 44px cells and 8px padding:
- * taller than Vuetify's fixed 288px month and year lists. Matching them keeps the menu one size,
- * so it doesn't flip above or below the field when switching views. The menu is teleported, so
- * this style can't be scoped.
- */
-.crm-deal-date-menu .v-date-picker-months,
-.crm-deal-date-menu .v-date-picker-years {
-  height: calc(7 * 44px + 8px);
-}
-</style>
