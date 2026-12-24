@@ -55,3 +55,12 @@ export function getEntityExpirationInfo(updatedAt: number, ttlDays: number): str
   const minutesLeft = Math.floor(diff / (1000 * 60));
   return `Expires in ${minutesLeft}m`;
 }
+
+/** A date as `datetime-local` inputs take it: local time, without seconds. Empty when invalid. */
+export function toLocalDateTime(value: unknown): string {
+  const date = new Date(String(value ?? ''));
+  if (Number.isNaN(date.getTime())) return '';
+
+  const offset = date.getTimezoneOffset() * 60_000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+}

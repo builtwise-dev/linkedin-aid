@@ -1,115 +1,44 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import { gql, type DocumentNode } from '@apollo/client';
 import { useMutation } from '@vue/apollo-composable';
 import { apolloClient } from '@/graphql/client';
 import definitionsSource from '@/graphql/operations/crm-object-definitions.graphql?raw';
 import createObjectSource from '@/graphql/operations/create-crm-object.graphql?raw';
-import createFieldSource from '@/graphql/operations/create-crm-field.graphql?raw';
 import deleteObjectSource from '@/graphql/operations/delete-crm-object.graphql?raw';
 import deleteFieldSource from '@/graphql/operations/delete-crm-field.graphql?raw';
 import fieldDeletionImpactSource from '@/graphql/operations/crm-field-deletion-impact.graphql?raw';
-import updateFieldDefaultSource from '@/graphql/operations/update-crm-field-default.graphql?raw';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
-import CrmTagsInput from '@/components/crm/CrmTagsInput.vue';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useCrmSettingsWorkspace } from '@/composables/crm/useCrmSettingsWorkspace';
 import { useCrmTagGroups, useCrmTags } from '@/composables/crm/useCrmTags';
-import type { CrmTagChoice } from '@/types/crm/data';
-import { tagChoiceConflicts } from '@/helpers/crm-tag-choice-helper';
-import { crmCurrencyOptions } from '@/constants/crm-currencies';
-import { crmFieldTypeOptions, getCrmFieldTypeOption } from '@/constants/crm-field-types';
-
-interface FieldDefinition {
-  id: string;
-  key: string;
-  label: string;
-  type: string;
-  kind: string;
-  unique: boolean;
-  required: boolean;
-  options?: string | null;
-  relationCardinality?: string | null;
-  relatedObjectKey?: string | null;
-  defaultCurrencyCode?: string | null;
-  defaultValue?: string | null;
-  dataSource: string;
-  multiple: boolean;
-  hasPrimary: boolean;
-  tagGroupId?: string | null;
-  defaultTagIds: string[];
-}
-
-interface ObjectDefinition {
-  id: string;
-  key: string;
-  label: string;
-  pluralLabel: string;
-  kind: string;
-  description?: string | null;
-  fields: FieldDefinition[];
-}
+import { useCrmWorkspaceMembers } from '@/composables/crm/useCrmWorkspaceMembers';
+import { fieldOptions } from '@/composables/crm/crmViewQuery';
+import { getCrmFieldTypeOption } from '@/constants/crm-field-types';
+import { canEditField, fieldFormFrom, isSelectType } from '@/helpers/crm-field-form-helper';
+import type { FieldDefinition, ObjectDefinition } from '@/types/crm/object-settings';
+import CrmFieldDialog from './components/CrmFieldDialog.vue';
 
 const { workspaceId, workspace, canManage } = useCrmSettingsWorkspace();
 const { records: tagGroups } = useCrmTagGroups({ workspaceId });
 const { records: tags, refetch: refetchTags } = useCrmTags({ workspaceId });
+const members = useCrmWorkspaceMembers(workspaceId);
 const { confirmAction } = useConfirmDialog();
 const definitions = ref<ObjectDefinition[]>([]);
 const loading = ref(false);
 const errorMessage = ref('');
-const dialog = ref<'object' | 'field' | 'defaultTags' | null>(null);
-const selectedObjectId = ref('');
+const objectDialogOpen = ref(false);
+const fieldDialogOpen = ref(false);
+const selectedObject = ref<ObjectDefinition | null>(null);
+const editingField = ref<FieldDefinition | null>(null);
 const expandedObjects = ref<string[]>([]);
 const objectName = ref('');
 const objectPlural = ref('');
-const fieldName = ref('');
-const fieldType = ref('text');
-const fieldUnique = ref(false);
-const fieldRequired = ref(false);
-const fieldOptions = ref('');
-const relationCardinality = ref('many_to_one');
-const relatedObjectKey = ref('');
-const defaultCurrencyCode = ref('USD');
-const fieldDefaultValue = ref('');
-const dataSource = ref('manual');
-const multiple = ref(false);
-const hasPrimary = ref(false);
-const tagGroupId = ref('');
-const fieldDefaultTags = ref<CrmTagChoice[]>([]);
-const editingField = ref<FieldDefinition | null>(null);
-const fieldTypes = crmFieldTypeOptions;
-const dataSources = [
-  { title: 'Manual', value: 'manual' },
-  { title: 'LinkedIn', value: 'linkedin' },
-  { title: 'Calendar', value: 'calendar' },
-  { title: 'Email integration', value: 'email' },
-  { title: 'Integration', value: 'integration' },
-  { title: 'Derived', value: 'derived' },
-  { title: 'AI enrichment', value: 'ai' },
-  { title: 'System', value: 'system' },
-];
-const relationCardinalities = [
-  { title: 'One to one', value: 'one_to_one' },
-  { title: 'One to many', value: 'one_to_many' },
-  { title: 'Many to one', value: 'many_to_one' },
-  { title: 'Many to many', value: 'many_to_many' },
-];
-const relatedObjects = computed(() =>
-  definitions.value.map((item) => ({ title: item.pluralLabel, value: item.key })),
-);
 const definitionsQuery = gql(definitionsSource) as DocumentNode;
 const createObject = useMutation(gql(createObjectSource) as DocumentNode);
-const createField = useMutation(gql(createFieldSource) as DocumentNode);
 const deleteObject = useMutation(gql(deleteObjectSource) as DocumentNode);
 const deleteField = useMutation(gql(deleteFieldSource) as DocumentNode);
-const updateFieldDefault = useMutation(gql(updateFieldDefaultSource) as DocumentNode);
 const fieldDeletionImpactQuery = gql(fieldDeletionImpactSource) as DocumentNode;
-
-const dialogTitles = {
-  object: 'Create custom object',
-  field: 'Add field',
-  defaultTags: 'Default tags',
-};
 
 function tagGroupName(groupId?: string | null) {
   return tagGroups.value.find((group) => group.id === groupId)?.name ?? null;
@@ -148,70 +77,51 @@ watch(workspaceId, () => void loadDefinitions(), { immediate: true });
 function openObjectDialog() {
   objectName.value = '';
   objectPlural.value = '';
-  dialog.value = 'object';
+  objectDialogOpen.value = true;
 }
 
-function describeFieldOptions(options?: string | null) {
-  if (!options) return '';
-  try {
-    const values = JSON.parse(options) as unknown;
-    if (!Array.isArray(values)) return options;
-    return values
-      .map((option) =>
-        typeof option === 'string' ? option : (option?.label ?? option?.value ?? ''),
-      )
-      .filter(Boolean)
+function describeFieldOptions(field: FieldDefinition) {
+  return fieldOptions(field)
+    .map((option) => option.title)
+    .join(', ');
+}
+
+/** The default as people read it, not as it is stored. */
+function describeDefault(field: FieldDefinition) {
+  const value = field.defaultValue ?? '';
+
+  if (isSelectType(field.type)) {
+    const { options, defaultOptionIds } = fieldFormFrom(field);
+    return defaultOptionIds
+      .map((id) => options.find((option) => option.id === id)?.label ?? id)
       .join(', ');
-  } catch {
-    return options;
   }
+  if (field.type === 'checkbox') return value === 'true' ? 'Checked' : 'Unchecked';
+  if (field.type === 'date_time') return new Date(value).toLocaleString();
+  if (field.type === 'workspace_member') {
+    const member = members.value.find((item) => item.userId === value);
+    return member ? member.displayName || member.email : value;
+  }
+
+  return value;
 }
 
-function openFieldDialog(objectId: string) {
-  selectedObjectId.value = objectId;
-  fieldName.value = '';
-  fieldType.value = 'text';
-  fieldUnique.value = false;
-  fieldRequired.value = false;
-  fieldOptions.value = '';
-  relationCardinality.value = 'many_to_one';
-  relatedObjectKey.value = definitions.value.find((item) => item.id !== objectId)?.key ?? '';
-  defaultCurrencyCode.value = 'USD';
-  fieldDefaultValue.value = '';
-  dataSource.value = 'manual';
-  multiple.value = ['email_addresses', 'phone_numbers'].includes(fieldType.value);
-  hasPrimary.value = multiple.value;
-  tagGroupId.value = '';
-  fieldDefaultTags.value = [];
-  dialog.value = 'field';
-}
-
-function openDefaultTagsDialog(field: FieldDefinition) {
+function openFieldDialog(object: ObjectDefinition, field: FieldDefinition | null = null) {
+  selectedObject.value = object;
   editingField.value = field;
-  fieldDefaultTags.value = field.defaultTagIds.map((id) => ({ id }));
-  dialog.value = 'defaultTags';
+  fieldDialogOpen.value = true;
 }
 
-// Default tags follow the field's group, so changing the group drops them.
-watch(tagGroupId, () => {
-  if (dialog.value === 'field') fieldDefaultTags.value = [];
-});
-
-function serializeTagChoices(choices: CrmTagChoice[]) {
-  return choices.length ? JSON.stringify(choices) : null;
+function editLabel(field: FieldDefinition) {
+  return field.kind === 'system' ? 'Edit default tags' : 'Edit field';
 }
 
-watch(fieldType, (type) => {
-  if (type === 'email_addresses' || type === 'phone_numbers') {
-    multiple.value = true;
-    hasPrimary.value = true;
-  } else if (type !== 'workspace_member') {
-    multiple.value = false;
-    hasPrimary.value = false;
-  }
-});
+async function onFieldSaved() {
+  await Promise.all([loadDefinitions(), refetchTags()]);
+}
 
 async function saveObject() {
+  if (!objectName.value.trim() || !objectPlural.value.trim()) return;
   try {
     await createObject.mutate({
       variables: {
@@ -219,88 +129,12 @@ async function saveObject() {
         input: { key: objectName.value, label: objectName.value, pluralLabel: objectPlural.value },
       },
     });
-    dialog.value = null;
+    objectDialogOpen.value = false;
     await loadDefinitions();
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'Could not create object.';
   }
 }
-
-async function saveField() {
-  if (fieldType.value === 'relationship' && !relatedObjectKey.value) return;
-  try {
-    await createField.mutate({
-      variables: {
-        workspaceId: workspaceId.value,
-        input: {
-          objectId: selectedObjectId.value,
-          key: fieldName.value,
-          label: fieldName.value,
-          type: fieldType.value,
-          unique: fieldUnique.value,
-          required: fieldRequired.value,
-          options: fieldOptions.value || null,
-          relationCardinality:
-            fieldType.value === 'relationship' ? relationCardinality.value : null,
-          relatedObjectKey: fieldType.value === 'relationship' ? relatedObjectKey.value : null,
-          defaultCurrencyCode: fieldType.value === 'currency' ? defaultCurrencyCode.value : null,
-          defaultValue:
-            fieldType.value === 'tags'
-              ? serializeTagChoices(fieldDefaultTags.value)
-              : fieldDefaultValue.value.trim() || null,
-          dataSource: dataSource.value,
-          multiple: multiple.value,
-          hasPrimary: hasPrimary.value,
-          tagGroupId: fieldType.value === 'tags' ? tagGroupId.value || null : null,
-        },
-      },
-    });
-    dialog.value = null;
-    await Promise.all([loadDefinitions(), refetchTags()]);
-  } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Could not create field.';
-  }
-}
-
-async function saveDefaultTags() {
-  const field = editingField.value;
-  if (!field) return;
-  try {
-    await updateFieldDefault.mutate({
-      variables: {
-        workspaceId: workspaceId.value,
-        input: { fieldId: field.id, defaultValue: serializeTagChoices(fieldDefaultTags.value) },
-      },
-    });
-    dialog.value = null;
-    await Promise.all([loadDefinitions(), refetchTags()]);
-  } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Could not save default tags.';
-  }
-}
-
-function saveDialog() {
-  if (dialog.value === 'object') return saveObject();
-  if (dialog.value === 'defaultTags') return saveDefaultTags();
-  return saveField();
-}
-
-const dialogSaving = computed(() => {
-  if (dialog.value === 'object') return createObject.loading.value;
-  if (dialog.value === 'defaultTags') return updateFieldDefault.loading.value;
-  return createField.loading.value;
-});
-
-const defaultTagsInvalid = computed(
-  () => tagChoiceConflicts(fieldDefaultTags.value, tags.value).length > 0,
-);
-
-const dialogInvalid = computed(() => {
-  if (dialog.value === 'object') return !objectName.value.trim() || !objectPlural.value.trim();
-  if (dialog.value === 'defaultTags') return defaultTagsInvalid.value;
-  if (fieldType.value === 'tags' && defaultTagsInvalid.value) return true;
-  return !fieldName.value.trim() || (fieldType.value === 'relationship' && !relatedObjectKey.value);
-});
 
 async function removeObject(objectId: string) {
   try {
@@ -439,7 +273,7 @@ async function removeField(field: FieldDefinition) {
                 <span v-if="field.defaultCurrencyCode">
                   {{ field.defaultCurrencyCode }}
                 </span>
-                <span v-if="field.defaultValue">Default: {{ field.defaultValue }}</span>
+                <span v-if="field.defaultValue">Default: {{ describeDefault(field) }}</span>
                 <span v-if="field.relatedObjectKey">
                   {{ field.relationCardinality?.replaceAll('_', ' ') }} →
                   {{
@@ -448,7 +282,7 @@ async function removeField(field: FieldDefinition) {
                   }}
                 </span>
                 <span v-if="field.options">
-                  {{ describeFieldOptions(field.options) }}
+                  {{ describeFieldOptions(field) }}
                 </span>
                 <span v-if="field.type === 'tags'">
                   {{ tagGroupName(field.tagGroupId) ?? 'All tags' }}
@@ -475,16 +309,16 @@ async function removeField(field: FieldDefinition) {
                 </span>
               </td>
               <td class="text-right text-no-wrap">
-                <v-tooltip v-if="field.type === 'tags'" text="Default tags">
+                <v-tooltip v-if="canEditField(field)" :text="editLabel(field)">
                   <template #activator="{ props: tooltipProps }">
                     <v-btn
                       v-bind="tooltipProps"
-                      icon="mdi-tag-edit-outline"
+                      icon="mdi-pencil-outline"
                       variant="text"
                       size="small"
-                      aria-label="Edit default tags"
+                      :aria-label="`${editLabel(field)}: ${field.label}`"
                       :disabled="!canManage"
-                      @click="openDefaultTagsDialog(field)"
+                      @click="openFieldDialog(object, field)"
                     />
                   </template>
                 </v-tooltip>
@@ -526,7 +360,7 @@ async function removeField(field: FieldDefinition) {
             variant="tonal"
             prepend-icon="mdi-plus"
             :disabled="!canManage"
-            @click="openFieldDialog(object.id)"
+            @click="openFieldDialog(object)"
           >
             Add field
           </v-btn>
@@ -535,124 +369,34 @@ async function removeField(field: FieldDefinition) {
     </v-expansion-panel>
   </v-expansion-panels>
 
-  <v-dialog
-    :model-value="dialog !== null"
-    max-width="480"
-    @update:model-value="!$event && (dialog = null)"
-  >
-    <v-card :title="dialog ? dialogTitles[dialog] : ''">
+  <CrmFieldDialog
+    v-model:open="fieldDialogOpen"
+    :workspace-id="workspaceId ?? ''"
+    :object="selectedObject"
+    :field="editingField"
+    :definitions="definitions"
+    :tags="tags"
+    :tag-groups="tagGroups"
+    :members="members"
+    @saved="onFieldSaved"
+  />
+
+  <v-dialog v-model="objectDialogOpen" max-width="480">
+    <v-card title="Create custom object">
       <v-card-text>
-        <template v-if="dialog === 'object'">
-          <v-text-field v-model="objectName" label="Singular name" autofocus />
-          <v-text-field v-model="objectPlural" label="Plural name" />
-        </template>
-
-        <template v-else-if="dialog === 'defaultTags' && editingField">
-          <p class="text-body-medium text-medium-emphasis mb-4">
-            New records get these tags in “{{ editingField.label }}”.
-          </p>
-
-          <CrmTagsInput
-            v-model="fieldDefaultTags"
-            :tags="tags"
-            :tag-group-id="editingField.tagGroupId"
-            :group-name="tagGroupName(editingField.tagGroupId)"
-            label="Default tags"
-            autofocus
-          />
-        </template>
-        <template v-else>
-          <v-text-field v-model="fieldName" label="Field name" autofocus />
-          <v-select
-            v-model="fieldType"
-            :items="fieldTypes"
-            :prepend-inner-icon="getCrmFieldTypeOption(fieldType).icon"
-            label="Field type"
-          >
-            <template #item="{ props: itemProps, item }">
-              <v-list-item v-bind="itemProps" :prepend-icon="item.icon" />
-            </template>
-          </v-select>
-          <v-select v-model="dataSource" :items="dataSources" label="Value source" />
-          <v-select
-            v-if="fieldType === 'tags'"
-            v-model="tagGroupId"
-            :items="[
-              { title: 'All tags', value: '' },
-              ...tagGroups.map((group) => ({ title: group.name, value: group.id })),
-            ]"
-            label="Available tags"
-            hint="Choose all tags or limit this field to one group."
-            persistent-hint
-          />
-          <CrmTagsInput
-            v-if="fieldType === 'tags'"
-            v-model="fieldDefaultTags"
-            :tags="tags"
-            :tag-group-id="tagGroupId || null"
-            :group-name="tagGroupName(tagGroupId)"
-            label="Default tags"
-            class="mb-4"
-          />
-
-          <v-text-field
-            v-else-if="fieldType !== 'relationship' && fieldType !== 'multi_select'"
-            v-model="fieldDefaultValue"
-            label="Default value"
-            hint="Automatically populated when a record is created."
-            persistent-hint
-          />
-          <v-checkbox
-            v-if="fieldType === 'workspace_member'"
-            v-model="multiple"
-            label="Allow multiple members"
-            hide-details
-          />
-          <v-checkbox
-            v-if="fieldType === 'email_addresses' || fieldType === 'phone_numbers'"
-            v-model="hasPrimary"
-            label="Allow one primary value"
-            hide-details
-          />
-          <template v-if="fieldType === 'relationship'">
-            <v-select
-              v-model="relatedObjectKey"
-              :items="relatedObjects"
-              label="Related object"
-              :disabled="relatedObjects.length === 0"
-            />
-            <v-select
-              v-model="relationCardinality"
-              :items="relationCardinalities"
-              label="Relationship cardinality"
-            />
-          </template>
-          <v-select
-            v-if="fieldType === 'currency'"
-            v-model="defaultCurrencyCode"
-            :items="crmCurrencyOptions"
-            label="Default currency"
-          />
-          <v-text-field
-            v-if="fieldType === 'single_select' || fieldType === 'multi_select'"
-            v-model="fieldOptions"
-            label="Options (JSON)"
-            placeholder='[{"label":"New","value":"new"}]'
-            hint="Enter a JSON array of labels and values."
-            persistent-hint
-          />
-          <v-checkbox v-model="fieldUnique" label="Values must be unique" hide-details />
-          <v-checkbox v-model="fieldRequired" label="Require a value" hide-details />
-        </template>
+        <v-text-field v-model="objectName" label="Singular name" autofocus />
+        <v-text-field v-model="objectPlural" label="Plural name" />
       </v-card-text>
+
       <v-card-actions>
         <v-spacer />
-        <v-btn variant="text" @click="dialog = null">Cancel</v-btn>
+        <v-btn variant="text" @click="objectDialogOpen = false">Cancel</v-btn>
+
         <v-btn
           color="primary"
-          :disabled="dialogInvalid"
-          :loading="dialogSaving"
-          @click="saveDialog"
+          :disabled="!objectName.trim() || !objectPlural.trim()"
+          :loading="createObject.loading.value"
+          @click="saveObject"
         >
           Save
         </v-btn>

@@ -8,6 +8,7 @@ import {
 } from '@/composables/crm/crmViewQuery';
 import CrmTagsInput from '@/components/crm/CrmTagsInput.vue';
 import { tagChoiceConflicts } from '@/helpers/crm-tag-choice-helper';
+import { toLocalDateTime } from '@/helpers/date-helper';
 import { getExternalHref } from '@/helpers/url-helpers';
 import type { CrmTagChoice } from '@/types/crm/data';
 import CrmLinkButton from './CrmLinkButton.vue';
@@ -103,14 +104,6 @@ const isList = computed(() => LIST_TYPES.includes(props.field.type));
 const listHasOptions = computed(
   () => props.field.type === 'multi_select' && options.value.length > 0,
 );
-
-function toLocalDateTime(value: unknown) {
-  const date = new Date(String(value ?? ''));
-  if (Number.isNaN(date.getTime())) return '';
-
-  const offset = date.getTimezoneOffset() * 60_000;
-  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
-}
 
 // Tags fields hold tag names; the editor works with tag ids and new names.
 

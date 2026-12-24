@@ -1,0 +1,3 @@
+mutation UpdateCrmField($workspaceId: String!, $input: UpdateCrmFieldInput!) {
+  updateCrmField(workspaceId: $workspaceId, input: $input) { id }
+}
