@@ -18,6 +18,7 @@ query CrmPeople {
     isPremium
     isOpenLink
     isJobSeeker
+    manualProperties
     emails
     phones
     leadSource

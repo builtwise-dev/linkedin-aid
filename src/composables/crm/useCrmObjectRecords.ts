@@ -5,6 +5,7 @@ import type { CrmFieldValue, CrmTag, CrmTagGroup, CrmTagsFieldValue } from '@/ty
 import {
   fieldKind,
   formatFieldValue,
+  MANUAL_FIELDS,
   type CrmViewField,
   type CrmViewRecord,
 } from '@/composables/crm/crmViewQuery';
@@ -17,6 +18,8 @@ import { useCrmWorkspaceMembers } from '@/composables/crm/useCrmWorkspaceMembers
 /** A record of a standard object, with the values of its custom and tags fields. */
 export interface CrmObjectRecord {
   id: string;
+  /** Properties edited by hand; only objects that LinkedIn saves fill have them. */
+  manualProperties?: string[];
   customFieldValues?: CrmFieldValue[];
   tagValues?: CrmTagsFieldValue[];
 }
@@ -127,6 +130,8 @@ export interface CrmObjectRecordsOptions<T extends CrmObjectRecord> {
     value: string | null,
     optimistic?: T,
   ) => Promise<unknown>;
+  /** Drops a manual edit in favor of the LinkedIn value; resolves to what changed. */
+  resetField?: (recordId: string, fieldKey: string) => Promise<Partial<T> | undefined>;
   /**
    * The record as the API will return it after a standard field changed,
    * when the generic copy of the value onto its property is not enough.
@@ -260,6 +265,9 @@ export function useCrmObjectRecords<T extends CrmObjectRecord>(
         ...propertyValues,
         ...tagValues,
         recordId: record.id,
+        [MANUAL_FIELDS]: propertyFields
+          .filter((field) => record.manualProperties?.includes(propertyOf(field)))
+          .map((field) => field.key),
         ...options.toRecord(record),
       } as CrmViewRecord;
     });
@@ -337,6 +345,28 @@ export function useCrmObjectRecords<T extends CrmObjectRecord>(
     );
   }
 
+  async function resetField(recordId: string, fieldKey: string) {
+    const field = objectFields.value.find((item) => item.key === fieldKey);
+    const record = options.records.value.find((item) => item.id === recordId);
+    if (!field || !record || !options.resetField) return;
+
+    const property = propertyOf(field) as keyof T;
+    const before = JSON.stringify(record[property]);
+
+    try {
+      const updated = await options.resetField(recordId, fieldKey);
+      const isRestored = JSON.stringify(updated?.[property]) !== before;
+
+      notifySuccess(
+        isRestored
+          ? `${field.label} of ${options.recordName(record)} reset to LinkedIn.`
+          : `${field.label} of ${options.recordName(record)} follows LinkedIn again from the next save.`,
+      );
+    } catch (caught) {
+      notifyError(errorText(caught, `Could not reset ${field.label.toLocaleLowerCase()}.`));
+    }
+  }
+
   return {
     workspaceId,
     objectId,
@@ -351,5 +381,6 @@ export function useCrmObjectRecords<T extends CrmObjectRecord>(
     error,
     retry,
     updateField,
+    resetField,
   };
 }

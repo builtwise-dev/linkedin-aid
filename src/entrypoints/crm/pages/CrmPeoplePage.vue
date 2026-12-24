@@ -7,6 +7,7 @@ import { useCrmPeopleList } from '@/composables/crm/useCrmPeopleList';
 import { useCrmWorkspaceRoute } from '@/composables/crm/useCrmWorkspaceRoute';
 import { useCrmObjectViewRoute } from '@/composables/crm/useCrmObjectViewRoute';
 import {
+  isEditedByHand,
   relatedRecords,
   type CrmViewField,
   type CrmViewRecord,
@@ -42,6 +43,7 @@ const {
   removePerson,
   removePeople,
   updateField,
+  resetField,
 } = useCrmPeopleList();
 
 const { viewId, openView } = useCrmObjectViewRoute('people');
@@ -161,7 +163,9 @@ function openCompanies(recordId: unknown) {
         v-bind="cellProps(record, field, value)"
         :formatted="formatted"
         :related="relatedRecords(record, field)"
+        :edited-by-hand="isEditedByHand(record, field)"
         @update="updateCell(record, field, $event)"
+        @reset="resetField(String(record.id), field.key)"
       />
     </template>
 

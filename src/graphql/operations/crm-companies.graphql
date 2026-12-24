@@ -17,6 +17,7 @@ query CrmCompanies {
     description
     location
     employeeCountRange
+    manualProperties
     categories
     companyType
     specialties

@@ -25,7 +25,7 @@ query CrmObjectDefinitions($workspaceId: String!) {
       relatedObjectKey
       defaultCurrencyCode
       defaultValue
-      dataSource
+      dataSources
       multiple
       hasPrimary
       tagGroupId

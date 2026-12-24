@@ -17,6 +17,7 @@ mutation UpdateCompanyField($companyId: String!, $fieldKey: String!, $value: Str
     description
     location
     employeeCountRange
+    manualProperties
     categories
     companyType
     specialties

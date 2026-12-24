@@ -6,6 +6,7 @@ import crmPeopleSource from '@/graphql/operations/crm-people.graphql?raw';
 import saveCrmPersonSource from '@/graphql/operations/save-crm-person.graphql?raw';
 import deleteCrmPersonSource from '@/graphql/operations/delete-crm-person.graphql?raw';
 import updatePersonFieldSource from '@/graphql/operations/update-person-field.graphql?raw';
+import resetPersonFieldSource from '@/graphql/operations/reset-person-field.graphql?raw';
 import personStatusSource from '@/graphql/operations/crm-person-status.graphql?raw';
 import type { CrmPerson, CrmPersonCompanyRelationship } from '@/types/crm/data';
 import type { LinkedInPersonIds } from '@/helpers/crm-person-helper';
@@ -98,11 +99,16 @@ export function useCrmPeopleMutations() {
     { updatePersonField: Partial<CrmPerson> & { id: string } },
     { personId: string; fieldKey: string; value: string | null }
   >(gql(updatePersonFieldSource) as DocumentNode);
+  const resetField = useMutation<
+    { resetPersonField: Partial<CrmPerson> & { id: string } },
+    { personId: string; fieldKey: string }
+  >(gql(resetPersonFieldSource) as DocumentNode);
 
   return {
     savePerson: save.mutate,
     deletePerson: remove.mutate,
     updatePersonField: updateField.mutate,
+    resetPersonField: resetField.mutate,
     savingPerson: save.loading,
     removingPerson: remove.loading,
   };

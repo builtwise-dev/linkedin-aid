@@ -18,6 +18,7 @@ mutation UpdatePersonField($personId: String!, $fieldKey: String!, $value: Strin
     isPremium
     isOpenLink
     isJobSeeker
+    manualProperties
     emails
     phones
     leadSource

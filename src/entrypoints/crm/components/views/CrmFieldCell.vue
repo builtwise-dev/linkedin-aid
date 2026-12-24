@@ -16,6 +16,7 @@ import type { CrmTagChoice } from '@/types/crm/data';
 import CrmLinkButton from './CrmLinkButton.vue';
 import CrmRecordAvatar from './CrmRecordAvatar.vue';
 import CrmRelatedRecords from './CrmRelatedRecords.vue';
+import CrmResetFieldButton from './CrmResetFieldButton.vue';
 
 const props = defineProps<{
   field: CrmViewField;
@@ -23,10 +24,14 @@ const props = defineProps<{
   formatted: string;
   /** Linked records of the value, shown with their images. */
   related?: CrmRelatedRecord[];
+  /** A member edited the value, so LinkedIn saves leave it alone. */
+  editedByHand?: boolean;
 }>();
 
 const emit = defineEmits<{
   update: [value: unknown];
+  /** Go back to the LinkedIn value. */
+  reset: [];
 }>();
 
 // Longer option lists, such as people, can be searched by typing.
@@ -186,6 +191,11 @@ function clear() {
   emit('update', null);
   menuOpen.value = false;
 }
+
+function reset() {
+  emit('reset');
+  menuOpen.value = false;
+}
 </script>
 
 <template>
@@ -212,6 +222,8 @@ function clear() {
       color="primary"
       @update:model-value="emit('update', Boolean($event))"
     />
+
+    <CrmResetFieldButton v-if="editedByHand" :field-label="field.label" @reset="reset" />
   </label>
 
   <component
@@ -230,6 +242,10 @@ function clear() {
   >
     <template v-if="optionIcon && selectedOption" #prepend-inner>
       <CrmRecordAvatar :image="selectedOption.image" :icon="optionIcon" />
+    </template>
+
+    <template v-if="editedByHand" #append-inner>
+      <CrmResetFieldButton :field-label="field.label" @reset="reset" />
     </template>
 
     <template v-if="optionIcon" #item="{ props: itemProps }">
@@ -388,6 +404,23 @@ function clear() {
           autofocus
           @keydown.enter.prevent="save"
         />
+
+        <div v-if="editedByHand" class="mt-3">
+          <p class="text-body-small text-medium-emphasis">
+            Edited by hand, so LinkedIn saves don’t change it.
+          </p>
+
+          <v-btn
+            variant="text"
+            color="primary"
+            size="small"
+            prepend-icon="mdi-restore"
+            class="text-none ms-n3"
+            @click="reset"
+          >
+            Reset to LinkedIn
+          </v-btn>
+        </div>
       </v-card-text>
 
       <v-card-actions>

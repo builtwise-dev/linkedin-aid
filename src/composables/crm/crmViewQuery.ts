@@ -32,6 +32,9 @@ export interface CrmRelatedRecord {
  */
 export const RELATED_RECORDS = '$related';
 
+/** View record property with the keys of the fields a member edited by hand. */
+export const MANUAL_FIELDS = '$manual';
+
 /** Objects whose records have an image, with the icon for records without one. */
 const recordIcons: Record<string, string> = {
   people: 'mdi-account-outline',
@@ -335,6 +338,11 @@ export function compareFieldValues(left: unknown, right: unknown, field: CrmView
   return typeof leftValue === 'number' && typeof rightValue === 'number'
     ? leftValue - rightValue
     : String(leftValue).localeCompare(String(rightValue), undefined, { numeric: true });
+}
+
+/** Whether a member's edit replaced the LinkedIn value of the field. */
+export function isEditedByHand(record: CrmViewRecord, field: Pick<CrmViewField, 'key'>) {
+  return ((record[MANUAL_FIELDS] ?? []) as string[]).includes(field.key);
 }
 
 /** The linked records a field shows with an image, or none when it shows plain text. */

@@ -8,6 +8,7 @@ import {
   createFilterRule,
   fieldKind,
   formatFieldValue,
+  isEditedByHand,
   relatedRecords,
   type CrmViewField,
   type CrmViewRecord,
@@ -51,6 +52,8 @@ const props = withDefaults(
     emptyMessage?: string;
     // A prop rather than an emit so the board can await the save before settling a move.
     onUpdateRecordField?: (recordId: string, fieldKey: string, value: unknown) => unknown;
+    /** Gives a field edited by hand its LinkedIn value back. */
+    onResetRecordField?: (recordId: string, fieldKey: string) => unknown;
   }>(),
   {
     viewId: DEFAULT_VIEW_ID,
@@ -65,6 +68,7 @@ const props = withDefaults(
     error: '',
     emptyMessage: 'No records yet.',
     onUpdateRecordField: undefined,
+    onResetRecordField: undefined,
   },
 );
 
@@ -683,7 +687,9 @@ async function deleteView() {
               :value="item[field.key]"
               :formatted="formatFieldValue(item[field.key], field)"
               :related="relatedRecords(item, field)"
+              :edited-by-hand="isEditedByHand(item, field)"
               @update="onUpdateRecordField?.(String(item.id), field.key, $event)"
+              @reset="onResetRecordField?.(String(item.id), field.key)"
             />
           </slot>
         </template>

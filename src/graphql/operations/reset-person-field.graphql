@@ -1,0 +1,19 @@
+mutation ResetPersonField($personId: String!, $fieldKey: String!) {
+  resetPersonField(personId: $personId, fieldKey: $fieldKey) {
+    id
+    profileUrl
+    firstName
+    lastName
+    headline
+    summary
+    location
+    currentTitle
+    skills
+    languages
+    isPremium
+    isOpenLink
+    isJobSeeker
+    manualProperties
+    updatedAt
+  }
+}

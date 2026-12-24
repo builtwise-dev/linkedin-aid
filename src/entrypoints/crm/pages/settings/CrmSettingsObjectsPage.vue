@@ -14,6 +14,7 @@ import { useCrmSettingsWorkspace } from '@/composables/crm/useCrmSettingsWorkspa
 import { useCrmTagGroups, useCrmTags } from '@/composables/crm/useCrmTags';
 import { useCrmWorkspaceMembers } from '@/composables/crm/useCrmWorkspaceMembers';
 import { fieldOptions } from '@/composables/crm/crmViewQuery';
+import { describeFieldSources } from '@/constants/crm-field-sources';
 import { getCrmFieldTypeOption } from '@/constants/crm-field-types';
 import { canEditField, fieldFormFrom, isSelectType } from '@/helpers/crm-field-form-helper';
 import type { FieldDefinition, ObjectDefinition } from '@/types/crm/object-settings';
@@ -266,7 +267,7 @@ async function removeField(field: FieldDefinition) {
               <th>Field</th>
               <th>Type</th>
               <th>Kind</th>
-              <th>Value source</th>
+              <th>Filled by</th>
               <th>Rules</th>
               <th />
             </tr>
@@ -285,7 +286,7 @@ async function removeField(field: FieldDefinition) {
                 </v-chip>
               </td>
               <td>{{ field.kind }}</td>
-              <td>{{ field.dataSource.replaceAll('_', ' ') }}</td>
+              <td>{{ describeFieldSources(field.dataSources) }}</td>
               <td>
                 <div class="d-flex flex-wrap align-center ga-1 py-2">
                   <span v-if="describeRules(field).length">

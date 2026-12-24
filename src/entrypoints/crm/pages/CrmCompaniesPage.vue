@@ -30,6 +30,7 @@ const {
   removeCompany,
   removeCompanies,
   updateField,
+  resetField,
 } = useCrmCompaniesList();
 
 const { viewId, openView } = useCrmObjectViewRoute('companies');
@@ -141,6 +142,7 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
     @retry="retry"
     @open-view="openView"
     @update-record-field="updateField"
+    @reset-record-field="resetField"
   >
     <template #header-actions>
       <v-btn

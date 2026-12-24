@@ -14,7 +14,8 @@ export interface FieldDefinition {
   relatedObjectKey?: string | null;
   defaultCurrencyCode?: string | null;
   defaultValue?: string | null;
-  dataSource: string;
+  /** What fills the field; members can edit it when `manual` is among them. */
+  dataSources: string[];
   multiple: boolean;
   hasPrimary: boolean;
   tagGroupId?: string | null;
@@ -42,7 +43,6 @@ export interface FieldOptionRow {
 export interface FieldFormValues {
   name: string;
   type: string;
-  dataSource: string;
   required: boolean;
   unique: boolean;
   options: FieldOptionRow[];

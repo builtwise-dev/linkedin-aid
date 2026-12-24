@@ -1,0 +1,21 @@
+mutation ResetCompanyField($companyId: String!, $fieldKey: String!) {
+  resetCompanyField(companyId: $companyId, fieldKey: $fieldKey) {
+    id
+    name
+    alsoKnownAs
+    isPlaceholder
+    profileUrl
+    industry
+    website
+    domain
+    description
+    location
+    employeeCountRange
+    isTracked
+    lifecycleStage
+    accountClassification
+    ownerId
+    manualProperties
+    updatedAt
+  }
+}

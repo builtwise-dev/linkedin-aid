@@ -51,6 +51,7 @@ export function useCrmCompaniesList() {
     deleteCompany,
     removingCompany,
     updateCompanyField,
+    resetCompanyField,
     setCompaniesTracked,
     trackingCompanies,
   } = useCrmCompaniesMutations();
@@ -90,6 +91,7 @@ export function useCrmCompaniesList() {
     error,
     retry,
     updateField,
+    resetField,
   } = useCrmObjectRecords<CrmCompany>({
     objectKey: 'companies',
     records: listedCompanies,
@@ -103,6 +105,8 @@ export function useCrmCompaniesList() {
         variables: { companyId, fieldKey, value },
         ...(optimistic && { optimisticResponse: { updateCompanyField: optimistic } }),
       }),
+    resetField: async (companyId, fieldKey) =>
+      (await resetCompanyField({ variables: { companyId, fieldKey } }))?.data?.resetCompanyField,
   });
 
   const { confirmAction } = useConfirmDialog();
@@ -202,5 +206,6 @@ export function useCrmCompaniesList() {
     removeCompany,
     removeCompanies,
     updateField,
+    resetField,
   };
 }

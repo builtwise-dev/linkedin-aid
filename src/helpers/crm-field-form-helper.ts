@@ -91,7 +91,6 @@ export function emptyFieldForm(): FieldFormValues {
   return {
     name: '',
     type: 'text',
-    dataSource: 'manual',
     required: false,
     unique: false,
     options: [createOptionRow()],
@@ -127,7 +126,6 @@ export function fieldFormFrom(field: FieldDefinition): FieldFormValues {
     ...emptyFieldForm(),
     name: field.label,
     type: field.type,
-    dataSource: field.dataSource,
     required: field.required,
     unique: field.unique,
     // Values identify saved options, so the default can refer to them by row id.
@@ -331,7 +329,6 @@ export function toCreateFieldInput(form: FieldFormValues, object: ObjectDefiniti
     relationCardinality: isRelationship ? form.relationCardinality : null,
     relatedObjectKey: isRelationship ? form.relatedObjectKey : null,
     defaultCurrencyCode: type === 'currency' ? form.currencyCode : null,
-    dataSource: form.dataSource,
     multiple: isContactList || (type === 'workspace_member' && form.multiple),
     hasPrimary: isContactList && form.hasPrimary,
     tagGroupId: type === 'tags' ? form.tagGroupId || null : null,

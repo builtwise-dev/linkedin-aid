@@ -6,6 +6,7 @@ import crmCompaniesSource from '@/graphql/operations/crm-companies.graphql?raw';
 import saveCrmCompanySource from '@/graphql/operations/save-crm-company.graphql?raw';
 import deleteCrmCompanySource from '@/graphql/operations/delete-crm-company.graphql?raw';
 import updateCompanyFieldSource from '@/graphql/operations/update-company-field.graphql?raw';
+import resetCompanyFieldSource from '@/graphql/operations/reset-company-field.graphql?raw';
 import setCompaniesTrackedSource from '@/graphql/operations/set-companies-tracked.graphql?raw';
 import companyStatusSource from '@/graphql/operations/crm-saved-company-status.graphql?raw';
 import type { CrmCompany } from '@/types/crm/data';
@@ -55,6 +56,10 @@ export function useCrmCompaniesMutations() {
     { updateCompanyField: CrmCompany },
     { companyId: string; fieldKey: string; value: string | null }
   >(gql(updateCompanyFieldSource) as DocumentNode);
+  const resetField = useMutation<
+    { resetCompanyField: Partial<CrmCompany> & { id: string } },
+    { companyId: string; fieldKey: string }
+  >(gql(resetCompanyFieldSource) as DocumentNode);
   const setTracked = useMutation<
     { setCompaniesTracked: Partial<CrmCompany>[] },
     { companyIds: string[]; isTracked: boolean }
@@ -64,6 +69,7 @@ export function useCrmCompaniesMutations() {
     saveCompany: save.mutate,
     deleteCompany: remove.mutate,
     updateCompanyField: updateField.mutate,
+    resetCompanyField: resetField.mutate,
     setCompaniesTracked: setTracked.mutate,
     savingCompany: save.loading,
     removingCompany: remove.loading,

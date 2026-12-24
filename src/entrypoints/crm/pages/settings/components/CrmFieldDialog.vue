@@ -244,17 +244,6 @@ const cardinalityHint = computed(
   () => cardinalityItems.value.find((item) => item.value === form.relationCardinality)?.hint,
 );
 
-const dataSources = [
-  { title: 'Manual', value: 'manual' },
-  { title: 'LinkedIn', value: 'linkedin' },
-  { title: 'Calendar', value: 'calendar' },
-  { title: 'Email integration', value: 'email' },
-  { title: 'Integration', value: 'integration' },
-  { title: 'Derived', value: 'derived' },
-  { title: 'AI enrichment', value: 'ai' },
-  { title: 'System', value: 'system' },
-];
-
 async function focusFirstError() {
   await nextTick();
   const root = content.value?.$el;
@@ -442,16 +431,6 @@ async function save() {
           />
 
           <template v-if="!isSystemField">
-            <v-select
-              v-if="!field"
-              v-model="form.dataSource"
-              :items="dataSources"
-              label="Value source"
-              variant="outlined"
-              density="comfortable"
-              hide-details
-            />
-
             <div>
               <v-checkbox
                 v-if="supportsRequired(form.type) || field?.required"

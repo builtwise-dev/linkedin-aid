@@ -91,7 +91,8 @@ function personName(person: CrmPerson) {
 export function useCrmPeopleList() {
   const { records: people, loading: recordsLoading, error: recordsError, refetch } = useCrmPeople();
 
-  const { deletePerson, removingPerson, updatePersonField } = useCrmPeopleMutations();
+  const { deletePerson, removingPerson, updatePersonField, resetPersonField } =
+    useCrmPeopleMutations();
 
   const {
     workspaceId,
@@ -106,6 +107,7 @@ export function useCrmPeopleList() {
     error,
     retry,
     updateField,
+    resetField,
   } = useCrmObjectRecords<CrmPerson>({
     objectKey: 'people',
     records: people,
@@ -119,6 +121,8 @@ export function useCrmPeopleList() {
         variables: { personId, fieldKey, value },
         ...(optimistic && { optimisticResponse: { updatePersonField: optimistic } }),
       }),
+    resetField: async (personId, fieldKey) =>
+      (await resetPersonField({ variables: { personId, fieldKey } }))?.data?.resetPersonField,
   });
 
   const companyDialogOpen = ref(false);
@@ -337,5 +341,6 @@ export function useCrmPeopleList() {
     removePerson,
     removePeople,
     updateField,
+    resetField,
   };
 }

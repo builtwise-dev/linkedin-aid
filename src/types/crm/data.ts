@@ -66,6 +66,8 @@ export interface CrmPerson {
   isPremium?: boolean | null;
   isOpenLink?: boolean | null;
   isJobSeeker?: boolean | null;
+  /** Properties a member edited by hand, which LinkedIn saves leave alone. */
+  manualProperties?: string[];
   emails?: string[];
   phones?: string[];
   leadSource?: string | null;
@@ -109,6 +111,8 @@ export interface CrmCompany {
   description?: string | null;
   location?: string | null;
   employeeCountRange?: string | null;
+  /** Properties a member edited by hand, which LinkedIn saves leave alone. */
+  manualProperties?: string[];
   categories?: string[];
   companyType?: string | null;
   specialties?: string[];
