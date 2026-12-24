@@ -59,6 +59,13 @@ function addCompany(id: string | string[] | null) {
   keptId.value = suggestedId.value;
 }
 
+function removeCompany(id: string) {
+  chosenIds.value = chosenIds.value.filter((chosenId) => chosenId !== id);
+
+  // The member's choice stays unless it is the one that was removed.
+  if (keptId.value === id) keptId.value = suggestedId.value;
+}
+
 const kept = computed(() => chosen.value.find((company) => company.id === keptId.value));
 
 const merged = computed(() => chosen.value.filter((company) => company.id !== keptId.value));
@@ -91,15 +98,28 @@ function confirm() {
     <v-card title="Merge companies">
       <v-card-text class="d-flex flex-column ga-4">
         <v-radio-group v-model="keptId" label="Company to keep" hide-details>
-          <v-radio v-for="company in chosen" :key="company.id" :value="company.id">
-            <template #label>
-              <div class="py-1">
-                <div class="text-body-large">{{ company.name }}</div>
+          <div v-for="company in chosen" :key="company.id" class="d-flex align-center ga-2">
+            <v-radio :value="company.id" class="flex-grow-1">
+              <template #label>
+                <div class="py-1">
+                  <div class="text-body-large">{{ company.name }}</div>
 
-                <div class="text-body-small text-medium-emphasis">{{ describe(company) }}</div>
-              </div>
-            </template>
-          </v-radio>
+                  <div class="text-body-small text-medium-emphasis">{{ describe(company) }}</div>
+                </div>
+              </template>
+            </v-radio>
+
+            <v-btn
+              v-if="chosen.length > 1"
+              icon="mdi-close"
+              variant="text"
+              size="small"
+              :aria-label="`Remove ${company.name} from the merge`"
+              title="Remove from the merge"
+              :disabled="saving"
+              @click="removeCompany(company.id)"
+            />
+          </div>
         </v-radio-group>
 
         <CrmCompanySelect
