@@ -6,6 +6,8 @@ import {
   type CrmRelatedRecord,
   type CrmViewField,
 } from '@/composables/crm/crmViewQuery';
+import CrmDateInput from '@/components/crm/CrmDateInput.vue';
+import CrmDateTimeInput from '@/components/crm/CrmDateTimeInput.vue';
 import CrmTagsInput from '@/components/crm/CrmTagsInput.vue';
 import { tagChoiceConflicts } from '@/helpers/crm-tag-choice-helper';
 import { toLocalDateTime } from '@/helpers/date-helper';
@@ -33,13 +35,9 @@ const SEARCHABLE_FROM = 12;
 const LIST_TYPES = ['multi_select', 'email_addresses', 'phone_numbers'];
 
 const INPUT_TYPES: Record<string, string> = {
-  number: 'number',
-  currency: 'number',
   email: 'email',
   url: 'url',
   phone: 'tel',
-  date: 'date',
-  date_time: 'datetime-local',
 };
 
 const options = computed(() => fieldOptions(props.field));
@@ -99,11 +97,30 @@ const menuOpen = ref(false);
 
 const draft = ref<unknown>(null);
 
+const isNumeric = computed(() => ['number', 'currency'].includes(props.field.type));
+
 const isList = computed(() => LIST_TYPES.includes(props.field.type));
 
 const listHasOptions = computed(
   () => props.field.type === 'multi_select' && options.value.length > 0,
 );
+
+const numberDraft = computed<number | null>({
+  get: () => (draft.value === null || draft.value === '' ? null : Number(draft.value)),
+  set: (value) => (draft.value = value),
+});
+
+/** A date or a date and time, as the date inputs take it. */
+const dateDraft = computed<string>({
+  get: () => String(draft.value ?? ''),
+  set: (value) => (draft.value = value),
+});
+
+/** A fixed width, as Vuetify caps the minimum width of a menu at that of its cell. */
+const menuWidth = computed(() => {
+  if (props.field.type === 'date_time') return 420;
+  return isTags.value ? 360 : 280;
+});
 
 // Tags fields hold tag names; the editor works with tag ids and new names.
 
@@ -154,7 +171,7 @@ function draftValue(): unknown {
   const text = String(value ?? '').trim();
   if (!text) return null;
 
-  if (INPUT_TYPES[props.field.type] === 'number') return Number(text);
+  if (isNumeric.value) return Number(text);
   if (props.field.type === 'date_time') return new Date(text).toISOString();
 
   return text;
@@ -229,7 +246,7 @@ function clear() {
     v-model="menuOpen"
     :close-on-content-click="false"
     location="bottom start"
-    :min-width="isTags ? 360 : 280"
+    :width="menuWidth"
   >
     <template #activator="{ props: menuProps }">
       <!-- The link opens the address; the rest of the cell opens the editor. -->
@@ -328,6 +345,35 @@ function clear() {
           rows="4"
           auto-grow
           hide-details
+          autofocus
+        />
+
+        <v-number-input
+          v-else-if="isNumeric"
+          v-model="numberDraft"
+          :label="field.label"
+          :precision="null"
+          :control-variant="field.type === 'currency' ? 'hidden' : 'stacked'"
+          variant="outlined"
+          density="comfortable"
+          hide-details
+          autofocus
+          @keydown.enter.prevent="save"
+        />
+
+        <CrmDateInput
+          v-else-if="field.type === 'date'"
+          v-model="dateDraft"
+          :label="field.label"
+          density="comfortable"
+          hide-details
+          autofocus
+        />
+
+        <CrmDateTimeInput
+          v-else-if="field.type === 'date_time'"
+          v-model="dateDraft"
+          label="Date"
           autofocus
         />
 

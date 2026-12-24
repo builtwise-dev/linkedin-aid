@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import CrmDateInput from '@/components/crm/CrmDateInput.vue';
+import CrmDateTimeInput from '@/components/crm/CrmDateTimeInput.vue';
 import CrmTagsInput, { type CrmTagOption } from '@/components/crm/CrmTagsInput.vue';
 import type { CrmWorkspaceMember } from '@/composables/crm/useCrmWorkspaces';
 import type { FieldFormValues } from '@/types/crm/object-settings';
@@ -62,21 +63,6 @@ const numberValue = computed<number | null>({
   get: () => (props.form.defaultValue ? Number(props.form.defaultValue) : null),
   set: (value) => updateValue(value === null ? '' : String(value)),
 });
-
-// A date and time is kept as `YYYY-MM-DDTHH:mm` and edited in two inputs.
-
-const datePart = computed(() => props.form.defaultValue.slice(0, 10));
-const timePart = computed(() => props.form.defaultValue.slice(11, 16));
-
-/** A new date starts at midnight; clearing the date clears the time too. */
-function updateDatePart(date: string) {
-  updateValue(date && `${date}T${timePart.value || '00:00'}`);
-}
-
-/** The clock reports an empty time while its hour or minute is being retyped. */
-function updateTimePart(time: string | null) {
-  if (time) updateValue(`${datePart.value}T${time}`);
-}
 </script>
 
 <template>
@@ -181,35 +167,14 @@ function updateTimePart(time: string | null) {
     @update:model-value="updateValue"
   />
 
-  <v-row v-else-if="form.type === 'date_time'" density="compact">
-    <v-col cols="12" sm="7">
-      <CrmDateInput
-        :model-value="datePart"
-        :error-messages="error"
-        label="Default date (optional)"
-        density="comfortable"
-        hide-details="auto"
-        clearable
-        @update:model-value="updateDatePart"
-      />
-    </v-col>
-
-    <v-col cols="12" sm="5">
-      <!-- Enter opens the clock, so it must not submit the form as well. -->
-      <v-time-input
-        :model-value="timePart || null"
-        :disabled="!datePart"
-        label="Time"
-        prepend-icon=""
-        prepend-inner-icon="mdi-clock-outline"
-        variant="outlined"
-        density="comfortable"
-        hide-details="auto"
-        @update:model-value="updateTimePart"
-        @keydown.enter.prevent
-      />
-    </v-col>
-  </v-row>
+  <CrmDateTimeInput
+    v-else-if="form.type === 'date_time'"
+    :model-value="form.defaultValue"
+    :error="error"
+    label="Default date (optional)"
+    clearable
+    @update:model-value="updateValue"
+  />
 
   <v-text-field
     v-else
