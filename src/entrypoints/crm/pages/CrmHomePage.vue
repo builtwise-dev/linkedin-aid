@@ -25,7 +25,7 @@ const cards = computed(() => [
   },
   {
     title: 'Companies',
-    value: companies.records.value.length,
+    value: companies.trackedRecords.value.length,
     icon: 'mdi-domain',
     color: 'indigo',
     to: toWorkspaceRoute('crm-companies'),

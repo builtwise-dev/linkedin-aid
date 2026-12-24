@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CrmCompanySelect from '@/components/crm/CrmCompanySelect.vue';
 import CrmObjectViews from '@/entrypoints/crm/components/CrmObjectViews.vue';
 import CrmFieldCell from '@/entrypoints/crm/components/views/CrmFieldCell.vue';
 import { useCrmPeopleList } from '@/composables/crm/useCrmPeopleList';
@@ -260,11 +261,9 @@ function openCompanies(recordId: unknown) {
 
         <v-divider class="mb-4" />
 
-        <v-autocomplete
+        <CrmCompanySelect
           v-model="selectedCompanyId"
-          :items="availableCompanies"
-          item-title="name"
-          item-value="id"
+          :companies="availableCompanies"
           label="Add company"
           variant="outlined"
           density="comfortable"

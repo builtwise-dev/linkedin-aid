@@ -2,10 +2,11 @@
 import { computed, reactive, watch } from 'vue';
 import type { Deal, DealFormValues, DealPerson, DealStage } from '@/types/crm/deals';
 import { crmCurrencyOptions } from '@/constants/crm-currencies';
+import CrmCompanySelect from '@/components/crm/CrmCompanySelect.vue';
 
 const props = defineProps<{
   deal: Deal | null;
-  companies: { id: string; name: string }[];
+  companies: { id: string; name: string; isTracked: boolean }[];
   people: DealPerson[];
   stages: DealStage[];
   saving: boolean;
@@ -66,11 +67,9 @@ function personName(person: DealPerson) {
     <v-card :title="deal ? 'Edit deal' : 'New deal'">
       <v-card-text>
         <v-text-field v-model="form.title" label="Deal name" variant="outlined" class="mb-2" />
-        <v-select
+        <CrmCompanySelect
           v-model="form.companyId"
-          :items="companies"
-          item-title="name"
-          item-value="id"
+          :companies="companies"
           label="Company"
           variant="outlined"
           class="mb-2"

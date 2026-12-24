@@ -67,6 +67,7 @@ query CrmDealsWorkspace($pipelineId: String) {
   companies {
     id
     name
+    isTracked
   }
   people {
     id

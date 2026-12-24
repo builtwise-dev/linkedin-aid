@@ -26,7 +26,7 @@ import deletePipelineSource from '@/graphql/operations/delete-crm-pipeline.graph
 interface WorkspaceData {
   salesPipelines: DealPipeline[];
   dealsList: Deal[];
-  companies: { id: string; name: string }[];
+  companies: { id: string; name: string; isTracked: boolean }[];
   people: DealPerson[];
 }
 

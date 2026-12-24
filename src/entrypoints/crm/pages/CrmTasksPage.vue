@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { gql, type DocumentNode } from '@apollo/client';
 import { useMutation } from '@vue/apollo-composable';
+import CrmCompanySelect from '@/components/crm/CrmCompanySelect.vue';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
 import CrmTaskList, { type CrmTaskGroup } from '@/components/crm/CrmTaskList.vue';
 import { useCrmCompanies } from '@/composables/crm/useCrmCompanies';
@@ -58,9 +59,6 @@ const personOptions = computed(() =>
       'Unnamed person',
   })),
 );
-const companyOptions = computed(() =>
-  companies.value.map((company) => ({ id: company.id, label: company.name })),
-);
 const dealOptions = computed(() =>
   deals.value.map((deal) => ({
     id: deal.id,
@@ -69,7 +67,7 @@ const dealOptions = computed(() =>
 );
 const taskTargetLabels = computed(() => {
   const personNames = new Map(personOptions.value.map((person) => [person.id, person.label]));
-  const companyNames = new Map(companyOptions.value.map((company) => [company.id, company.label]));
+  const companyNames = new Map(companies.value.map((company) => [company.id, company.name]));
   const dealNames = new Map(dealOptions.value.map((deal) => [deal.id, deal.label]));
 
   return Object.fromEntries(
@@ -297,13 +295,10 @@ const deleteTask = async (task: CrmTask) => {
             hide-selected
           />
 
-          <v-autocomplete
+          <CrmCompanySelect
             v-model="companyIds"
-            :items="companyOptions"
-            item-title="label"
-            item-value="id"
+            :companies="companies"
             label="Companies"
-            no-data-text="No companies available"
             multiple
             chips
             closable-chips

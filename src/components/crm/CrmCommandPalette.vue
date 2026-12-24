@@ -6,6 +6,7 @@ import { companySummary } from '@/helpers/crm-company-relationship-helper';
 import { useCrmCompanies } from '@/composables/crm/useCrmCompanies';
 import { useCrmPeople } from '@/composables/crm/useCrmPeople';
 import { toWorkspaceSettingsRoute } from '@/composables/crm/useCrmSettingsWorkspace';
+import { ALL_COMPANIES_QUERY } from '@/composables/crm/useCrmCompaniesList';
 import { useCrmWorkspaceRoute } from '@/composables/crm/useCrmWorkspaceRoute';
 
 const router = useRouter();
@@ -143,12 +144,18 @@ const items = computed(() => {
     .filter((item) => matches(item.title, item.subtitle))
     .map((item) => ({ ...item, onClick: () => selectResult(item.to) }));
 
-  const companyItems = companies.value
+  // Background companies are found by searching, after the ones in the list.
+  const listedCompanies = companies.value.filter((company) => company.isTracked);
+  const backgroundCompanies = term ? companies.value.filter((company) => !company.isTracked) : [];
+
+  const companyItems = [...listedCompanies, ...backgroundCompanies]
     .map((company) => ({
       title: company.name,
-      subtitle: `Company · ${[company.industry, company.location].filter(Boolean).join(' · ') || 'Saved company'}`,
+      subtitle: `Company · ${[company.industry, company.location].filter(Boolean).join(' · ') || (company.isTracked ? 'Saved company' : 'Background company')}`,
       prependIcon: 'mdi-domain',
-      to: toWorkspaceRoute('crm-companies'),
+      to: toWorkspaceRoute(
+        company.isTracked ? 'crm-companies' : { name: 'crm-companies', query: ALL_COMPANIES_QUERY },
+      ),
       value: `company:${company.id}`,
     }))
     .filter((item) => matches(item.title, item.subtitle))

@@ -1,0 +1,10 @@
+mutation SetCompaniesTracked($companyIds: [String!]!, $isTracked: Boolean!) {
+  setCompaniesTracked(companyIds: $companyIds, isTracked: $isTracked) {
+    id
+    isTracked
+    lifecycleStage
+    accountClassification
+    ownerId
+    updatedAt
+  }
+}

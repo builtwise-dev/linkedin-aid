@@ -1,9 +1,14 @@
+import { computed, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useSnackbar } from '@/composables/useSnackbar';
 import { useCrmCompanies, useCrmCompaniesMutations } from '@/composables/crm/useCrmCompanies';
 import { useCrmObjectRecords } from '@/composables/crm/useCrmObjectRecords';
 import { RELATED_RECORDS, type CrmViewRecord } from '@/composables/crm/crmViewQuery';
 import type { CrmCompany } from '@/types/crm/data';
+
+/** Address query that opens the Companies page with background companies shown. */
+export const ALL_COMPANIES_QUERY = { companies: 'all' };
 
 function personName(person: { firstName?: string | null; lastName?: string | null }) {
   return [person.firstName, person.lastName].filter(Boolean).join(' ') || 'Unnamed person';
@@ -33,12 +38,42 @@ function toViewRecord(company: CrmCompany): CrmViewRecord {
 export function useCrmCompaniesList() {
   const {
     records: companies,
+    trackedRecords,
     loading: recordsLoading,
     error: recordsError,
     refetch,
   } = useCrmCompanies();
 
-  const { deleteCompany, removingCompany, updateCompanyField } = useCrmCompaniesMutations();
+  const {
+    deleteCompany,
+    removingCompany,
+    updateCompanyField,
+    setCompaniesTracked,
+    trackingCompanies,
+  } = useCrmCompaniesMutations();
+
+  // Companies that only appear in people's job history are hidden until asked for.
+  const route = useRoute();
+  const router = useRouter();
+  const showAll = ref(false);
+
+  watch(
+    () => route.query.companies,
+    (value) => {
+      if (value === ALL_COMPANIES_QUERY.companies) showAll.value = true;
+    },
+    { immediate: true },
+  );
+
+  // The address must not ask for them anymore, or it could not ask again.
+  watch(showAll, (all) => {
+    if (!all && route.query.companies) {
+      void router.replace({ query: { ...route.query, companies: undefined } });
+    }
+  });
+
+  const listedCompanies = computed(() => (showAll.value ? companies.value : trackedRecords.value));
+  const backgroundCount = computed(() => companies.value.length - trackedRecords.value.length);
 
   const {
     objectId,
@@ -54,7 +89,7 @@ export function useCrmCompaniesList() {
     updateField,
   } = useCrmObjectRecords<CrmCompany>({
     objectKey: 'companies',
-    records: companies,
+    records: listedCompanies,
     recordsLoading,
     recordsError,
     refetchRecords: refetch,
@@ -69,6 +104,26 @@ export function useCrmCompaniesList() {
 
   const { confirmAction } = useConfirmDialog();
   const { notifyError, notifySuccess, errorText } = useSnackbar();
+
+  /** Adds companies to the list or moves them to the background; resolves to whether it worked. */
+  const setTracked = async (companyIds: string[], isTracked: boolean) => {
+    if (!companyIds.length) return false;
+
+    const name = companies.value.find((company) => company.id === companyIds[0])?.name;
+    const subject =
+      companyIds.length === 1 ? (name ?? 'Company') : `${companyIds.length} companies`;
+
+    try {
+      await setCompaniesTracked({ variables: { companyIds, isTracked } });
+      notifySuccess(
+        isTracked ? `${subject} added to your companies.` : `${subject} moved to the background.`,
+      );
+      return true;
+    } catch (caught) {
+      notifyError(errorText(caught, 'Could not update your companies.'));
+      return false;
+    }
+  };
 
   const removeCompany = async (companyId: string) => {
     const company = companies.value.find((item) => item.id === companyId);
@@ -125,6 +180,10 @@ export function useCrmCompaniesList() {
 
   return {
     companies,
+    showAll,
+    backgroundCount,
+    setTracked,
+    trackingCompanies,
     objectId,
     recordLabel,
     defaultLayout,

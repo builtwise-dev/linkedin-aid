@@ -20,6 +20,7 @@ mutation UpdateCompanyField($companyId: String!, $fieldKey: String!, $value: Str
     foundationDate
     leadSource
     labels
+    isTracked
     lifecycleStage
     accountClassification
     ownerId

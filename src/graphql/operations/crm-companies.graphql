@@ -20,6 +20,7 @@ query CrmCompanies {
     foundationDate
     leadSource
     labels
+    isTracked
     lifecycleStage
     accountClassification
     ownerId

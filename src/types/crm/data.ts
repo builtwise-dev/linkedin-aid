@@ -109,8 +109,11 @@ export interface CrmCompany {
   foundationDate?: string | null;
   leadSource?: string | null;
   labels?: string[];
-  lifecycleStage: string;
-  accountClassification: string;
+  /** Members work with it; others only appear in people's job history. */
+  isTracked: boolean;
+  /** Null while the company is not tracked, like the account type and owner. */
+  lifecycleStage?: string | null;
+  accountClassification?: string | null;
   ownerId?: string | null;
   lastInteractionAt?: string | null;
   peopleCount?: number;
