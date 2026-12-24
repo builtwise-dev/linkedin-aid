@@ -1,11 +1,17 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import CrmCompanyMergeDialog from '@/components/crm/CrmCompanyMergeDialog.vue';
+import CrmCompanyReviewDialog from '@/components/crm/CrmCompanyReviewDialog.vue';
 import CrmObjectViews from '@/entrypoints/crm/components/CrmObjectViews.vue';
-import { useCrmCompaniesList } from '@/composables/crm/useCrmCompaniesList';
+import { COMPANY_REVIEW_QUERY, useCrmCompaniesList } from '@/composables/crm/useCrmCompaniesList';
+import { useCrmCompanyReview } from '@/composables/crm/useCrmCompanyReview';
 import { useCrmObjectViewRoute } from '@/composables/crm/useCrmObjectViewRoute';
 import type { CrmViewRecord } from '@/composables/crm/crmViewQuery';
 
 const {
+  companies,
+  refetch,
   showAll,
   backgroundCount,
   setTracked,
@@ -28,8 +34,69 @@ const {
 
 const { viewId, openView } = useCrmObjectViewRoute('companies');
 
+const {
+  duplicates,
+  positions,
+  reviewCount,
+  saving,
+  mergeCompanies,
+  separateCompany,
+  dismissDuplicate,
+  resolvePosition,
+} = useCrmCompanyReview(refetch);
+
+// Review
+
+const reviewOpen = ref(false);
+
+const route = useRoute();
+const router = useRouter();
+
+watch(
+  () => route.query.review,
+  (value) => {
+    if (value !== COMPANY_REVIEW_QUERY.review) return;
+
+    reviewOpen.value = true;
+    // The address must not ask for it anymore, or it could not ask again.
+    void router.replace({ query: { ...route.query, review: undefined } });
+  },
+  { immediate: true },
+);
+
+// Merging
+
+const mergeDialog = reactive({
+  open: false,
+  companyIds: [] as string[],
+  onMerged: undefined as (() => void) | undefined,
+});
+
+function openMerge(companyIds: string[], onMerged?: () => void) {
+  Object.assign(mergeDialog, { open: true, companyIds, onMerged });
+}
+
+async function merge(keptId: string, mergedIds: string[], keptName: string) {
+  // A failed merge keeps the dialog open, with what was chosen.
+  if (!(await mergeCompanies(keptId, mergedIds, keptName))) return;
+
+  mergeDialog.open = false;
+  mergeDialog.onMerged?.();
+}
+
+function mergedCompanies(record: CrmViewRecord) {
+  return (record.aliases ?? []) as { id: string; name: string }[];
+}
+
+// Records
+
 function recordSubtitle(record: CrmViewRecord) {
   return [record.industry, record.location].filter(Boolean).join(' · ');
+}
+
+/** Other names of the company, so search finds it by them. */
+function recordKeywords(record: CrmViewRecord) {
+  return ((record.alsoKnownAs ?? []) as string[]).join(' ');
 }
 
 const emptyMessage = computed(() =>
@@ -62,6 +129,7 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
     object-icon="mdi-domain"
     :record-label="recordLabel"
     :record-subtitle="recordSubtitle"
+    :record-keywords="recordKeywords"
     :fields="viewFields"
     :records="viewRecords"
     :default-layout="defaultLayout"
@@ -75,6 +143,18 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
     @update-record-field="updateField"
   >
     <template #header-actions>
+      <v-btn
+        v-if="reviewCount"
+        variant="tonal"
+        color="warning"
+        prepend-icon="mdi-domain-switch"
+        class="text-none"
+        title="Possible duplicates and doubtful LinkedIn links"
+        @click="reviewOpen = true"
+      >
+        Review {{ reviewCount }}
+      </v-btn>
+
       <v-switch
         v-if="backgroundCount || showAll"
         v-model="showAll"
@@ -115,10 +195,45 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
         >
           Background
         </v-chip>
+
+        <v-chip
+          v-if="record.isPlaceholder"
+          size="x-small"
+          variant="tonal"
+          title="Not an actual company, so people under it are not necessarily colleagues"
+          class="flex-shrink-0"
+        >
+          Placeholder
+        </v-chip>
+
+        <v-chip
+          v-else-if="!record.linkedinUrn"
+          size="x-small"
+          variant="tonal"
+          title="Saved by name, because the profile links to no page"
+          class="flex-shrink-0"
+        >
+          No LinkedIn page
+        </v-chip>
       </div>
     </template>
 
     <template #bulk-actions="{ records, clear }">
+      <v-btn
+        v-if="records.length > 1"
+        variant="text"
+        prepend-icon="mdi-merge"
+        class="text-none"
+        @click="
+          openMerge(
+            records.map((record) => String(record.id)),
+            clear,
+          )
+        "
+      >
+        Merge
+      </v-btn>
+
       <v-btn
         v-if="idsOf(records, false).length"
         variant="text"
@@ -182,6 +297,21 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
             @click="setTracked([String(record.id)], true)"
           />
 
+          <v-list-item
+            prepend-icon="mdi-merge"
+            title="Merge with another company"
+            @click="openMerge([String(record.id)])"
+          />
+
+          <v-list-item
+            v-for="alias in mergedCompanies(record)"
+            :key="alias.id"
+            prepend-icon="mdi-call-split"
+            :title="`Separate ${alias.name}`"
+            :disabled="saving"
+            @click="separateCompany(alias, String(record.name))"
+          />
+
           <v-divider class="my-1" />
 
           <v-list-item
@@ -195,6 +325,25 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
       </v-menu>
     </template>
   </CrmObjectViews>
+
+  <CrmCompanyReviewDialog
+    v-model:open="reviewOpen"
+    :companies="companies"
+    :duplicates="duplicates"
+    :positions="positions"
+    :saving="saving"
+    @merge="openMerge($event)"
+    @dismiss="dismissDuplicate"
+    @resolve="resolvePosition"
+  />
+
+  <CrmCompanyMergeDialog
+    v-model:open="mergeDialog.open"
+    :companies="companies"
+    :company-ids="mergeDialog.companyIds"
+    :saving="saving"
+    @merge="merge"
+  />
 </template>
 
 <style scoped>

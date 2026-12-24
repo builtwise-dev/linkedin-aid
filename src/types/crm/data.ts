@@ -6,6 +6,8 @@ export interface CrmPersonPosition {
   companyId?: string | null;
   companyName?: string | null;
   companyLinkedinUrn?: string | null;
+  /** The link may lead to the wrong company, which a member has to check. */
+  needsCompanyCheck?: boolean;
   location?: string | null;
   startYear?: number | null;
   startMonth?: number | null;
@@ -93,6 +95,12 @@ export interface CrmCompany {
   /** Null for a company without a LinkedIn page. */
   linkedinUrn?: string | null;
   name: string;
+  /** Other names, from profiles and from companies merged into this one. */
+  alsoKnownAs?: string[];
+  /** Companies that were merged into this one. */
+  aliases?: { id: string; name: string }[];
+  /** The name stands for no actual company, such as "Stealth" or "Freelance". */
+  isPlaceholder?: boolean;
   profileUrl?: string | null;
   logoUrl?: string | null;
   industry?: string | null;
@@ -136,6 +144,33 @@ export interface CrmCompany {
   tagValues?: CrmTagsFieldValue[];
   createdAt?: string;
   updatedAt: string;
+}
+
+/** Two companies that may be the same one. */
+export interface CrmCompanyDuplicate {
+  /** The company to keep. */
+  companyId: string;
+  duplicateId: string;
+  reason: 'same_name' | 'similar_name';
+}
+
+/** A position whose LinkedIn link may lead to the wrong company. */
+export interface CrmPositionCheck {
+  positionId: string;
+  personName?: string | null;
+  title?: string | null;
+  /** The name on the profile. */
+  companyName?: string | null;
+  /** The name of the linked LinkedIn page. */
+  companyPageName?: string | null;
+  companyId?: string | null;
+  /** Positions to check with the same name and link, this one included. */
+  sameLinkCount: number;
+}
+
+export interface CrmCompanyReview {
+  duplicates: CrmCompanyDuplicate[];
+  positions: CrmPositionCheck[];
 }
 
 export interface CrmTag {

@@ -37,6 +37,7 @@ query CrmPeople {
       companyId
       companyName
       companyLinkedinUrn
+      needsCompanyCheck
       location
       startYear
       startMonth

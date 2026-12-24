@@ -34,6 +34,8 @@ const props = withDefaults(
     recordLabel?: string;
     /** Text the `record-name` slot shows under the name; search covers it. */
     recordSubtitle?: (record: CrmViewRecord) => string;
+    /** Text that search covers without showing it, such as other names of the record. */
+    recordKeywords?: (record: CrmViewRecord) => string;
     /** The view the address asks for; the default view when not set. */
     viewId?: string;
     fields: CrmViewField[];
@@ -55,6 +57,7 @@ const props = withDefaults(
     nameField: 'name',
     recordLabel: '',
     recordSubtitle: undefined,
+    recordKeywords: undefined,
     defaultVisibleFields: () => [],
     defaultLayout: 'table',
     defaultGroupBy: '',
@@ -189,6 +192,7 @@ const {
   records: () => props.records,
   nameField: () => props.nameField,
   recordSubtitle: (record) => props.recordSubtitle?.(record) ?? '',
+  recordKeywords: (record) => props.recordKeywords?.(record) ?? '',
   search,
   filters,
   conjunction,

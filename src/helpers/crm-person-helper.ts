@@ -131,6 +131,11 @@ function positionCompany(position: LeadPosition, lead: ReadonlyLead, context: Le
 
   return {
     name,
+    // The CRM checks the link by it. A company assigned by hand needs no check,
+    // and the position may still have the page name of the one it replaced.
+    pageName: position.isManuallyLinked
+      ? undefined
+      : text(position.companyUrnResolutionResult?.name),
     linkedinUrn: organizationUrnFromSalesUrn(urn),
     logoUrl: companyLogoUrl(urn, lead, context),
   };
@@ -179,6 +184,7 @@ export function buildSavePersonInput(
       title: text(position.title),
       companyName: company.name,
       companyLinkedinUrn: company.linkedinUrn,
+      companyPageName: company.linkedinUrn ? company.pageName : undefined,
       companyLogoUrl: company.logoUrl,
       location: 'location' in position ? text(position.location) : undefined,
       description: text(position.description),

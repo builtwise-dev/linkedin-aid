@@ -10,6 +10,9 @@ import type { CrmCompany } from '@/types/crm/data';
 /** Address query that opens the Companies page with background companies shown. */
 export const ALL_COMPANIES_QUERY = { companies: 'all' };
 
+/** Address query that opens the Companies page with the review open. */
+export const COMPANY_REVIEW_QUERY = { review: 'open' };
+
 function personName(person: { firstName?: string | null; lastName?: string | null }) {
   return [person.firstName, person.lastName].filter(Boolean).join(' ') || 'Unnamed person';
 }
@@ -180,6 +183,7 @@ export function useCrmCompaniesList() {
 
   return {
     companies,
+    refetch,
     showAll,
     backgroundCount,
     setTracked,

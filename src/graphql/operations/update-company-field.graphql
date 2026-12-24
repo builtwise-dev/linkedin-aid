@@ -3,6 +3,12 @@ mutation UpdateCompanyField($companyId: String!, $fieldKey: String!, $value: Str
     id
     linkedinUrn
     name
+    alsoKnownAs
+    aliases {
+      id
+      name
+    }
+    isPlaceholder
     profileUrl
     logoUrl
     industry

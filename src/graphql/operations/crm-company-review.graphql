@@ -1,0 +1,18 @@
+query CrmCompanyReview {
+  companyReview {
+    duplicates {
+      companyId
+      duplicateId
+      reason
+    }
+    positions {
+      positionId
+      personName
+      title
+      companyName
+      companyPageName
+      companyId
+      sameLinkCount
+    }
+  }
+}

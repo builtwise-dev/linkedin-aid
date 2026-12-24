@@ -1,0 +1,3 @@
+mutation KeepCrmCompaniesSeparate($companyId: String!, $otherCompanyId: String!) {
+  keepCompaniesSeparate(companyId: $companyId, otherCompanyId: $otherCompanyId)
+}

@@ -1,0 +1,5 @@
+mutation SeparateCrmCompany($aliasId: String!) {
+  separateCompany(aliasId: $aliasId) {
+    id
+  }
+}

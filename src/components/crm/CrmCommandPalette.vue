@@ -157,9 +157,13 @@ const items = computed(() => {
         company.isTracked ? 'crm-companies' : { name: 'crm-companies', query: ALL_COMPANIES_QUERY },
       ),
       value: `company:${company.id}`,
+      otherNames: (company.alsoKnownAs ?? []).join(' '),
     }))
-    .filter((item) => matches(item.title, item.subtitle))
-    .map((item) => ({ ...item, onClick: () => selectResult(item.to) }));
+    .filter((item) => matches(item.title, `${item.subtitle} ${item.otherNames}`))
+    .map(({ otherNames: _otherNames, ...item }) => ({
+      ...item,
+      onClick: () => selectResult(item.to),
+    }));
 
   return [...pageItems, ...personItems, ...companyItems].slice(0, 50);
 });

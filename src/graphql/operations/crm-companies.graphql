@@ -3,6 +3,12 @@ query CrmCompanies {
     id
     linkedinUrn
     name
+    alsoKnownAs
+    aliases {
+      id
+      name
+    }
+    isPlaceholder
     profileUrl
     logoUrl
     industry

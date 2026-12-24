@@ -74,6 +74,8 @@ function toViewRecord(person: CrmPerson): CrmViewRecord {
     companies: relationships.map(companyName),
     currentCompanies: current.map(companyName),
     outdatedPrimaryCompany: outdatedPrimaryCompany(relationships)?.company.name ?? null,
+    companyToCheck:
+      person.positions?.find((position) => position.needsCompanyCheck)?.companyName ?? null,
     [RELATED_RECORDS]: {
       company: primary ? [related(primary)] : [],
       companies: relationships.map(related),

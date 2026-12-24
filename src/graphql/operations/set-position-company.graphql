@@ -1,0 +1,15 @@
+mutation SetPositionCompany(
+  $positionId: String!
+  $companyId: String
+  $companyName: String
+  $applyToSame: Boolean
+) {
+  setPositionCompany(
+    positionId: $positionId
+    companyId: $companyId
+    companyName: $companyName
+    applyToSame: $applyToSame
+  ) {
+    id
+  }
+}

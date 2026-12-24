@@ -66,6 +66,8 @@ export interface CrmObjectTableOptions {
   nameField: MaybeRefOrGetter<string>;
   /** Text shown under a record's name, which search covers along with the name. */
   recordSubtitle?: (record: CrmViewRecord) => string;
+  /** Text that search covers without the view showing it, such as other names. */
+  recordKeywords?: (record: CrmViewRecord) => string;
   /** A clearable search field sets this to null when cleared. */
   search: Ref<string | null>;
   filters: Ref<CrmFilterRule[]>;
@@ -176,7 +178,9 @@ export function useCrmObjectTable(options: CrmObjectTableOptions) {
 
       return (
         columnId === toValue(options.nameField) &&
-        matchesSearch(options.recordSubtitle?.(row.original), value.term)
+        [options.recordSubtitle, options.recordKeywords].some((textOf) =>
+          matchesSearch(textOf?.(row.original), value.term),
+        )
       );
     },
   });

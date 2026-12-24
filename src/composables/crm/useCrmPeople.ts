@@ -21,6 +21,8 @@ export interface SaveCrmPersonPositionInput {
   title?: string;
   companyName?: string;
   companyLinkedinUrn?: string;
+  /** Name of the linked LinkedIn page; `companyName` is what the person wrote. */
+  companyPageName?: string;
   /** Stored when the company has no logo yet. */
   companyLogoUrl?: string;
   location?: string;

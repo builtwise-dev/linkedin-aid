@@ -2,7 +2,9 @@
 import CrmCompanySelect from '@/components/crm/CrmCompanySelect.vue';
 import CrmObjectViews from '@/entrypoints/crm/components/CrmObjectViews.vue';
 import CrmFieldCell from '@/entrypoints/crm/components/views/CrmFieldCell.vue';
+import { COMPANY_REVIEW_QUERY } from '@/composables/crm/useCrmCompaniesList';
 import { useCrmPeopleList } from '@/composables/crm/useCrmPeopleList';
+import { useCrmWorkspaceRoute } from '@/composables/crm/useCrmWorkspaceRoute';
 import { useCrmObjectViewRoute } from '@/composables/crm/useCrmObjectViewRoute';
 import {
   relatedRecords,
@@ -43,6 +45,8 @@ const {
 } = useCrmPeopleList();
 
 const { viewId, openView } = useCrmObjectViewRoute('people');
+
+const { toWorkspaceRoute } = useCrmWorkspaceRoute();
 
 function recordSubtitle(record: CrmViewRecord) {
   return String(record.currentTitle || record.headline || '');
@@ -128,6 +132,24 @@ function openCompanies(recordId: unknown) {
               color="warning"
               size="small"
               :aria-label="`No longer works at the primary company, ${record.outdatedPrimaryCompany}`"
+            />
+          </template>
+        </v-tooltip>
+
+        <v-tooltip
+          v-if="record.companyToCheck"
+          :text="`Check company: the link of ${record.companyToCheck} may be wrong`"
+          location="top"
+        >
+          <template #activator="{ props: tooltipProps }">
+            <v-btn
+              v-bind="tooltipProps"
+              :to="toWorkspaceRoute({ name: 'crm-companies', query: COMPANY_REVIEW_QUERY })"
+              icon="mdi-link-variant-remove"
+              color="warning"
+              variant="text"
+              size="x-small"
+              :aria-label="`Check company: the link of ${record.companyToCheck} may be wrong`"
             />
           </template>
         </v-tooltip>

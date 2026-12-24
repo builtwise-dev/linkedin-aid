@@ -1,0 +1,5 @@
+mutation MergeCrmCompanies($companyId: String!, $mergedCompanyIds: [String!]!) {
+  mergeCompanies(companyId: $companyId, mergedCompanyIds: $mergedCompanyIds) {
+    id
+  }
+}
