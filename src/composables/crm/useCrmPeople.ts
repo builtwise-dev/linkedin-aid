@@ -81,7 +81,7 @@ export function useCrmPeopleMutations() {
         id: string;
         linkedinMemberId?: string | null;
         salesNavigatorId?: string | null;
-        lifecycleStage: string;
+        lifecycleStage?: string | null;
         connectionStatus: string;
         outreachStatus: string;
         companyRelationships: CrmPersonCompanyRelationship[];

@@ -70,7 +70,8 @@ export interface CrmPerson {
   persona?: string | null;
   labels?: string[];
   convertedAt?: string | null;
-  lifecycleStage: string;
+  /** Null once a member clears it. */
+  lifecycleStage?: string | null;
   leadStatus: string;
   connectionStatus: string;
   outreachStatus: string;
@@ -111,7 +112,7 @@ export interface CrmCompany {
   labels?: string[];
   /** Members work with it; others only appear in people's job history. */
   isTracked: boolean;
-  /** Null while the company is not tracked, like the account type and owner. */
+  /** Null when cleared, or while the company is not tracked, like the account type and owner. */
   lifecycleStage?: string | null;
   accountClassification?: string | null;
   ownerId?: string | null;

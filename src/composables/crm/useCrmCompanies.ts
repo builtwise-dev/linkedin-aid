@@ -42,7 +42,7 @@ export function useCrmCompaniesMutations() {
       saveCompany: {
         id: string;
         linkedinUrn: string;
-        lifecycleStage: string;
+        lifecycleStage?: string | null;
         accountClassification: string;
       };
     },

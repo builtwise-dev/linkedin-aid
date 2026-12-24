@@ -61,7 +61,7 @@ defineProps<{
           </v-avatar>
         </template>
         <template #append>
-          <v-chip size="small" variant="tonal" color="primary">
+          <v-chip v-if="person.lifecycleStage" size="small" variant="tonal" color="primary">
             {{ stageLabels.get(person.lifecycleStage) ?? person.lifecycleStage }}
           </v-chip>
         </template>
