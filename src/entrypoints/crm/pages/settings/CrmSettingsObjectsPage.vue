@@ -44,11 +44,8 @@ function tagGroupName(groupId?: string | null) {
   return tagGroups.value.find((group) => group.id === groupId)?.name ?? null;
 }
 
-function describeDefaultTags(field: FieldDefinition) {
-  return field.defaultTagIds
-    .map((id) => tags.value.find((tag) => tag.id === id)?.name)
-    .filter(Boolean)
-    .join(', ');
+function defaultTags(field: FieldDefinition) {
+  return tags.value.filter((tag) => field.defaultTagIds.includes(tag.id));
 }
 
 async function loadDefinitions() {
@@ -104,6 +101,31 @@ function describeDefault(field: FieldDefinition) {
   }
 
   return value;
+}
+
+function describeRelationship(field: FieldDefinition) {
+  const related = definitions.value.find((item) => item.key === field.relatedObjectKey);
+  const cardinality = field.relationCardinality?.replaceAll('_', ' ') ?? '';
+
+  return `${cardinality} → ${related?.pluralLabel ?? field.relatedObjectKey}`.trim();
+}
+
+/** The settings of a field that are worth showing, apart from its default tags. */
+function describeRules(field: FieldDefinition): string[] {
+  const isTags = field.type === 'tags';
+
+  return [
+    field.required && 'Required',
+    field.unique && 'Unique',
+    // Tags fields always hold several values.
+    field.multiple && !isTags && 'Multiple values',
+    field.hasPrimary && 'Primary value',
+    field.defaultCurrencyCode,
+    field.relatedObjectKey && describeRelationship(field),
+    field.options && describeFieldOptions(field),
+    isTags && (tagGroupName(field.tagGroupId) ?? 'All tags'),
+    field.defaultValue && `Default: ${describeDefault(field)}`,
+  ].filter((rule): rule is string => Boolean(rule));
 }
 
 function openFieldDialog(object: ObjectDefinition, field: FieldDefinition | null = null) {
@@ -265,48 +287,27 @@ async function removeField(field: FieldDefinition) {
               <td>{{ field.kind }}</td>
               <td>{{ field.dataSource.replaceAll('_', ' ') }}</td>
               <td>
-                <span v-if="field.required">Required</span>
-                <span v-if="field.required && field.unique">·</span>
-                <span v-if="field.unique">Unique</span>
-                <span v-if="field.multiple">Multiple values</span>
-                <span v-if="field.hasPrimary">Primary value</span>
-                <span v-if="field.defaultCurrencyCode">
-                  {{ field.defaultCurrencyCode }}
-                </span>
-                <span v-if="field.defaultValue">Default: {{ describeDefault(field) }}</span>
-                <span v-if="field.relatedObjectKey">
-                  {{ field.relationCardinality?.replaceAll('_', ' ') }} →
-                  {{
-                    definitions.find((item) => item.key === field.relatedObjectKey)
-                      ?.pluralLabel ?? field.relatedObjectKey
-                  }}
-                </span>
-                <span v-if="field.options">
-                  {{ describeFieldOptions(field) }}
-                </span>
-                <span v-if="field.type === 'tags'">
-                  {{ tagGroupName(field.tagGroupId) ?? 'All tags' }}
-                </span>
+                <div class="d-flex flex-wrap align-center ga-1 py-2">
+                  <span v-if="describeRules(field).length">
+                    {{ describeRules(field).join(' · ') }}
+                  </span>
 
-                <span v-if="field.type === 'tags' && field.defaultTagIds.length">
-                  · Default: {{ describeDefaultTags(field) }}
-                </span>
-                <span
-                  v-if="
-                    !field.required &&
-                    !field.unique &&
-                    !field.multiple &&
-                    !field.hasPrimary &&
-                    !field.defaultCurrencyCode &&
-                    !field.defaultValue &&
-                    !field.relatedObjectKey &&
-                    !field.options &&
-                    field.type !== 'tags'
-                  "
-                  class="text-medium-emphasis"
-                >
-                  —
-                </span>
+                  <span v-else class="text-medium-emphasis">—</span>
+
+                  <template v-if="defaultTags(field).length">
+                    <span>· Default:</span>
+
+                    <v-chip
+                      v-for="tag in defaultTags(field)"
+                      :key="tag.id"
+                      :color="tag.color"
+                      size="small"
+                      variant="tonal"
+                    >
+                      {{ tag.name }}
+                    </v-chip>
+                  </template>
+                </div>
               </td>
               <td class="text-right text-no-wrap">
                 <v-tooltip v-if="canEditField(field)" :text="editLabel(field)">
