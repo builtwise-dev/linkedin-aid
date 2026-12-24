@@ -59,7 +59,7 @@ export const hasDefault = ({ type, unique }: Pick<FieldFormValues, 'type' | 'uni
 /** An unchecked checkbox is a value too, so requiring one has no meaning. */
 export const supportsRequired = (type: string) => type !== 'checkbox';
 
-/** Predefined fields are fixed, except for the default tags of a tags field. */
+/** Predefined fields are fixed, except for the group and default tags of a tags field. */
 export const canEditField = (field: FieldDefinition) =>
   field.kind === 'custom' || field.type === 'tags';
 
@@ -101,6 +101,7 @@ export function emptyFieldForm(): FieldFormValues {
     multiple: false,
     hasPrimary: true,
     tagGroupId: '',
+    removeTagsOutsideGroup: false,
     defaultValue: '',
     defaultOptionIds: [],
     defaultTags: [],
@@ -297,13 +298,16 @@ function toEditableInput(form: FieldFormValues) {
   };
 }
 
-export function toUpdateFieldInput(form: FieldFormValues, fieldId: string) {
-  return { fieldId, ...toEditableInput(form) };
-}
-
-/** Input for predefined tags fields, whose default is all that can change. */
-export function toUpdateDefaultInput(form: FieldFormValues, fieldId: string) {
-  return { fieldId, defaultValue: serializeDefault(form) };
+/** The API input of an edited field; of predefined ones, only tag settings can change. */
+export function toUpdateFieldInput(form: FieldFormValues, field: FieldDefinition) {
+  return {
+    fieldId: field.id,
+    ...(field.kind === 'system' ? { defaultValue: serializeDefault(form) } : toEditableInput(form)),
+    ...(field.type === 'tags' && {
+      tagGroupId: form.tagGroupId || null,
+      removeTagsOutsideGroup: Boolean(form.tagGroupId) && form.removeTagsOutsideGroup,
+    }),
+  };
 }
 
 /** A free key for a new field. Renamed fields keep their key, so the name alone may be taken. */

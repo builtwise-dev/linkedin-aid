@@ -52,6 +52,8 @@ export interface FieldFormValues {
   multiple: boolean;
   hasPrimary: boolean;
   tagGroupId: string;
+  /** Take tags outside the group off records; they keep them otherwise. */
+  removeTagsOutsideGroup: boolean;
   /** Default of the types that hold one plain value, as its input shows it. */
   defaultValue: string;
   /** Ids of the default options of a select field. */

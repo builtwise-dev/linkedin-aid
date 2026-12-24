@@ -10,7 +10,6 @@ const props = defineProps<{
   tags: CrmTagOption[];
   tagGroupName?: string | null;
   members: CrmWorkspaceMember[];
-  autofocus?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -71,7 +70,6 @@ function updateValue(value: string | null | undefined) {
     :tag-group-id="form.tagGroupId || null"
     :group-name="tagGroupName"
     label="Default tags"
-    :autofocus="autofocus"
     @update:model-value="emit('update', { defaultTags: $event })"
   />
 
@@ -85,7 +83,6 @@ function updateValue(value: string | null | undefined) {
     density="comfortable"
     hide-details="auto"
     clearable
-    :autofocus="autofocus"
     @update:model-value="emit('update', { defaultOptionIds: $event ? [$event] : [] })"
   />
 
@@ -101,7 +98,6 @@ function updateValue(value: string | null | undefined) {
     multiple
     chips
     closable-chips
-    :autofocus="autofocus"
     @update:model-value="emit('update', { defaultOptionIds: $event })"
   />
 
@@ -113,7 +109,6 @@ function updateValue(value: string | null | undefined) {
     variant="outlined"
     density="comfortable"
     hide-details="auto"
-    :autofocus="autofocus"
     @update:model-value="updateValue"
   />
 
@@ -126,7 +121,6 @@ function updateValue(value: string | null | undefined) {
     density="comfortable"
     hide-details="auto"
     clearable
-    :autofocus="autofocus"
     @update:model-value="updateValue"
   />
 
@@ -140,7 +134,6 @@ function updateValue(value: string | null | undefined) {
     variant="outlined"
     density="comfortable"
     hide-details="auto"
-    :autofocus="autofocus"
     @update:model-value="updateValue"
     @blur="emit('blur')"
   />
@@ -158,7 +151,6 @@ function updateValue(value: string | null | undefined) {
     density="comfortable"
     hide-details="auto"
     clearable
-    :autofocus="autofocus"
     @update:model-value="updateValue"
     @blur="emit('blur')"
   />

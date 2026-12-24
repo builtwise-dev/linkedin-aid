@@ -1,7 +1,0 @@
-mutation UpdateCrmFieldDefault($workspaceId: String!, $input: UpdateCrmFieldDefaultInput!) {
-  updateCrmFieldDefault(workspaceId: $workspaceId, input: $input) {
-    id
-    defaultValue
-    defaultTagIds
-  }
-}

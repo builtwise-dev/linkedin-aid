@@ -1,0 +1,5 @@
+query CrmFieldTagGroupImpact($workspaceId: String!, $fieldId: String!, $tagGroupId: String!) {
+  crmFieldTagGroupImpact(workspaceId: $workspaceId, fieldId: $fieldId, tagGroupId: $tagGroupId) {
+    recordCount
+  }
+}

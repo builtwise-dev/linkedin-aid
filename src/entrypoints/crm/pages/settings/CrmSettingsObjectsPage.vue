@@ -113,7 +113,7 @@ function openFieldDialog(object: ObjectDefinition, field: FieldDefinition | null
 }
 
 function editLabel(field: FieldDefinition) {
-  return field.kind === 'system' ? 'Edit default tags' : 'Edit field';
+  return field.kind === 'system' ? 'Edit tag settings' : 'Edit field';
 }
 
 async function onFieldSaved() {

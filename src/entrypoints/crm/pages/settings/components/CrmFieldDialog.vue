@@ -2,9 +2,10 @@
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { gql, type DocumentNode } from '@apollo/client';
 import { useMutation } from '@vue/apollo-composable';
+import { apolloClient } from '@/graphql/client';
 import createFieldSource from '@/graphql/operations/create-crm-field.graphql?raw';
 import updateFieldSource from '@/graphql/operations/update-crm-field.graphql?raw';
-import updateFieldDefaultSource from '@/graphql/operations/update-crm-field-default.graphql?raw';
+import tagGroupImpactSource from '@/graphql/operations/crm-field-tag-group-impact.graphql?raw';
 import type { CrmTagOption } from '@/components/crm/CrmTagsInput.vue';
 import { useSnackbar } from '@/composables/useSnackbar';
 import type { CrmWorkspaceMember } from '@/composables/crm/useCrmWorkspaces';
@@ -21,7 +22,6 @@ import {
   supportsRequired,
   supportsUnique,
   toCreateFieldInput,
-  toUpdateDefaultInput,
   toUpdateFieldInput,
   validateFieldForm,
 } from '@/helpers/crm-field-form-helper';
@@ -56,13 +56,11 @@ const { errorText } = useSnackbar();
 
 const createField = useMutation(gql(createFieldSource) as DocumentNode);
 const updateField = useMutation(gql(updateFieldSource) as DocumentNode);
-const updateFieldDefault = useMutation(gql(updateFieldDefaultSource) as DocumentNode);
+const tagGroupImpactQuery = gql(tagGroupImpactSource) as DocumentNode;
 
-const saving = computed(
-  () => createField.loading.value || updateField.loading.value || updateFieldDefault.loading.value,
-);
+const saving = computed(() => createField.loading.value || updateField.loading.value);
 
-/** Of predefined fields, only the default tags of a tags field can change. */
+/** Of predefined fields, only the group and default tags of a tags field can change. */
 const isSystemField = computed(() => props.field?.kind === 'system');
 
 const form = reactive<FieldFormValues>(emptyFieldForm());
@@ -155,11 +153,57 @@ const tagGroupName = computed(
   () => props.tagGroups.find((group) => group.id === form.tagGroupId)?.name ?? null,
 );
 
-/** Default tags follow the field's group, so changing the group drops them. */
+/** Default tags follow the field's group, so existing tags of other groups are dropped. */
 function changeTagGroup(groupId: string) {
   form.tagGroupId = groupId;
-  form.defaultTags = [];
+  form.removeTagsOutsideGroup = false;
+  if (!groupId) return;
+
+  form.defaultTags = form.defaultTags.filter(
+    (choice) =>
+      !('id' in choice) ||
+      props.tags.some((tag) => tag.id === choice.id && tag.groupId === groupId),
+  );
 }
+
+// Records may have tags outside the chosen group, which can stay or go.
+
+const outsideTagRecords = ref(0);
+const checkingOutsideTags = ref(false);
+
+watch([isOpen, () => form.tagGroupId], async ([open, tagGroupId], _previous, onCleanup) => {
+  outsideTagRecords.value = 0;
+  checkingOutsideTags.value = false;
+
+  const { field, workspaceId } = props;
+  if (!open || !tagGroupId || field?.type !== 'tags') return;
+
+  let outdated = false;
+  onCleanup(() => (outdated = true));
+
+  checkingOutsideTags.value = true;
+  try {
+    const result = await apolloClient.query<{ crmFieldTagGroupImpact: { recordCount: number } }>({
+      query: tagGroupImpactQuery,
+      variables: { workspaceId, fieldId: field.id, tagGroupId },
+      fetchPolicy: 'network-only',
+    });
+    if (!outdated) outsideTagRecords.value = result.data?.crmFieldTagGroupImpact.recordCount ?? 0;
+  } catch (error) {
+    // Saving still works: records keep their tags unless removal is chosen.
+    if (!outdated) {
+      saveError.value = errorText(error, 'Could not check which records have other tags.');
+    }
+  } finally {
+    if (!outdated) checkingOutsideTags.value = false;
+  }
+});
+
+const outsideTagsMessage = computed(() => {
+  const count = outsideTagRecords.value;
+  const records = count === 1 ? '1 record has' : `${count} records have`;
+  return `${records} tags outside “${tagGroupName.value ?? 'this group'}”`;
+});
 
 // Relationships
 
@@ -224,7 +268,7 @@ async function focusFirstError() {
 }
 
 async function save() {
-  if (saving.value) return;
+  if (saving.value || checkingOutsideTags.value) return;
 
   submitted.value = true;
   saveError.value = '';
@@ -234,18 +278,11 @@ async function save() {
   }
 
   try {
-    if (props.field && isSystemField.value) {
-      await updateFieldDefault.mutate({
-        variables: {
-          workspaceId: props.workspaceId,
-          input: toUpdateDefaultInput(form, props.field.id),
-        },
-      });
-    } else if (props.field) {
+    if (props.field) {
       await updateField.mutate({
         variables: {
           workspaceId: props.workspaceId,
-          input: toUpdateFieldInput(form, props.field.id),
+          input: toUpdateFieldInput(form, props.field),
         },
       });
     } else if (props.object) {
@@ -278,7 +315,7 @@ async function save() {
           </v-alert>
 
           <p v-if="isSystemField" class="text-body-medium text-medium-emphasis">
-            This field is predefined, so only its default tags can change.
+            This field is predefined, so only its tag settings can change.
           </p>
 
           <template v-else>
@@ -355,19 +392,42 @@ async function save() {
               hide-details
               @update:model-value="$event && (form.currencyCode = $event)"
             />
-
-            <v-select
-              v-else-if="!field && form.type === 'tags'"
-              :model-value="form.tagGroupId"
-              :items="tagGroupItems"
-              label="Available tags"
-              hint="Choose all tags or limit this field to one group."
-              variant="outlined"
-              density="comfortable"
-              persistent-hint
-              @update:model-value="changeTagGroup"
-            />
           </template>
+
+          <v-select
+            v-if="form.type === 'tags'"
+            :model-value="form.tagGroupId"
+            :items="tagGroupItems"
+            :loading="checkingOutsideTags"
+            label="Available tags"
+            hint="Choose all tags or limit this field to one group."
+            variant="outlined"
+            density="comfortable"
+            persistent-hint
+            @update:model-value="changeTagGroup"
+          />
+
+          <v-radio-group
+            v-if="outsideTagRecords"
+            :model-value="form.removeTagsOutsideGroup ? 'remove' : 'keep'"
+            :label="outsideTagsMessage"
+            density="compact"
+            hide-details
+            @update:model-value="form.removeTagsOutsideGroup = $event === 'remove'"
+          >
+            <v-radio value="keep" label="Keep them on these records" />
+            <v-radio value="remove" label="Remove them from these records" />
+          </v-radio-group>
+
+          <v-alert
+            v-if="outsideTagRecords && form.removeTagsOutsideGroup"
+            type="warning"
+            variant="tonal"
+            density="compact"
+          >
+            Saving takes these tags off the records, which can’t be undone. The tags themselves stay
+            in your workspace.
+          </v-alert>
 
           <CrmFieldDefaultInput
             v-if="hasDefault(form)"
@@ -377,7 +437,6 @@ async function save() {
             :tags="tags"
             :tag-group-name="tagGroupName"
             :members="members"
-            :autofocus="isSystemField"
             @update="Object.assign(form, $event)"
             @blur="leaveInput('defaultValue')"
           />
@@ -434,7 +493,7 @@ async function save() {
           <v-spacer />
           <v-btn variant="text" :disabled="saving" @click="isOpen = false">Cancel</v-btn>
 
-          <v-btn type="submit" color="primary" :loading="saving">
+          <v-btn type="submit" color="primary" :loading="saving" :disabled="checkingOutsideTags">
             {{ field ? 'Save' : 'Add field' }}
           </v-btn>
         </v-card-actions>
