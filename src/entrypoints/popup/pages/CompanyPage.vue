@@ -4,6 +4,7 @@ import { useAuth } from '@/composables/useAuth';
 import {
   useCrmCompaniesMutations,
   useCrmCompanySavedStatus,
+  type SaveCrmCompanyInput,
 } from '@/composables/crm/useCrmCompanies';
 import { useCompanies } from '@/composables/useCompanies';
 import { useLeads } from '@/composables/useLeads';
@@ -11,6 +12,7 @@ import { usePersonas } from '@/composables/usePersonas';
 import { useSearchSessions } from '@/composables/useSearchSessions';
 import { getPersonaSearchIdFromUrn } from '@/helpers/urn';
 import { getDisplayImageUrl } from '@/helpers/image-helper';
+import { getCompanyChanges } from '@/helpers/crm-changes-helper';
 import { getCompanyDetails } from '@/helpers/crm-company-helper';
 import { organizationUrnFromSalesUrn } from '@/helpers/crm-person-helper';
 import CompanyPreview from '@/components/companies/CompanyPreview.vue';
@@ -21,6 +23,7 @@ import AppCopyButton from '@/components/ui/AppCopyButton.vue';
 import AppDivider from '@/components/ui/AppDivider.vue';
 import AppSelect from '@/components/ui/AppSelect.vue';
 import BulkCopyModal from '@/components/modals/BulkCopyModal.vue';
+import CrmChangesDialog from '@/components/crm-indicators/CrmChangesDialog.vue';
 import CrmSaveControl from '@/components/crm-indicators/CrmSaveControl.vue';
 import { usePopupConfirm } from '@/entrypoints/popup/composables/usePopupConfirm';
 
@@ -57,6 +60,8 @@ const crmCompanyUrn = computed(() =>
 const {
   isSaved: apiCompanyIsSaved,
   recordId: savedCompanyId,
+  record: savedCompany,
+  refetch: refetchCompanyStatus,
   loading: companyStatusLoading,
   error: companyStatusError,
 } = useCrmCompanySavedStatus(
@@ -75,26 +80,37 @@ const crmCompanySaved = computed(
 const validWebUrl = (value?: string | null) =>
   value && /^https?:\/\//i.test(value) ? value : undefined;
 
-const saveCurrentCompany = async () => {
+const saveInput = computed((): SaveCrmCompanyInput | null => {
   const company = currentUrlCompany.value;
   const name = company?.main?.name;
   const linkedinUrn = crmCompanyUrn.value;
-  if (!company || !name || !linkedinUrn || !user.value) return;
+  if (!company || !name || !linkedinUrn) return null;
+
+  return {
+    linkedinUrn,
+    name,
+    profileUrl: validWebUrl(company.profileUrl || company.main?.flagshipCompanyUrl),
+    ...getCompanyDetails(company),
+    logoUrl: validWebUrl(getDisplayImageUrl(company.main?.companyPictureDisplayImage as any)),
+  };
+});
+
+const showChanges = ref(false);
+const changes = computed(() =>
+  crmCompanySaved.value && savedCompany.value && saveInput.value
+    ? getCompanyChanges(savedCompany.value, saveInput.value)
+    : [],
+);
+
+const saveCurrentCompany = async () => {
+  const company = currentUrlCompany.value;
+  const input = saveInput.value;
+  if (!company || !input || !user.value) return;
 
   saveMessage.value = '';
   saveError.value = false;
   try {
-    const result = await saveCompany({
-      variables: {
-        input: {
-          linkedinUrn,
-          name,
-          profileUrl: validWebUrl(company.profileUrl || company.main?.flagshipCompanyUrl),
-          ...getCompanyDetails(company),
-          logoUrl: validWebUrl(getDisplayImageUrl(company.main?.companyPictureDisplayImage as any)),
-        },
-      },
-    });
+    const result = await saveCompany({ variables: { input } });
     savedByMutationUrn.value = company.entityUrn;
     savedByMutationId.value = result?.data?.saveCompany.id || null;
     locallyRemovedCompanyUrn.value = null;
@@ -103,7 +119,13 @@ const saveCurrentCompany = async () => {
     saveError.value = true;
     saveMessage.value =
       error instanceof Error ? error.message : 'Could not save this company to CRM.';
+    return;
+  } finally {
+    showChanges.value = false;
   }
+
+  // Compare with what is saved now; a failed lookup shows as the status error.
+  await refetchCompanyStatus()?.catch(() => undefined);
 };
 
 const removeCurrentCompany = async () => {
@@ -258,9 +280,11 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
             :status-error="companyStatusError?.message || ''"
             :message="saveMessage"
             :message-error="saveError"
+            :changes="changes"
             class="mt-3"
             @save="saveCurrentCompany"
             @unsave="removeCurrentCompany"
+            @review="showChanges = true"
           />
         </template>
       </CompanyPreview>
@@ -309,6 +333,17 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
     <div v-else class="no-data">
       No company collected yet. Navigate to a Sales Navigator company profile to collect data.
     </div>
+
+    <CrmChangesDialog
+      v-if="currentUrlCompany && showChanges"
+      v-model:show="showChanges"
+      :changes="changes"
+      :captured-at="currentUrlCompany.updatedAt"
+      :record-updated-at="savedCompany?.updatedAt"
+      :saving="savingCompany"
+      note="Updating also refreshes the logo."
+      @update="saveCurrentCompany"
+    />
 
     <BulkCopyModal
       v-if="showBulkCopyModal"

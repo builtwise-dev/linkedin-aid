@@ -90,11 +90,12 @@ export function useCrmCompaniesMutations() {
   };
 }
 
-interface SavedCompany {
-  id: string;
-  linkedinUrn: string;
-  isTracked: boolean;
-}
+/** A saved company with the values that LinkedIn fills. */
+export type SavedCrmCompany = Pick<
+  CrmCompany,
+  'id' | 'linkedinUrn' | 'isTracked' | 'name' | 'profileUrl' | 'manualProperties' | 'updatedAt'
+> &
+  Pick<CrmCompany, keyof SaveCrmCompanyDetails>;
 
 interface LookupVariables {
   linkedinUrn: string;
@@ -104,7 +105,7 @@ export function useCrmCompanySavedStatus(
   linkedinUrn: MaybeRefOrGetter<string | undefined>,
   enabled: MaybeRefOrGetter<boolean>,
 ) {
-  const query = useQuery<{ company: SavedCompany | null }, LookupVariables>(
+  const query = useQuery<{ company: SavedCrmCompany | null }, LookupVariables>(
     gql(companyStatusSource) as DocumentNode,
     {
       variables: computed(() => ({ linkedinUrn: toValue(linkedinUrn) || '' })),
@@ -117,6 +118,8 @@ export function useCrmCompanySavedStatus(
     // A company known only from someone's job history still has to be saved.
     isSaved: computed(() => !!query.result.value?.company?.isTracked),
     recordId: computed(() => query.result.value?.company?.id),
+    record: computed(() => query.result.value?.company ?? null),
+    refetch: query.refetch,
     loading: query.loading,
     error: query.error,
   };

@@ -11,6 +11,7 @@ export interface CrmPersonPosition {
   /** The link may lead to the wrong company, which a member has to check. */
   needsCompanyCheck?: boolean;
   location?: string | null;
+  description?: string | null;
   startYear?: number | null;
   startMonth?: number | null;
   endYear?: number | null;

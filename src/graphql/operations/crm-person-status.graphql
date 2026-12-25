@@ -3,5 +3,40 @@ query CrmPersonStatus($linkedinMemberId: String, $salesNavigatorId: String) {
     id
     linkedinMemberId
     salesNavigatorId
+    profileUrl
+    firstName
+    lastName
+    headline
+    summary
+    location
+    currentTitle
+    skills
+    languages
+    isPremium
+    isOpenLink
+    isJobSeeker
+    manualProperties
+    positions {
+      id
+      linkedinPositionId
+      title
+      companyName
+      companyLinkedinUrn
+      location
+      description
+      startYear
+      startMonth
+      endYear
+      endMonth
+      isCurrent
+    }
+    educations {
+      id
+      linkedinEducationId
+      schoolName
+      degree
+      fieldsOfStudy
+    }
+    updatedAt
   }
 }

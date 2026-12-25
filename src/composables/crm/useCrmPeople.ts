@@ -117,11 +117,29 @@ export function useCrmPeopleMutations() {
   };
 }
 
-interface SavedPerson {
-  id: string;
-  linkedinMemberId?: string | null;
-  salesNavigatorId?: string | null;
-}
+/** A saved person with the values that LinkedIn fills. */
+export type SavedCrmPerson = Pick<
+  CrmPerson,
+  | 'id'
+  | 'linkedinMemberId'
+  | 'salesNavigatorId'
+  | 'profileUrl'
+  | 'firstName'
+  | 'lastName'
+  | 'headline'
+  | 'summary'
+  | 'location'
+  | 'currentTitle'
+  | 'skills'
+  | 'languages'
+  | 'isPremium'
+  | 'isOpenLink'
+  | 'isJobSeeker'
+  | 'manualProperties'
+  | 'positions'
+  | 'educations'
+  | 'updatedAt'
+>;
 
 /**
  * Looks up whether a LinkedIn member is saved in the CRM by their stable IDs,
@@ -140,7 +158,7 @@ export function useCrmPersonStatus(
   });
 
   const query = useQuery<
-    { person: SavedPerson | null },
+    { person: SavedCrmPerson | null },
     { linkedinMemberId: string | null; salesNavigatorId: string | null }
   >(gql(personStatusSource) as DocumentNode, {
     variables,
@@ -155,6 +173,8 @@ export function useCrmPersonStatus(
   return {
     isSaved: computed(() => !!query.result.value?.person),
     recordId: computed(() => query.result.value?.person?.id),
+    record: computed(() => query.result.value?.person ?? null),
+    refetch: query.refetch,
     loading: query.loading,
     error: query.error,
   };

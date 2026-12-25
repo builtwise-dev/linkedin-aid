@@ -3,5 +3,29 @@ query CrmSavedCompanyStatus($linkedinUrn: String!) {
     id
     linkedinUrn
     isTracked
+    name
+    profileUrl
+    industry
+    website
+    description
+    location
+    employeeCountRange
+    employeeCount
+    companyType
+    specialties
+    headquarters
+    yearFounded
+    revenueRange {
+      min
+      max
+      currency
+    }
+    employeeGrowth {
+      timespan
+      percentage
+    }
+    decisionMakerCount
+    manualProperties
+    updatedAt
   }
 }

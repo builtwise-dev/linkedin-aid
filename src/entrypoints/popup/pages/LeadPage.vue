@@ -6,6 +6,8 @@ import { useDataStore } from '@/store/data-store';
 import { useCrmPeopleMutations, useCrmPersonStatus } from '@/composables/crm/useCrmPeople';
 import { buildSavePersonInput, getLeadPersonIds } from '@/helpers/crm-person-helper';
 import { outdatedPrimaryCompany } from '@/helpers/crm-company-relationship-helper';
+import { getPersonChanges } from '@/helpers/crm-changes-helper';
+import CrmChangesDialog from '@/components/crm-indicators/CrmChangesDialog.vue';
 import CrmSaveControl from '@/components/crm-indicators/CrmSaveControl.vue';
 import LeadPreview from '../../../components/leads/LeadPreview.vue';
 import { usePopupConfirm } from '@/entrypoints/popup/composables/usePopupConfirm';
@@ -28,6 +30,8 @@ const savedByMutationId = ref<string | null>(null);
 const {
   isSaved: apiIsSaved,
   recordId: personId,
+  record: savedPerson,
+  refetch: refetchStatus,
   loading: statusLoading,
   error: statusError,
 } = useCrmPersonStatus(
@@ -42,6 +46,22 @@ const crmSaved = computed(
   () => isSaved.value && locallyRemovedUrn.value !== currentUrlLead.value?.entityUrn,
 );
 
+const saveInput = computed(() =>
+  currentUrlLead.value
+    ? buildSavePersonInput(currentUrlLead.value, {
+        relations: leadPositionRelationsMap.value,
+        companies: companiesMap.value,
+      })
+    : null,
+);
+
+const showChanges = ref(false);
+const changes = computed(() =>
+  crmSaved.value && savedPerson.value && saveInput.value
+    ? getPersonChanges(savedPerson.value, saveInput.value)
+    : [],
+);
+
 const saveCurrentLead = async () => {
   const lead = currentUrlLead.value;
   if (!lead || !user.value) return;
@@ -50,10 +70,7 @@ const saveCurrentLead = async () => {
   saveError.value = false;
   saveWarning.value = false;
 
-  const input = buildSavePersonInput(lead, {
-    relations: leadPositionRelationsMap.value,
-    companies: companiesMap.value,
-  });
+  const input = saveInput.value;
   if (!input) {
     saveError.value = true;
     saveMessage.value = 'Open the full lead profile so it can be identified, then try again.';
@@ -76,7 +93,13 @@ const saveCurrentLead = async () => {
     saveError.value = true;
     saveMessage.value =
       error instanceof Error ? error.message : 'Could not save this person to CRM.';
+    return;
+  } finally {
+    showChanges.value = false;
   }
+
+  // Compare with what is saved now; a failed lookup shows as the status error.
+  await refetchStatus()?.catch(() => undefined);
 };
 
 const removeCurrentLead = async () => {
@@ -123,9 +146,22 @@ const removeCurrentLead = async () => {
       :message="saveMessage"
       :message-error="saveError"
       :message-warning="saveWarning"
+      :changes="changes"
       class="mb-2"
       @save="saveCurrentLead"
       @unsave="removeCurrentLead"
+      @review="showChanges = true"
+    />
+
+    <CrmChangesDialog
+      v-if="currentUrlLead && showChanges"
+      v-model:show="showChanges"
+      :changes="changes"
+      :captured-at="currentUrlLead.updatedAt"
+      :record-updated-at="savedPerson?.updatedAt"
+      :saving="savingPerson"
+      note="Updating also refreshes the photo and fills in missing details of the companies."
+      @update="saveCurrentLead"
     />
 
     <LeadPreview v-if="currentUrlLead" :lead="currentUrlLead" />

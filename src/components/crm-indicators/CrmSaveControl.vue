@@ -5,6 +5,7 @@ import identicon from '@dicebear/styles/identicon.json' with { type: 'json' };
 import IconTrash from '@/components/icons/IconTrash.vue';
 import { useCrmWorkspaces } from '@/composables/crm/useCrmWorkspaces';
 import { popupWorkspaceIdKey } from '@/entrypoints/popup/context/workspace-context';
+import type { CrmChange } from '@/helpers/crm-changes-helper';
 
 interface Props {
   authenticated: boolean;
@@ -17,6 +18,8 @@ interface Props {
   message?: string;
   messageError?: boolean;
   messageWarning?: boolean;
+  /** What differs between LinkedIn and the saved record. */
+  changes?: readonly CrmChange[];
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -24,6 +27,7 @@ const props = withDefaults(defineProps<Props>(), {
   message: '',
   messageError: false,
   messageWarning: false,
+  changes: () => [],
 });
 
 const { workspaces } = useCrmWorkspaces({ enabled: computed(() => props.authenticated) });
@@ -49,6 +53,26 @@ const canUpdate = computed(
   () => props.authenticated && props.saved && !isLoading.value && !props.statusError,
 );
 
+const notice = computed(() => {
+  if (!canUpdate.value || !props.changes.length) return null;
+
+  const applied = props.changes.filter((change) => !change.kept);
+  if (!applied.length) {
+    return { text: 'LinkedIn differs from your edits', highlighted: false };
+  }
+
+  const count = `${applied.length} ${applied.length === 1 ? 'change' : 'changes'}`;
+  return applied.some((change) => change.important)
+    ? { text: `Update available · ${count}`, highlighted: true }
+    : { text: `Minor update available · ${count}`, highlighted: false };
+});
+
+// An update replaces saved values, so what changes is shown before it.
+const requestUpdate = () => {
+  if (props.changes.length) emit('review');
+  else emit('save');
+};
+
 const saveButtonLabel = computed(() => {
   if (props.authLoading) return 'Checking sign-in…';
   if (!props.authenticated) return 'Sign in to save';
@@ -59,7 +83,7 @@ const saveButtonLabel = computed(() => {
   return 'Save';
 });
 
-defineEmits<{ save: []; unsave: [] }>();
+const emit = defineEmits<{ save: []; unsave: []; review: [] }>();
 </script>
 
 <template>
@@ -96,6 +120,18 @@ defineEmits<{ save: []; unsave: [] }>();
           </span>
         </div>
 
+        <button
+          v-if="notice"
+          type="button"
+          class="changes-notice"
+          :class="{ highlighted: notice.highlighted }"
+          @click="$emit('review')"
+        >
+          <span class="changes-dot" aria-hidden="true" />
+          <span>{{ notice.text }}</span>
+          <span class="changes-link">View</span>
+        </button>
+
         <div class="crm-control-actions">
           <button
             type="button"
@@ -115,7 +151,7 @@ defineEmits<{ save: []; unsave: [] }>();
             class="update-button"
             :disabled="!canUpdate"
             title="Update the CRM record with the latest LinkedIn data"
-            @click="$emit('save')"
+            @click="requestUpdate"
           >
             Update
           </button>
@@ -197,6 +233,55 @@ defineEmits<{ save: []; unsave: [] }>();
 
 .crm-control-state {
   margin-bottom: 8px;
+}
+
+.changes-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 6px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #475569;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.changes-notice:hover {
+  border-color: #94a3b8;
+}
+
+.changes-notice:focus-visible {
+  outline: 2px solid #0a66c2;
+  outline-offset: 2px;
+}
+
+.changes-notice.highlighted {
+  border-color: #f0d58c;
+  background: #fff8e6;
+  color: #875900;
+  font-weight: 600;
+}
+
+.changes-notice.highlighted:hover {
+  border-color: #d9a520;
+}
+
+.changes-dot {
+  flex: 0 0 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.changes-link {
+  margin-left: auto;
+  font-weight: 600;
+  text-decoration: underline;
 }
 
 .crm-control-actions {
