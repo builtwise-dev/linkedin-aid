@@ -11,6 +11,7 @@ import { usePersonas } from '@/composables/usePersonas';
 import { useSearchSessions } from '@/composables/useSearchSessions';
 import { getPersonaSearchIdFromUrn } from '@/helpers/urn';
 import { getDisplayImageUrl } from '@/helpers/image-helper';
+import { getCompanyDetails } from '@/helpers/crm-company-helper';
 import { organizationUrnFromSalesUrn } from '@/helpers/crm-person-helper';
 import CompanyPreview from '@/components/companies/CompanyPreview.vue';
 import LeadPreviewList from '@/components/leads/LeadPreviewList.vue';
@@ -89,11 +90,7 @@ const saveCurrentCompany = async () => {
           linkedinUrn,
           name,
           profileUrl: validWebUrl(company.profileUrl || company.main?.flagshipCompanyUrl),
-          industry: company.main?.industry,
-          website: validWebUrl(company.main?.website),
-          description: company.main?.description,
-          location: company.main?.location,
-          employeeCountRange: company.extra?.employeeCountRange,
+          ...getCompanyDetails(company),
           logoUrl: validWebUrl(getDisplayImageUrl(company.main?.companyPictureDisplayImage as any)),
         },
       },

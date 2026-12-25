@@ -7,7 +7,7 @@ import { getCrmFieldTypeOption } from '@/constants/crm-field-types';
 import {
   createFilterRule,
   fieldKind,
-  formatFieldValue,
+  formatRecordField,
   isEditedByHand,
   relatedRecords,
   type CrmViewField,
@@ -680,12 +680,12 @@ async function deleteView() {
             :record="item"
             :field="field"
             :value="item[field.key]"
-            :formatted="formatFieldValue(item[field.key], field)"
+            :formatted="formatRecordField(item, field)"
           >
             <CrmFieldCell
               :field="field"
               :value="item[field.key]"
-              :formatted="formatFieldValue(item[field.key], field)"
+              :formatted="formatRecordField(item, field)"
               :related="relatedRecords(item, field)"
               :edited-by-hand="isEditedByHand(item, field)"
               @update="onUpdateRecordField?.(String(item.id), field.key, $event)"

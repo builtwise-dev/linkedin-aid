@@ -32,6 +32,12 @@ export interface CrmRelatedRecord {
  */
 export const RELATED_RECORDS = '$related';
 
+/**
+ * View record property with ready texts per field key, for values that views
+ * filter and sort by a number but show in more detail.
+ */
+export const FORMATTED_VALUES = '$formatted';
+
 /** View record property with the keys of the fields a member edited by hand. */
 export const MANUAL_FIELDS = '$manual';
 
@@ -387,4 +393,10 @@ export function formatFieldValue(value: unknown, field: CrmViewField): string {
   if (kind === 'boolean') return value ? 'Yes' : 'No';
 
   return textValue(value);
+}
+
+/** The text a view shows for a field of a record. */
+export function formatRecordField(record: CrmViewRecord, field: CrmViewField): string {
+  const texts = record[FORMATTED_VALUES] as Record<string, string> | undefined;
+  return texts?.[field.key] || formatFieldValue(record[field.key], field);
 }

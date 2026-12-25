@@ -24,6 +24,16 @@ mutation UpdateCompanyField($companyId: String!, $fieldKey: String!, $value: Str
     headquarters
     employeeCount
     yearFounded
+    revenueRange {
+      min
+      max
+      currency
+    }
+    employeeGrowth {
+      timespan
+      percentage
+    }
+    decisionMakerCount
     foundationDate
     leadSource
     labels

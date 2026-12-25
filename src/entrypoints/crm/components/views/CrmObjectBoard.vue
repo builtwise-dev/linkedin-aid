@@ -5,7 +5,7 @@ import CrmBoardCard from '@/components/crm/board/CrmBoardCard.vue';
 import CrmBoardColumn from '@/components/crm/board/CrmBoardColumn.vue';
 import {
   fieldOptions,
-  formatFieldValue,
+  formatRecordField,
   relatedRecordIcon,
   relatedRecords,
   type CrmViewField,
@@ -171,7 +171,7 @@ function visibleCardFields(record: CrmViewRecord) {
 
               <dd
                 class="text-body-medium text-truncate"
-                :title="formatFieldValue(record[field.key], field)"
+                :title="formatRecordField(record, field)"
               >
                 <CrmRelatedRecords
                   v-if="relatedRecords(record, field).length"
@@ -179,7 +179,7 @@ function visibleCardFields(record: CrmViewRecord) {
                   :icon="relatedRecordIcon(field)!"
                 />
 
-                <template v-else>{{ formatFieldValue(record[field.key], field) }}</template>
+                <template v-else>{{ formatRecordField(record, field) }}</template>
               </dd>
             </template>
           </dl>

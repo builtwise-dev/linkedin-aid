@@ -1,11 +1,14 @@
 import { getEffectivePositions, getLeadAvatarUrl } from '@/helpers/lead-helper';
+import { getCompanyDetails } from '@/helpers/crm-company-helper';
 import { getDisplayImageUrl, isImageExpired } from '@/helpers/image-helper';
+import { trimmedText, uniqueTexts } from '@/helpers/text-helper';
 import type { DisplayImage } from '@/types/linkedin/common';
 import type { Lead } from '@/types/linkedin/lead/lead';
 import type { Company } from '@/types/linkedin/company/company';
 import type { Position } from '@/types/linkedin/lead/salesApiProfiles';
 import type { DecoratedPosition } from '@/types/linkedin/search/salesApiLeadSearch';
 import type { OptionalDeepReadonly } from '@/types/common';
+import type { SaveCrmCompanyDetails } from '@/composables/crm/useCrmCompanies';
 import type {
   SaveCrmPersonEducationInput,
   SaveCrmPersonInput,
@@ -76,12 +79,6 @@ export function getLeadPersonIds(lead: ReadonlyLead): LinkedInPersonIds {
 const webUrl = (value?: string | null) =>
   value && /^https?:\/\//i.test(value) ? value : undefined;
 
-const text = (value?: string | null) => value?.trim() || undefined;
-
-const uniqueTexts = (values: ReadonlyArray<string | null | undefined>) => [
-  ...new Set(values.map((value) => value?.trim()).filter((value): value is string => !!value)),
-];
-
 /**
  * Positions of a lead, with companies assigned by hand in place of the ones
  * LinkedIn lists. Search results only have the current positions.
@@ -96,19 +93,43 @@ function leadPositions(lead: ReadonlyLead, context: LeadPositionContext): LeadPo
   return listed.filter((position) => position.posId !== undefined && position.posId !== null);
 }
 
+/** The lead's positions that LinkedIn lists at a company. */
+const positionsAt = (urn: string, lead: ReadonlyLead) =>
+  [...(lead.main?.positions ?? []), ...(lead.searchResult?.currentPositions ?? [])].filter(
+    (item) => (item.companyUrn || item.companyUrnResolutionResult?.entityUrn) === urn,
+  );
+
+/** What is known about a company: from its captured page, else from positions that list it. */
+function positionCompanyDetails(
+  urn: string,
+  lead: ReadonlyLead,
+  context: LeadPositionContext,
+): SaveCrmCompanyDetails | undefined {
+  const captured = context.companies[urn];
+  const details: SaveCrmCompanyDetails = captured ? getCompanyDetails(captured) : {};
+
+  for (const { companyUrnResolutionResult: listed } of positionsAt(urn, lead)) {
+    if (!listed) continue;
+
+    details.industry ??= trimmedText(listed.industry?.slice(0, 300));
+    if ('location' in listed) {
+      details.location ??= trimmedText(listed.location?.slice(0, 300));
+    }
+  }
+
+  return Object.values(details).some((value) => value !== undefined) ? details : undefined;
+}
+
 /** The company's logo: from its captured page, else from a position that lists it. */
 function companyLogoUrl(urn: string | undefined, lead: ReadonlyLead, context: LeadPositionContext) {
   if (!urn) return undefined;
 
-  const listed = [
-    ...(lead.main?.positions ?? []),
-    ...(lead.searchResult?.currentPositions ?? []),
-  ].filter((item) => (item.companyUrn || item.companyUrnResolutionResult?.entityUrn) === urn);
-
   // LinkedIn's image links expire, so an old capture may only have a dead one.
   return [
     context.companies[urn]?.main?.companyPictureDisplayImage,
-    ...listed.map((item) => item.companyUrnResolutionResult?.companyPictureDisplayImage),
+    ...positionsAt(urn, lead).map(
+      (item) => item.companyUrnResolutionResult?.companyPictureDisplayImage,
+    ),
   ]
     .map((image) => webUrl(getDisplayImageUrl(image as DisplayImage | undefined)))
     .find((url) => url && !isImageExpired(url));
@@ -116,17 +137,13 @@ function companyLogoUrl(urn: string | undefined, lead: ReadonlyLead, context: Le
 
 function positionCompany(position: LeadPosition, lead: ReadonlyLead, context: LeadPositionContext) {
   const urn = position.companyUrn || position.companyUrnResolutionResult?.entityUrn;
-  let name = text(position.companyName) ?? text(position.companyUrnResolutionResult?.name);
+  let name =
+    trimmedText(position.companyName) ?? trimmedText(position.companyUrnResolutionResult?.name);
 
   // An assigned company that was never captured has its name only in the
   // position it was picked from.
   if (position.isManuallyLinked && urn && !context.companies[urn]?.main?.name) {
-    const listed = [
-      ...(lead.main?.positions ?? []),
-      ...(lead.searchResult?.currentPositions ?? []),
-    ].find((item) => (item.companyUrn || item.companyUrnResolutionResult?.entityUrn) === urn);
-
-    name = text(listed?.companyName) ?? name;
+    name = trimmedText(positionsAt(urn, lead)[0]?.companyName) ?? name;
   }
 
   return {
@@ -135,7 +152,8 @@ function positionCompany(position: LeadPosition, lead: ReadonlyLead, context: Le
     // and the position may still have the page name of the one it replaced.
     pageName: position.isManuallyLinked
       ? undefined
-      : text(position.companyUrnResolutionResult?.name),
+      : trimmedText(position.companyUrnResolutionResult?.name),
+    urn,
     linkedinUrn: organizationUrnFromSalesUrn(urn),
     logoUrl: companyLogoUrl(urn, lead, context),
   };
@@ -149,9 +167,9 @@ function leadEducations(lead: ReadonlyLead): SaveCrmPersonEducationInput[] | und
     .filter((education) => education.eduId !== undefined && education.eduId !== null)
     .map((education) => ({
       linkedinEducationId: String(education.eduId),
-      schoolName: text(education.schoolName || education.schoolResolutionResult?.name),
-      schoolLinkedinUrn: text(education.schoolResolutionResult?.entityUrn),
-      degree: text(education.degree),
+      schoolName: trimmedText(education.schoolName || education.schoolResolutionResult?.name),
+      schoolLinkedinUrn: trimmedText(education.schoolResolutionResult?.entityUrn),
+      degree: trimmedText(education.degree),
       fieldsOfStudy: uniqueTexts(education.fieldsOfStudy ?? []),
     }));
 }
@@ -176,18 +194,25 @@ export function buildSavePersonInput(
 
   const listedPositions = leadPositions(lead, context);
 
+  // Several positions can be at one company; its details are sent once.
+  const detailedCompanies = new Set<string>();
+
   const positions = listedPositions.map((position): SaveCrmPersonPositionInput => {
     const company = positionCompany(position, lead, context);
+    const { urn, linkedinUrn } = company;
+    const sendsDetails = urn && linkedinUrn && !detailedCompanies.has(linkedinUrn);
+    if (sendsDetails) detailedCompanies.add(linkedinUrn);
 
     return {
       linkedinPositionId: String(position.posId),
-      title: text(position.title),
+      title: trimmedText(position.title),
       companyName: company.name,
       companyLinkedinUrn: company.linkedinUrn,
       companyPageName: company.linkedinUrn ? company.pageName : undefined,
       companyLogoUrl: company.logoUrl,
-      location: 'location' in position ? text(position.location) : undefined,
-      description: text(position.description),
+      companyDetails: sendsDetails ? positionCompanyDetails(urn, lead, context) : undefined,
+      location: 'location' in position ? trimmedText(position.location) : undefined,
+      description: trimmedText(position.description),
       startYear: position.startedOn?.year,
       startMonth: position.startedOn?.month,
       endYear: 'endedOn' in position ? position.endedOn?.year : undefined,
@@ -210,13 +235,13 @@ export function buildSavePersonInput(
     ...ids,
     publicIdentifier: publicIdentifierFromUrl(main?.flagshipProfileUrl),
     profileUrl: webUrl(main?.flagshipProfileUrl),
-    firstName: text(main?.firstName || search?.firstName),
-    lastName: text(main?.lastName || search?.lastName),
-    headline: text(main?.headline),
-    summary: text(main?.summary),
-    location: text(main?.location || search?.geoRegion),
-    currentTitle: text(defaultPosition?.title) ?? mainPosition?.title,
-    currentCompanyName: mainPosition?.companyName ?? text(defaultPosition?.companyName),
+    firstName: trimmedText(main?.firstName || search?.firstName),
+    lastName: trimmedText(main?.lastName || search?.lastName),
+    headline: trimmedText(main?.headline),
+    summary: trimmedText(main?.summary),
+    location: trimmedText(main?.location || search?.geoRegion),
+    currentTitle: trimmedText(defaultPosition?.title) ?? mainPosition?.title,
+    currentCompanyName: mainPosition?.companyName ?? trimmedText(defaultPosition?.companyName),
     currentCompanyLinkedinUrn: mainPosition
       ? mainPosition.companyLinkedinUrn
       : organizationUrnFromSalesUrn(defaultPosition?.companyUrn),

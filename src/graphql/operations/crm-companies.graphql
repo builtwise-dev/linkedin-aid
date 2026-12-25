@@ -24,6 +24,16 @@ query CrmCompanies {
     headquarters
     employeeCount
     yearFounded
+    revenueRange {
+      min
+      max
+      currency
+    }
+    employeeGrowth {
+      timespan
+      percentage
+    }
+    decisionMakerCount
     foundationDate
     leadSource
     labels

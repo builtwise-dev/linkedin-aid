@@ -2,6 +2,13 @@
 import { computed, ref, onMounted, nextTick, watch } from 'vue';
 import { useDataStore } from '@/store/data-store';
 import { sanitizeText } from '@/helpers/text-helper';
+import {
+  formatEmployeeGrowth,
+  formatRevenueRange,
+  parseEmployeeGrowth,
+  parseRevenueRange,
+} from '@/helpers/company-figures-helper';
+import { getCompanyDetails } from '@/helpers/crm-company-helper';
 import { getDisplayImageUrl } from '@/helpers/image-helper';
 import { getEntityExpirationInfo } from '@/helpers/date-helper';
 import AppAvatar from '@/components/ui/AppAvatar.vue';
@@ -88,13 +95,15 @@ const logoUrl = computed(() => {
 const { capturedEntitiesTTL } = useDataStore();
 const expirationInfo = computed(() => getEntityExpirationInfo(props.company.updatedAt, capturedEntitiesTTL.value));
 
-const revenueRangeString = computed(() => {
-  if (props.company.main?.revenueRange) {
-    const { estimatedMinRevenue, estimatedMaxRevenue } = props.company.main.revenueRange;
-    return `${estimatedMinRevenue.currencyCode} ${estimatedMinRevenue.amount} ${estimatedMinRevenue.unit.toLowerCase()} - ${estimatedMaxRevenue.currencyCode} ${estimatedMaxRevenue.amount} ${estimatedMaxRevenue.unit.toLowerCase()}`;
-  }
-  return 'N/A';
-});
+const revenueRangeText = computed(() =>
+  formatRevenueRange(parseRevenueRange(props.company.main?.revenueRange)),
+);
+
+const employeeGrowthText = computed(() =>
+  formatEmployeeGrowth(parseEmployeeGrowth(props.company.main?.employeeGrowthPercentages)),
+);
+
+const details = computed(() => getCompanyDetails(props.company));
 </script>
 
 <template>
@@ -169,9 +178,42 @@ const revenueRangeString = computed(() => {
       <div class="info-row" v-if="company.extra?.employeeDisplayCount">
         <strong>Headcount:</strong> {{ company.extra.employeeDisplayCount }} employees
       </div>
-      <div class="info-row" v-if="company.main?.revenueRange">
-        <strong>Revenue:</strong> {{ revenueRangeString }}
+
+      <div v-if="employeeGrowthText" class="info-row">
+        <strong>Employee growth:</strong>
+        {{ employeeGrowthText }}
       </div>
+
+      <div v-if="company.extra?.decisionMakersDisplayCount" class="info-row">
+        <strong>Decision makers:</strong>
+        {{ company.extra.decisionMakersDisplayCount }}
+      </div>
+
+      <div v-if="revenueRangeText" class="info-row">
+        <strong>Revenue:</strong>
+        {{ revenueRangeText }}
+      </div>
+
+      <div v-if="details.companyType" class="info-row">
+        <strong>Company type:</strong>
+        {{ details.companyType }}
+      </div>
+
+      <div v-if="details.headquarters" class="info-row">
+        <strong>Headquarters:</strong>
+        {{ details.headquarters }}
+      </div>
+
+      <div v-if="details.yearFounded" class="info-row">
+        <strong>Founded:</strong>
+        {{ details.yearFounded }}
+      </div>
+
+      <div v-if="details.specialties?.length" class="info-row">
+        <strong>Specialties:</strong>
+        {{ details.specialties.join(', ') }}
+      </div>
+
       <div class="info-row" v-if="company.main?.description">
         <strong>Description:</strong>
         <p

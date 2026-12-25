@@ -9,6 +9,7 @@ import updateCompanyFieldSource from '@/graphql/operations/update-company-field.
 import resetCompanyFieldSource from '@/graphql/operations/reset-company-field.graphql?raw';
 import setCompaniesTrackedSource from '@/graphql/operations/set-companies-tracked.graphql?raw';
 import companyStatusSource from '@/graphql/operations/crm-saved-company-status.graphql?raw';
+import type { CompanyEmployeeGrowth, CompanyRevenueRange } from '@/helpers/company-figures-helper';
 import type { CrmCompany } from '@/types/crm/data';
 import { useCrmQuery } from '@/composables/crm/useCrmQuery';
 
@@ -25,15 +26,27 @@ export function useCrmCompanies(enabled: MaybeRefOrGetter<boolean> = true) {
   };
 }
 
-export interface SaveCrmCompanyInput {
-  linkedinUrn: string;
-  name: string;
-  profileUrl?: string;
+/** What LinkedIn shows about a company, apart from its name and page. */
+export interface SaveCrmCompanyDetails {
   industry?: string;
   website?: string;
   description?: string;
   location?: string;
   employeeCountRange?: string;
+  employeeCount?: number;
+  companyType?: string;
+  specialties?: string[];
+  headquarters?: string;
+  yearFounded?: number;
+  revenueRange?: CompanyRevenueRange;
+  employeeGrowth?: CompanyEmployeeGrowth[];
+  decisionMakerCount?: number;
+}
+
+export interface SaveCrmCompanyInput extends SaveCrmCompanyDetails {
+  linkedinUrn: string;
+  name: string;
+  profileUrl?: string;
   logoUrl?: string;
 }
 

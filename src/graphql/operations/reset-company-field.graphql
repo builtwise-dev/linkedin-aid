@@ -11,6 +11,11 @@ mutation ResetCompanyField($companyId: String!, $fieldKey: String!) {
     description
     location
     employeeCountRange
+    companyType
+    specialties
+    headquarters
+    employeeCount
+    yearFounded
     isTracked
     lifecycleStage
     accountClassification

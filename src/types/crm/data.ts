@@ -1,3 +1,5 @@
+import type { CompanyEmployeeGrowth, CompanyRevenueRange } from '@/helpers/company-figures-helper';
+
 export interface CrmPersonPosition {
   id: string;
   linkedinPositionId: string;
@@ -119,6 +121,10 @@ export interface CrmCompany {
   headquarters?: string | null;
   employeeCount?: number | null;
   yearFounded?: number | null;
+  revenueRange?: CompanyRevenueRange | null;
+  employeeGrowth?: CompanyEmployeeGrowth[] | null;
+  /** At least that many, as LinkedIn rounds larger counts. */
+  decisionMakerCount?: number | null;
   foundationDate?: string | null;
   leadSource?: string | null;
   labels?: string[];

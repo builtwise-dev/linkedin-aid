@@ -6,3 +6,13 @@ export function sanitizeText(text: string | undefined | null, collapseNewLines =
   }
   return result;
 }
+
+/** The text without surrounding spaces, or `undefined` when nothing is left. */
+export function trimmedText(value?: string | null): string | undefined {
+  return value?.trim() || undefined;
+}
+
+/** The texts without surrounding spaces, empty ones and repetitions. */
+export function uniqueTexts(values: ReadonlyArray<string | null | undefined>): string[] {
+  return [...new Set(values.map(trimmedText).filter((value) => value !== undefined))];
+}

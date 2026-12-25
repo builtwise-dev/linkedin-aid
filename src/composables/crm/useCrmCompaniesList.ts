@@ -4,7 +4,16 @@ import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useSnackbar } from '@/composables/useSnackbar';
 import { useCrmCompanies, useCrmCompaniesMutations } from '@/composables/crm/useCrmCompanies';
 import { useCrmObjectRecords } from '@/composables/crm/useCrmObjectRecords';
-import { RELATED_RECORDS, type CrmViewRecord } from '@/composables/crm/crmViewQuery';
+import {
+  FORMATTED_VALUES,
+  RELATED_RECORDS,
+  type CrmViewRecord,
+} from '@/composables/crm/crmViewQuery';
+import {
+  formatEmployeeGrowth,
+  formatRevenueRange,
+  mainEmployeeGrowth,
+} from '@/helpers/company-figures-helper';
 import type { CrmCompany } from '@/types/crm/data';
 
 /** Address query that opens the Companies page with background companies shown. */
@@ -17,7 +26,7 @@ function personName(person: { firstName?: string | null; lastName?: string | nul
   return [person.firstName, person.lastName].filter(Boolean).join(' ') || 'Unnamed person';
 }
 
-/** Values of Companies fields that come from related records. */
+/** Values of Companies fields that come from related records or have several parts. */
 function toViewRecord(company: CrmCompany): CrmViewRecord {
   const relationships = company.personRelationships ?? [];
   const primary = relationships.filter((relationship) => relationship.isPrimary);
@@ -28,6 +37,12 @@ function toViewRecord(company: CrmCompany): CrmViewRecord {
 
   return {
     logo: company.logoUrl,
+    revenueRange: company.revenueRange?.min ?? company.revenueRange?.max ?? null,
+    employeeGrowth: mainEmployeeGrowth(company.employeeGrowth),
+    [FORMATTED_VALUES]: {
+      revenueRange: formatRevenueRange(company.revenueRange),
+      employeeGrowth: formatEmployeeGrowth(company.employeeGrowth),
+    },
     people: relationships.map(personName),
     primaryPeople: primary.map(personName),
     deals: (company.deals ?? []).map((deal) => deal.title),
