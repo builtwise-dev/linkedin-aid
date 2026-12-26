@@ -53,10 +53,13 @@ const canUpdate = computed(
   () => props.authenticated && props.saved && !isLoading.value && !props.statusError,
 );
 
+/** What an update would change; manual edits stay as they are. */
+const applicableChanges = computed(() => props.changes.filter((change) => !change.kept));
+
 const notice = computed(() => {
   if (!canUpdate.value || !props.changes.length) return null;
 
-  const applied = props.changes.filter((change) => !change.kept);
+  const applied = applicableChanges.value;
   if (!applied.length) {
     return { text: 'LinkedIn differs from your edits', highlighted: false };
   }
@@ -66,12 +69,6 @@ const notice = computed(() => {
     ? { text: `Update available · ${count}`, highlighted: true }
     : { text: `Minor update available · ${count}`, highlighted: false };
 });
-
-// An update replaces saved values, so what changes is shown before it.
-const requestUpdate = () => {
-  if (props.changes.length) emit('review');
-  else emit('save');
-};
 
 const saveButtonLabel = computed(() => {
   if (props.authLoading) return 'Checking sign-in…';
@@ -83,7 +80,7 @@ const saveButtonLabel = computed(() => {
   return 'Save';
 });
 
-const emit = defineEmits<{ save: []; unsave: []; review: [] }>();
+defineEmits<{ save: []; unsave: []; review: [] }>();
 </script>
 
 <template>
@@ -145,13 +142,14 @@ const emit = defineEmits<{ save: []; unsave: []; review: [] }>();
             <strong>{{ saveButtonLabel }}</strong>
           </button>
 
+          <!-- An update replaces saved values, so what changes is shown before it. -->
           <button
-            v-if="saved"
+            v-if="saved && applicableChanges.length"
             type="button"
             class="update-button"
             :disabled="!canUpdate"
-            title="Update the CRM record with the latest LinkedIn data"
-            @click="requestUpdate"
+            title="Review the changes and update the CRM record"
+            @click="$emit('review')"
           >
             Update
           </button>
