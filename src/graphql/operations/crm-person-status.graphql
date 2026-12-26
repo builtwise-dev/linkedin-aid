@@ -20,6 +20,7 @@ query CrmPersonStatus($linkedinMemberId: String, $salesNavigatorId: String) {
       id
       linkedinPositionId
       title
+      companyId
       companyName
       companyLinkedinUrn
       location
@@ -36,6 +37,10 @@ query CrmPersonStatus($linkedinMemberId: String, $salesNavigatorId: String) {
       schoolName
       degree
       fieldsOfStudy
+    }
+    companyRelationships {
+      companyId
+      isPrimary
     }
     updatedAt
   }

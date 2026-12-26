@@ -56,18 +56,13 @@ const canUpdate = computed(
 /** What an update would change; manual edits stay as they are. */
 const applicableChanges = computed(() => props.changes.filter((change) => !change.kept));
 
-const notice = computed(() => {
-  if (!canUpdate.value || !props.changes.length) return null;
+const hasImportantChange = computed(() =>
+  applicableChanges.value.some((change) => change.important),
+);
 
-  const applied = applicableChanges.value;
-  if (!applied.length) {
-    return { text: 'LinkedIn differs from your edits', highlighted: false };
-  }
-
-  const count = `${applied.length} ${applied.length === 1 ? 'change' : 'changes'}`;
-  return applied.some((change) => change.important)
-    ? { text: `Update available · ${count}`, highlighted: true }
-    : { text: `Minor update available · ${count}`, highlighted: false };
+const updateLabel = computed(() => {
+  const { length } = applicableChanges.value;
+  return `Update: review ${length} ${length === 1 ? 'change' : 'changes'} from LinkedIn`;
 });
 
 const saveButtonLabel = computed(() => {
@@ -117,18 +112,6 @@ defineEmits<{ save: []; unsave: []; review: [] }>();
           </span>
         </div>
 
-        <button
-          v-if="notice"
-          type="button"
-          class="changes-notice"
-          :class="{ highlighted: notice.highlighted }"
-          @click="$emit('review')"
-        >
-          <span class="changes-dot" aria-hidden="true" />
-          <span>{{ notice.text }}</span>
-          <span class="changes-link">View</span>
-        </button>
-
         <div class="crm-control-actions">
           <button
             type="button"
@@ -148,10 +131,14 @@ defineEmits<{ save: []; unsave: []; review: [] }>();
             type="button"
             class="update-button"
             :disabled="!canUpdate"
-            title="Review the changes and update the CRM record"
+            :title="updateLabel"
+            :aria-label="updateLabel"
             @click="$emit('review')"
           >
             Update
+            <span class="update-badge" :class="{ important: hasImportantChange }">
+              {{ applicableChanges.length }}
+            </span>
           </button>
 
           <button
@@ -233,55 +220,6 @@ defineEmits<{ save: []; unsave: []; review: [] }>();
   margin-bottom: 8px;
 }
 
-.changes-notice {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  margin-bottom: 8px;
-  padding: 6px 10px;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  background: #f8fafc;
-  color: #475569;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.changes-notice:hover {
-  border-color: #94a3b8;
-}
-
-.changes-notice:focus-visible {
-  outline: 2px solid #0a66c2;
-  outline-offset: 2px;
-}
-
-.changes-notice.highlighted {
-  border-color: #f0d58c;
-  background: #fff8e6;
-  color: #875900;
-  font-weight: 600;
-}
-
-.changes-notice.highlighted:hover {
-  border-color: #d9a520;
-}
-
-.changes-dot {
-  flex: 0 0 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.changes-link {
-  margin-left: auto;
-  font-weight: 600;
-  text-decoration: underline;
-}
-
 .crm-control-actions {
   display: flex;
   align-items: center;
@@ -326,6 +264,9 @@ defineEmits<{ save: []; unsave: []; review: [] }>();
   color: #17663a;
 }
 .update-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   min-height: 36px;
   border: 1px solid #d1d5db;
   border-radius: 6px;
@@ -347,6 +288,20 @@ defineEmits<{ save: []; unsave: []; review: [] }>();
 .update-button:disabled {
   opacity: 0.65;
   cursor: default;
+}
+.update-badge {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 0.7rem;
+  line-height: 20px;
+  text-align: center;
+}
+.update-badge.important {
+  background: #b42318;
+  color: #fff;
 }
 .remove-button {
   display: inline-flex;

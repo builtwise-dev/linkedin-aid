@@ -20,7 +20,15 @@ export interface CrmChange {
   important: boolean;
   /** A member edited the value by hand, so an update leaves it alone. */
   kept: boolean;
+  /** The change of a position that stands for the same change of the person's title. */
+  includesTitle?: boolean;
 }
+
+export const positionKey = (linkedinPositionId: string, change: string) =>
+  `position-${linkedinPositionId}-${change}`;
+
+export const educationKey = (linkedinEducationId: string, change = 'details') =>
+  `education-${linkedinEducationId}-${change}`;
 
 interface ChangeField<Input> {
   property: keyof Input & string;
@@ -175,7 +183,7 @@ function positionChanges(saved: CrmPersonPosition, item: SaveCrmPersonPositionIn
   const changes: CrmChange[] = [];
   const add = (name: string, label: string, from: string, to: string, important = false) =>
     changes.push({
-      key: `position-${item.linkedinPositionId}-${name}`,
+      key: positionKey(item.linkedinPositionId, name),
       label,
       from,
       to,
@@ -241,7 +249,7 @@ function allPositionChanges(record: SavedCrmPerson, input: SaveCrmPersonInput): 
 
     return [
       {
-        key: `position-${item.linkedinPositionId}-new`,
+        key: positionKey(item.linkedinPositionId, 'new'),
         label: item.isCurrent ? 'New job' : 'Past job added',
         from: '',
         to: joined(', ', positionText(item), periodText(item)),
@@ -258,7 +266,7 @@ function allPositionChanges(record: SavedCrmPerson, input: SaveCrmPersonInput): 
   const removed = (record.positions ?? [])
     .filter((item) => !listed.has(item.linkedinPositionId))
     .map((item) => ({
-      key: `position-${item.linkedinPositionId}-removed`,
+      key: positionKey(item.linkedinPositionId, 'removed'),
       label: 'Job no longer on LinkedIn',
       from: joined(', ', positionText(item), periodText(item)),
       to: '',
@@ -281,7 +289,7 @@ function educationChanges(record: SavedCrmPerson, input: SaveCrmPersonInput): Cr
 
     return [
       {
-        key: `education-${item.linkedinEducationId}`,
+        key: educationKey(item.linkedinEducationId),
         label: known ? 'Education' : 'Education added',
         from,
         to,
@@ -295,7 +303,7 @@ function educationChanges(record: SavedCrmPerson, input: SaveCrmPersonInput): Cr
   const removed = (record.educations ?? [])
     .filter((item) => !listed.has(item.linkedinEducationId))
     .map((item) => ({
-      key: `education-${item.linkedinEducationId}-removed`,
+      key: educationKey(item.linkedinEducationId, 'removed'),
       label: 'Education no longer on LinkedIn',
       from: educationText(item),
       to: '',
@@ -308,22 +316,23 @@ function educationChanges(record: SavedCrmPerson, input: SaveCrmPersonInput): Cr
 
 /** What saving a lead again would change in the CRM, and what manual edits keep. */
 export function getPersonChanges(record: SavedCrmPerson, input: SaveCrmPersonInput): CrmChange[] {
-  const positions = allPositionChanges(record, input);
+  const fields = fieldChanges(PERSON_FIELDS, record, input);
+  const title = fields.find((change) => change.key === 'currentTitle' && !change.kept);
 
   // The title usually changes along with a position, which already says so.
-  const isToldByPosition = (change: CrmChange) =>
-    change.key === 'currentTitle' &&
-    !change.kept &&
-    positions.some(
-      (position) =>
-        position.key.endsWith('-title') &&
-        isSameText(position.from, change.from) &&
-        isSameText(position.to, change.to),
-    );
+  const positions = allPositionChanges(record, input).map((change) => ({
+    ...change,
+    includesTitle:
+      !!title &&
+      change.key.endsWith('-title') &&
+      isSameText(change.from, title.from) &&
+      isSameText(change.to, title.to),
+  }));
+  const isTitleIncluded = positions.some((change) => change.includesTitle);
 
   return [
     ...positions,
-    ...fieldChanges(PERSON_FIELDS, record, input).filter((change) => !isToldByPosition(change)),
+    ...fields.filter((change) => change !== title || !isTitleIncluded),
     ...educationChanges(record, input),
   ];
 }

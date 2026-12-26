@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
+import AppCheckbox from '@/components/ui/AppCheckbox.vue';
 import AppModal from '@/components/ui/AppModal.vue';
 import { getRelativeTime } from '@/helpers/date-helper';
 import type { CrmChange } from '@/helpers/crm-changes-helper';
@@ -19,14 +20,30 @@ const props = defineProps<Props>();
 
 const show = defineModel<boolean>('show', { required: true });
 
-defineEmits<{ update: [] }>();
+defineEmits<{ update: [selectedKeys: string[]] }>();
+
+const applicable = computed(() => props.changes.filter((change) => !change.kept));
+
+const choices = ref(new Map<string, boolean>());
+
+/** Changes start selected, apart from those that remove something from the CRM. */
+const isSelected = (change: CrmChange) => choices.value.get(change.key) ?? !!change.to;
+
+const select = (change: CrmChange, selected: boolean) => choices.value.set(change.key, selected);
+
+const selected = computed(() => applicable.value.filter(isSelected));
+
+const isAllSelected = computed(() => selected.value.length === applicable.value.length);
+
+const selectAll = (value: boolean) => applicable.value.forEach((change) => select(change, value));
 
 const groups = computed(() => {
-  const applied = props.changes.filter((change) => !change.kept);
+  const important = applicable.value.filter((change) => change.important);
+  const other = applicable.value.filter((change) => !change.important);
 
   return [
-    { key: 'important', title: 'Important', changes: applied.filter((item) => item.important) },
-    { key: 'other', title: 'Other changes', changes: applied.filter((item) => !item.important) },
+    { key: 'important', title: 'Important', changes: important },
+    { key: 'other', title: 'Other changes', changes: other },
     {
       key: 'kept',
       title: 'Edited by hand',
@@ -36,16 +53,14 @@ const groups = computed(() => {
   ].filter((group) => group.changes.length);
 });
 
-const removedCount = computed(
-  () => props.changes.filter((change) => !change.kept && !change.to).length,
-);
+const hasRemovals = computed(() => applicable.value.some((change) => !change.to));
 
 /** An old capture could replace newer values; manual edits are safe either way. */
 const isRecordNewer = computed(
   () =>
     !!props.recordUpdatedAt &&
     new Date(props.recordUpdatedAt).getTime() > props.capturedAt &&
-    props.changes.some((change) => !change.kept),
+    applicable.value.length > 0,
 );
 </script>
 
@@ -58,10 +73,19 @@ const isRecordNewer = computed(
       page to compare with the latest data.
     </p>
 
-    <p v-if="removedCount" class="notice">
-      Updating removes {{ removedCount }}
-      {{ removedCount === 1 ? 'saved value' : 'saved values' }} that LinkedIn no longer shows.
+    <!-- Stays the same while checkboxes change, so the list below does not move. -->
+    <p v-if="hasRemovals" class="notice">
+      LinkedIn no longer lists some saved values. Ticking them removes them from the CRM.
     </p>
+
+    <div v-if="applicable.length > 1" class="select-all">
+      <AppCheckbox
+        size="sm"
+        :label="`Select all (${selected.length} of ${applicable.length})`"
+        :model-value="isAllSelected"
+        @update:model-value="selectAll"
+      />
+    </div>
 
     <section v-for="group in groups" :key="group.key" class="group">
       <h4>{{ group.title }} ({{ group.changes.length }})</h4>
@@ -69,17 +93,30 @@ const isRecordNewer = computed(
 
       <dl>
         <div v-for="change in group.changes" :key="change.key" class="change">
-          <dt>{{ change.label }}</dt>
+          <dt>
+            <AppCheckbox
+              v-if="!change.kept"
+              size="sm"
+              :label="change.label"
+              :model-value="isSelected(change)"
+              @update:model-value="select(change, $event)"
+            />
+            <template v-else>{{ change.label }}</template>
+          </dt>
 
           <dd v-if="change.from">
             <span class="side">CRM</span>
-            <span class="value" :class="{ replaced: !change.kept }">{{ change.from }}</span>
+            <span class="value" :class="{ replaced: !change.kept && isSelected(change) }">
+              {{ change.from }}
+            </span>
           </dd>
 
           <dd>
             <span class="side">LinkedIn</span>
             <span v-if="change.to" class="value latest">{{ change.to }}</span>
-            <span v-else class="value removed">Not listed</span>
+            <span v-else class="value removed">
+              {{ isSelected(change) ? 'Not listed – will be removed from the CRM' : 'Not listed' }}
+            </span>
           </dd>
         </div>
       </dl>
@@ -92,11 +129,16 @@ const isRecordNewer = computed(
       <button
         type="button"
         class="button primary"
-        :disabled="saving"
+        :disabled="saving || !selected.length"
         :aria-busy="saving"
-        @click="$emit('update')"
+        @click="
+          $emit(
+            'update',
+            selected.map((change) => change.key),
+          )
+        "
       >
-        {{ saving ? 'Updating…' : 'Update CRM' }}
+        {{ saving ? 'Updating…' : `Update selected (${selected.length})` }}
       </button>
     </template>
   </AppModal>
@@ -121,6 +163,16 @@ p {
   background: #fff8e6;
   color: #875900;
   font-size: 0.8rem;
+}
+
+/* Flex, as the baseline of an inline checkbox moves when it is ticked. */
+.select-all,
+dt {
+  display: flex;
+}
+
+.select-all {
+  margin-top: 10px;
 }
 
 .group {
@@ -195,6 +247,7 @@ dd {
   color: #334155;
   font-size: 0.8rem;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
 
@@ -203,6 +256,7 @@ dd {
 }
 
 .button.primary {
+  min-width: 160px;
   border-color: #0a66c2;
   background: #0a66c2;
   color: #fff;

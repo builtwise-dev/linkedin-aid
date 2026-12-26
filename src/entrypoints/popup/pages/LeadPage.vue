@@ -7,6 +7,7 @@ import { useCrmPeopleMutations, useCrmPersonStatus } from '@/composables/crm/use
 import { buildSavePersonInput, getLeadPersonIds } from '@/helpers/crm-person-helper';
 import { outdatedPrimaryCompany } from '@/helpers/crm-company-relationship-helper';
 import { getPersonChanges } from '@/helpers/crm-changes-helper';
+import { selectPersonChanges } from '@/helpers/crm-update-helper';
 import CrmChangesDialog from '@/components/crm-indicators/CrmChangesDialog.vue';
 import CrmSaveControl from '@/components/crm-indicators/CrmSaveControl.vue';
 import LeadPreview from '../../../components/leads/LeadPreview.vue';
@@ -62,7 +63,8 @@ const changes = computed(() =>
     : [],
 );
 
-const saveCurrentLead = async () => {
+/** Saves the lead, or only the selected changes of a saved one. */
+const saveCurrentLead = async (selectedKeys?: string[]) => {
   const lead = currentUrlLead.value;
   if (!lead || !user.value) return;
 
@@ -70,7 +72,10 @@ const saveCurrentLead = async () => {
   saveError.value = false;
   saveWarning.value = false;
 
-  const input = saveInput.value;
+  const input =
+    selectedKeys && savedPerson.value && saveInput.value
+      ? selectPersonChanges(savedPerson.value, saveInput.value, selectedKeys)
+      : saveInput.value;
   if (!input) {
     saveError.value = true;
     saveMessage.value = 'Open the full lead profile so it can be identified, then try again.';
@@ -148,7 +153,7 @@ const removeCurrentLead = async () => {
       :message-warning="saveWarning"
       :changes="changes"
       class="mb-2"
-      @save="saveCurrentLead"
+      @save="saveCurrentLead()"
       @unsave="removeCurrentLead"
       @review="showChanges = true"
     />

@@ -13,6 +13,7 @@ import { useSearchSessions } from '@/composables/useSearchSessions';
 import { getPersonaSearchIdFromUrn } from '@/helpers/urn';
 import { getDisplayImageUrl } from '@/helpers/image-helper';
 import { getCompanyChanges } from '@/helpers/crm-changes-helper';
+import { selectCompanyChanges } from '@/helpers/crm-update-helper';
 import { getCompanyDetails } from '@/helpers/crm-company-helper';
 import { organizationUrnFromSalesUrn } from '@/helpers/crm-person-helper';
 import CompanyPreview from '@/components/companies/CompanyPreview.vue';
@@ -102,9 +103,13 @@ const changes = computed(() =>
     : [],
 );
 
-const saveCurrentCompany = async () => {
+/** Saves the company, or only the selected changes of a saved one. */
+const saveCurrentCompany = async (selectedKeys?: string[]) => {
   const company = currentUrlCompany.value;
-  const input = saveInput.value;
+  const input =
+    selectedKeys && savedCompany.value && saveInput.value
+      ? selectCompanyChanges(savedCompany.value, saveInput.value, selectedKeys)
+      : saveInput.value;
   if (!company || !input || !user.value) return;
 
   saveMessage.value = '';
@@ -282,7 +287,7 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
             :message-error="saveError"
             :changes="changes"
             class="mt-3"
-            @save="saveCurrentCompany"
+            @save="saveCurrentCompany()"
             @unsave="removeCurrentCompany"
             @review="showChanges = true"
           />

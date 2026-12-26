@@ -139,7 +139,9 @@ export type SavedCrmPerson = Pick<
   | 'positions'
   | 'educations'
   | 'updatedAt'
->;
+> & {
+  companyRelationships?: Pick<CrmPersonCompanyRelationship, 'companyId' | 'isPrimary'>[];
+};
 
 /**
  * Looks up whether a LinkedIn member is saved in the CRM by their stable IDs,
