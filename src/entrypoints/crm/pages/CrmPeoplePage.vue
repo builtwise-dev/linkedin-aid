@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CrmCompanySelect from '@/components/crm/CrmCompanySelect.vue';
 import CrmLinkedInMenuItems from '@/entrypoints/crm/components/CrmLinkedInMenuItems.vue';
+import CrmMissingInfoButton from '@/entrypoints/crm/components/CrmMissingInfoButton.vue';
 import CrmObjectViews from '@/entrypoints/crm/components/CrmObjectViews.vue';
 import CrmFieldCell from '@/entrypoints/crm/components/views/CrmFieldCell.vue';
 import { COMPANY_REVIEW_QUERY } from '@/composables/crm/useCrmCompaniesList';
@@ -14,6 +15,7 @@ import {
   type CrmViewRecord,
 } from '@/composables/crm/crmViewQuery';
 import { getPersonLinkedInLinks } from '@/helpers/crm-linkedin-links-helper';
+import { getPersonMissingInfo } from '@/helpers/crm-missing-info-helper';
 import type { CrmPerson } from '@/types/crm/data';
 
 const {
@@ -60,6 +62,10 @@ function recordSubtitle(record: CrmViewRecord) {
 /** View records keep the properties of the person they show. */
 function linkedInLinks(record: CrmViewRecord) {
   return getPersonLinkedInLinks(record as Partial<CrmPerson>);
+}
+
+function missingInfo(record: CrmViewRecord) {
+  return getPersonMissingInfo(record as Partial<CrmPerson>);
 }
 
 async function removeSelected(records: Array<Record<string, unknown>>, clear: () => void) {
@@ -163,6 +169,11 @@ function openCompanies(recordId: unknown) {
             />
           </template>
         </v-tooltip>
+
+        <CrmMissingInfoButton
+          :missing="missingInfo(record)"
+          :href="linkedInLinks(record).salesNavigator"
+        />
       </div>
     </template>
 

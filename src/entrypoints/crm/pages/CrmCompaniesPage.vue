@@ -4,12 +4,14 @@ import { useRoute, useRouter } from 'vue-router';
 import CrmCompanyMergeDialog from '@/components/crm/CrmCompanyMergeDialog.vue';
 import CrmCompanyReviewDialog from '@/components/crm/CrmCompanyReviewDialog.vue';
 import CrmLinkedInMenuItems from '@/entrypoints/crm/components/CrmLinkedInMenuItems.vue';
+import CrmMissingInfoButton from '@/entrypoints/crm/components/CrmMissingInfoButton.vue';
 import CrmObjectViews from '@/entrypoints/crm/components/CrmObjectViews.vue';
 import { COMPANY_REVIEW_QUERY, useCrmCompaniesList } from '@/composables/crm/useCrmCompaniesList';
 import { useCrmCompanyReview } from '@/composables/crm/useCrmCompanyReview';
 import { useCrmObjectViewRoute } from '@/composables/crm/useCrmObjectViewRoute';
 import type { CrmViewRecord } from '@/composables/crm/crmViewQuery';
 import { getCompanyLinkedInLinks } from '@/helpers/crm-linkedin-links-helper';
+import { getCompanyMissingInfo } from '@/helpers/crm-missing-info-helper';
 import type { CrmCompany } from '@/types/crm/data';
 
 const {
@@ -52,6 +54,10 @@ const {
 /** View records keep the properties of the company they show. */
 function linkedInLinks(record: CrmViewRecord) {
   return getCompanyLinkedInLinks(record as Partial<CrmCompany>);
+}
+
+function missingInfo(record: CrmViewRecord) {
+  return getCompanyMissingInfo(record as Partial<CrmCompany>);
 }
 
 // Review
@@ -225,6 +231,11 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
         >
           No LinkedIn page
         </v-chip>
+
+        <CrmMissingInfoButton
+          :missing="missingInfo(record)"
+          :href="linkedInLinks(record).salesNavigator"
+        />
       </div>
     </template>
 
