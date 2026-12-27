@@ -300,8 +300,8 @@ defineEmits<{ save: []; unsave: []; review: [] }>();
   text-align: center;
 }
 .update-badge.important {
-  background: #b42318;
-  color: #fff;
+  background: #fbcfae;
+  color: #8a3412;
 }
 .remove-button {
   display: inline-flex;
