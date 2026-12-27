@@ -15,6 +15,23 @@ query CrmPersonStatus($linkedinMemberId: String, $salesNavigatorId: String) {
     isPremium
     isOpenLink
     isJobSeeker
+    linkedInConnections
+    sharedConnections
+    connectionDegree
+    connectionStatus
+    latestActivityType
+    latestActivityAt
+    skillEndorsements {
+      name
+      count
+    }
+    volunteerExperience {
+      role
+      organization
+      cause
+      startYear
+      startMonth
+    }
     manualProperties
     positions {
       id

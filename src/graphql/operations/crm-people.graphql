@@ -18,6 +18,23 @@ query CrmPeople {
     isPremium
     isOpenLink
     isJobSeeker
+    linkedInConnections
+    sharedConnections
+    connectionDegree
+    latestActivityType
+    latestActivityAt
+    latestActivityUrl
+    skillEndorsements {
+      name
+      count
+    }
+    volunteerExperience {
+      role
+      organization
+      cause
+      startYear
+      startMonth
+    }
     manualProperties
     emails
     phones
@@ -40,6 +57,7 @@ query CrmPeople {
       companyLinkedinUrn
       needsCompanyCheck
       location
+      description
       startYear
       startMonth
       endYear

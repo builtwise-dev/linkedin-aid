@@ -11,8 +11,13 @@ import {
   outdatedPrimaryCompany,
   primaryCompany,
 } from '@/helpers/crm-company-relationship-helper';
+import {
+  formatSkillEndorsements,
+  formatVolunteerExperience,
+} from '@/helpers/person-details-helper';
 import type { CrmPerson, CrmPersonCompanyRelationship } from '@/types/crm/data';
 import {
+  FORMATTED_VALUES,
   RELATED_RECORDS,
   type CrmViewField,
   type CrmViewRecord,
@@ -39,6 +44,15 @@ function formatPositions(person: CrmPerson) {
   });
 }
 
+/** The jobs with their descriptions, each job in a paragraph of its own. */
+function describePositions(person: CrmPerson, texts: string[]) {
+  return texts
+    .map((text, index) =>
+      [text, person.positions?.[index]?.description?.trim()].filter(Boolean).join('\n'),
+    )
+    .join('\n\n');
+}
+
 function formatEducations(person: CrmPerson) {
   return (person.educations ?? []).map((education) => {
     const study = [education.degree, ...education.fieldsOfStudy].filter(Boolean).join(', ');
@@ -53,6 +67,7 @@ function toViewRecord(person: CrmPerson): CrmViewRecord {
   const relationships = person.companyRelationships;
   const primary = primaryCompany(relationships);
   const current = currentCompanies(relationships);
+  const positions = formatPositions(person);
   const companyName = (relationship: CrmPersonCompanyRelationship) => relationship.company.name;
   const related = ({ company }: CrmPersonCompanyRelationship) => ({
     name: company.name,
@@ -68,8 +83,14 @@ function toViewRecord(person: CrmPerson): CrmViewRecord {
       ? `${SALES_NAVIGATOR_LEAD_URL}${person.salesNavigatorId}`
       : null,
     profileImage: person.profileImageUrl,
-    positions: formatPositions(person),
+    positions,
     education: formatEducations(person),
+    skillEndorsements: formatSkillEndorsements(person.skillEndorsements),
+    volunteerExperience: formatVolunteerExperience(person.volunteerExperience),
+    degree: person.connectionDegree ?? null,
+    [FORMATTED_VALUES]: {
+      positions: describePositions(person, positions),
+    },
     company: primary?.company.name ?? null,
     companies: relationships.map(companyName),
     currentCompanies: current.map(companyName),

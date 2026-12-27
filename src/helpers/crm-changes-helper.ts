@@ -6,6 +6,14 @@ import type {
   SavedCrmPerson,
 } from '@/composables/crm/useCrmPeople';
 import { formatEmployeeGrowth, formatRevenueRange } from '@/helpers/company-figures-helper';
+import {
+  formatActivity,
+  formatConnectionDegree,
+  formatConnectionStatus,
+  formatMonth,
+  formatSkillEndorsements,
+  formatVolunteerExperience,
+} from '@/helpers/person-details-helper';
 import type { CrmPersonEducation, CrmPersonPosition } from '@/types/crm/data';
 
 /** A difference between a CRM record and what LinkedIn shows now. */
@@ -35,14 +43,14 @@ interface ChangeField<Input> {
   label: string;
   important?: boolean | ((from: unknown, to: unknown) => boolean);
   format?: (value: any) => string;
+  /** Texts of a list's items, of which only the ones that differ are shown. */
+  items?: (value: any) => string[];
   /** What values are compared by, when it is not the text shown. */
   compareBy?: (value: any) => string;
 }
 
 /** Headcounts change all the time; only a shift of this size stands out. */
 const NOTABLE_HEADCOUNT_CHANGE = 0.1;
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const normalized = (text?: string | null) => (text ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
 
@@ -80,14 +88,15 @@ function fieldChanges<Input extends object>(
 ): CrmChange[] {
   const changes: CrmChange[] = [];
 
-  for (const { property, label, important = false, format, compareBy } of fields) {
+  for (const { property, label, important = false, format, items, compareBy } of fields) {
     const saved = record[property];
     const latest: unknown = input[property];
     if (latest === undefined || latest === null) continue;
 
-    const shown = Array.isArray(latest) && !format;
-    const { from, to } = shown
-      ? listDifference((saved as string[] | null | undefined) ?? [], latest as string[])
+    const isList = Array.isArray(latest) && !format;
+    const itemTexts = items ?? ((value: unknown) => (value as string[] | null | undefined) ?? []);
+    const { from, to } = isList
+      ? listDifference(itemTexts(saved), itemTexts(latest))
       : {
           from: format ? format(saved) : String(saved ?? ''),
           to: format ? format(latest) : String(latest),
@@ -121,6 +130,21 @@ const PERSON_FIELDS: readonly ChangeField<SaveCrmPersonInput>[] = [
   { property: 'isJobSeeker', label: 'Job seeker', format: formatFlag },
   { property: 'isOpenLink', label: 'Open Link', format: formatFlag },
   { property: 'isPremium', label: 'LinkedIn Premium', format: formatFlag },
+  {
+    property: 'connectionStatus',
+    label: 'Connection status',
+    important: true,
+    format: formatConnectionStatus,
+  },
+  { property: 'connectionDegree', label: 'Connection degree', format: formatConnectionDegree },
+  { property: 'linkedInConnections', label: 'Connections', format: formatCount },
+  { property: 'sharedConnections', label: 'Connections shared with you', format: formatCount },
+  { property: 'skillEndorsements', label: 'Skill endorsements', items: formatSkillEndorsements },
+  {
+    property: 'volunteerExperience',
+    label: 'Volunteer experience',
+    items: formatVolunteerExperience,
+  },
   { property: 'profileUrl', label: 'LinkedIn URL', compareBy: comparableUrl },
 ];
 
@@ -162,15 +186,10 @@ const joined = (separator: string, ...parts: (string | null | undefined)[]) =>
 const positionText = ({ title, companyName }: PositionValues) =>
   joined(' at ', title, companyName) || 'Untitled job';
 
-function monthText(year?: number | null, month?: number | null) {
-  if (!year) return '';
-  return joined(' ', month ? MONTHS[month - 1] : '', String(year));
-}
-
 /** `Jan 2020 – Mar 2023`, or `Jan 2020 – now` for a current job. */
 function periodText({ startYear, startMonth, endYear, endMonth, isCurrent }: PositionValues) {
-  const start = monthText(startYear, startMonth);
-  const end = isCurrent ? 'now' : monthText(endYear, endMonth);
+  const start = formatMonth(startYear, startMonth);
+  const end = isCurrent ? 'now' : formatMonth(endYear, endMonth);
   return joined(' – ', start, end);
 }
 
@@ -192,7 +211,7 @@ function positionChanges(saved: CrmPersonPosition, item: SaveCrmPersonPositionIn
     });
 
   if (saved.isCurrent && !latest.isCurrent) {
-    const ended = joined(' ', 'Ended', monthText(latest.endYear, latest.endMonth));
+    const ended = joined(' ', 'Ended', formatMonth(latest.endYear, latest.endMonth));
     add('status', 'Left a job', positionText(saved), ended, true);
   } else if (!saved.isCurrent && latest.isCurrent) {
     add('status', 'Job is current again', '', positionText(latest), true);
@@ -314,9 +333,37 @@ function educationChanges(record: SavedCrmPerson, input: SaveCrmPersonInput): Cr
   return [...changes, ...removed];
 }
 
+/** A newer activity than the saved one; the API ignores older ones. */
+function activityChanges(record: SavedCrmPerson, input: SaveCrmPersonInput): CrmChange[] {
+  const { latestActivityAt, latestActivityType } = input;
+  if (!latestActivityAt) return [];
+
+  const isNewer =
+    !record.latestActivityAt || Date.parse(latestActivityAt) > Date.parse(record.latestActivityAt);
+  if (!isNewer) return [];
+
+  return [
+    {
+      key: 'latestActivityAt',
+      label: 'Latest activity',
+      from: formatActivity(record.latestActivityType, record.latestActivityAt),
+      to: formatActivity(latestActivityType, latestActivityAt),
+      important: false,
+      kept: false,
+    },
+  ];
+}
+
 /** What saving a lead again would change in the CRM, and what manual edits keep. */
 export function getPersonChanges(record: SavedCrmPerson, input: SaveCrmPersonInput): CrmChange[] {
-  const fields = fieldChanges(PERSON_FIELDS, record, input);
+  // The API never takes a connected person back to a sent request.
+  const isStepBack =
+    record.connectionStatus === 'connected' && input.connectionStatus === 'connection_requested';
+  const fields = fieldChanges(
+    PERSON_FIELDS,
+    record,
+    isStepBack ? { ...input, connectionStatus: undefined } : input,
+  );
   const title = fields.find((change) => change.key === 'currentTitle' && !change.kept);
 
   // The title usually changes along with a position, which already says so.
@@ -334,6 +381,7 @@ export function getPersonChanges(record: SavedCrmPerson, input: SaveCrmPersonInp
     ...positions,
     ...fields.filter((change) => change !== title || !isTitleIncluded),
     ...educationChanges(record, input),
+    ...activityChanges(record, input),
   ];
 }
 

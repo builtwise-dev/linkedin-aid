@@ -2,6 +2,14 @@
 import { ref, computed } from 'vue';
 import { useDataStore } from '@/store/data-store';
 import { getEffectivePositions, getLeadAvatarUrl } from '@/helpers/lead-helper';
+import { leadEducations, leadLanguages } from '@/helpers/crm-person-helper';
+import {
+  formatConnectionDegree,
+  formatConnectionStatus,
+  formatMonth,
+  formatVolunteerExperience,
+  getLeadDetails,
+} from '@/helpers/person-details-helper';
 import { useCopyLead } from '@/composables/useCopyLead';
 import { sanitizeText } from '@/helpers/text-helper';
 import { getRelativeTime } from '@/helpers/date-helper';
@@ -10,6 +18,7 @@ import AppAvatar from '@/components/ui/AppAvatar.vue';
 import CopyLeadModal from '@/components/modals/CopyLeadModal.vue';
 import type { OptionalDeepReadonly } from '@/types/common';
 import type { Lead } from '@/types/linkedin/lead/lead';
+import type { Position } from '@/types/linkedin/lead/salesApiProfiles';
 
 interface Props {
   lead: OptionalDeepReadonly<Lead>;
@@ -32,6 +41,68 @@ const primaryPosition = computed(() => {
   const manual = current.find(p => (p as any).isManuallyLinked);
   return manual || current[0];
 });
+
+const details = computed(() => getLeadDetails(props.lead));
+
+/** `1st, Connected`; the status alone when LinkedIn shows no degree. */
+const connectionText = computed(() =>
+  [
+    formatConnectionDegree(details.value.connectionDegree),
+    formatConnectionStatus(details.value.connectionStatus),
+  ]
+    .filter(Boolean)
+    .join(', '),
+);
+
+/** `1,152 (1 mutual)`, or only the count LinkedIn shows. */
+const connectionCounts = computed(() => {
+  const { linkedInConnections: total, sharedConnections: shared } = details.value;
+  const mutual = shared ? `${shared.toLocaleString('en')} mutual` : '';
+  if (total === undefined) return mutual;
+
+  return [total.toLocaleString('en'), mutual && `(${mutual})`].filter(Boolean).join(' ');
+});
+
+const languages = computed(() => leadLanguages(props.lead)?.join(', ') ?? '');
+
+const badges = computed(() => {
+  const memberBadges = props.lead.extra?.memberBadges;
+
+  return [
+    memberBadges?.jobSeeker && 'Open to work',
+    memberBadges?.openLink && 'Open profile',
+    memberBadges?.premium && 'Premium',
+  ]
+    .filter(Boolean)
+    .join(', ');
+});
+
+const pastPositions = computed(() =>
+  ((props.lead.main?.positions ? effectivePositions.value : []) as Position[])
+    .filter((position) => !position.current)
+    .map((position) => ({
+      id: position.posId,
+      text: [position.title, position.companyName].filter(Boolean).join(' at ') || 'Untitled job',
+      period: [
+        formatMonth(position.startedOn?.year, position.startedOn?.month),
+        formatMonth(position.endedOn?.year, position.endedOn?.month),
+      ]
+        .filter(Boolean)
+        .join(' – '),
+    })),
+);
+
+const educations = computed(() =>
+  (leadEducations(props.lead) ?? [])
+    .map((education) => ({
+      id: education.linkedinEducationId,
+      school: education.schoolName ?? '',
+      study: [education.degree, ...(education.fieldsOfStudy ?? [])].filter(Boolean).join(', '),
+    }))
+    .filter((education) => education.school || education.study),
+);
+
+const volunteering = computed(() => formatVolunteerExperience(details.value.volunteerExperience));
 
 const showCopyModal = ref(false);
 
@@ -106,6 +177,22 @@ function copyLeadInfo() {
       <strong>Location:</strong> {{ lead.main?.location || lead.searchResult?.geoRegion }}
     </div>
 
+    <div v-if="connectionText" class="info-row">
+      <strong>Connection:</strong> {{ connectionText }}
+    </div>
+
+    <div v-if="connectionCounts" class="info-row">
+      <strong>Connections:</strong> {{ connectionCounts }}
+    </div>
+
+    <div v-if="languages" class="info-row">
+      <strong>Languages:</strong> {{ languages }}
+    </div>
+
+    <div v-if="badges" class="info-row">
+      <strong>Badges:</strong> {{ badges }}
+    </div>
+
     <div v-if="lead.main?.summary || lead.searchResult?.summary" class="summary">
       <h4>Summary</h4>
       <p class="summary-text">{{ sanitizeText(lead.main?.summary || lead.searchResult?.summary || '') }}</p>
@@ -121,11 +208,41 @@ function copyLeadInfo() {
       <p class="summary-text">{{ sanitizeText(lead.main.defaultPosition.description) }}</p>
     </div>
 
+    <div v-if="pastPositions.length" class="history">
+      <h4>Past Jobs</h4>
+      <ul>
+        <li v-for="position in pastPositions" :key="position.id">
+          {{ position.text }}
+          <span v-if="position.period" class="history-detail">{{ position.period }}</span>
+        </li>
+      </ul>
+    </div>
+
+    <div v-if="educations.length" class="history">
+      <h4>Education</h4>
+      <ul>
+        <li v-for="education in educations" :key="education.id">
+          {{ education.school || education.study }}
+          <span v-if="education.school && education.study" class="history-detail">
+            {{ education.study }}
+          </span>
+        </li>
+      </ul>
+    </div>
+
+    <div v-if="volunteering.length" class="history">
+      <h4>Volunteering</h4>
+      <ul>
+        <li v-for="(text, index) in volunteering" :key="index">{{ text }}</li>
+      </ul>
+    </div>
+
     <div v-if="lead.extra?.skills?.length" class="skills">
       <h4>Top Skills</h4>
       <div class="skill-tags">
         <span v-for="skill in lead.extra.skills.slice(0, 5)" :key="skill.name" class="skill-tag">
           {{ skill.name }}
+          <template v-if="skill.numOfEndorsement">&middot; {{ skill.numOfEndorsement }}</template>
         </span>
       </div>
     </div>
@@ -255,6 +372,23 @@ function copyLeadInfo() {
   color: #555;
   white-space: pre-wrap;
   overflow: hidden;
+}
+
+.history ul {
+  list-style-type: none;
+  margin: 0;
+  padding-left: 0;
+  font-size: 0.85em;
+  line-height: 1.4;
+}
+
+.history li {
+  margin-bottom: 6px;
+}
+
+.history-detail {
+  display: block;
+  color: #666;
 }
 
 .insights ul {

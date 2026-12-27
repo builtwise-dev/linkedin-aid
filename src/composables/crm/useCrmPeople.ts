@@ -9,6 +9,7 @@ import updatePersonFieldSource from '@/graphql/operations/update-person-field.gr
 import resetPersonFieldSource from '@/graphql/operations/reset-person-field.graphql?raw';
 import personStatusSource from '@/graphql/operations/crm-person-status.graphql?raw';
 import type { SaveCrmCompanyDetails } from '@/composables/crm/useCrmCompanies';
+import type { LeadDetails } from '@/helpers/person-details-helper';
 import type { CrmPerson, CrmPersonCompanyRelationship } from '@/types/crm/data';
 import type { LinkedInPersonIds } from '@/helpers/crm-person-helper';
 import { useCrmQuery } from '@/composables/crm/useCrmQuery';
@@ -53,7 +54,7 @@ export interface SaveCrmPersonEducationInput {
  * fields keep their saved value, and `positions` / `educations` replace the
  * saved list when given. Companies of the positions are saved with them.
  */
-export interface SaveCrmPersonInput {
+export interface SaveCrmPersonInput extends LeadDetails {
   linkedinMemberId?: string;
   salesNavigatorId?: string;
   linkedinProfileId?: string;
@@ -135,6 +136,14 @@ export type SavedCrmPerson = Pick<
   | 'isPremium'
   | 'isOpenLink'
   | 'isJobSeeker'
+  | 'linkedInConnections'
+  | 'sharedConnections'
+  | 'connectionDegree'
+  | 'connectionStatus'
+  | 'latestActivityType'
+  | 'latestActivityAt'
+  | 'skillEndorsements'
+  | 'volunteerExperience'
   | 'manualProperties'
   | 'positions'
   | 'educations'

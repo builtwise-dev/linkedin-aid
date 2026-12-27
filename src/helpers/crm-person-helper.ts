@@ -1,6 +1,7 @@
 import { getEffectivePositions, getLeadAvatarUrl } from '@/helpers/lead-helper';
 import { getCompanyDetails } from '@/helpers/crm-company-helper';
 import { getDisplayImageUrl, isImageExpired } from '@/helpers/image-helper';
+import { getLeadDetails } from '@/helpers/person-details-helper';
 import { trimmedText, uniqueTexts } from '@/helpers/text-helper';
 import type { DisplayImage } from '@/types/linkedin/common';
 import type { Lead } from '@/types/linkedin/lead/lead';
@@ -159,7 +160,7 @@ function positionCompany(position: LeadPosition, lead: ReadonlyLead, context: Le
   };
 }
 
-function leadEducations(lead: ReadonlyLead): SaveCrmPersonEducationInput[] | undefined {
+export function leadEducations(lead: ReadonlyLead): SaveCrmPersonEducationInput[] | undefined {
   const educations = lead.extra?.educations;
   if (!educations) return undefined;
 
@@ -174,10 +175,20 @@ function leadEducations(lead: ReadonlyLead): SaveCrmPersonEducationInput[] | und
     }));
 }
 
+export function leadLanguages(lead: ReadonlyLead) {
+  const languages = lead.extra?.languages;
+  if (!languages) return undefined;
+
+  return uniqueTexts(
+    languages.map((language: unknown) =>
+      typeof language === 'string' ? language : (language as { name?: string } | null)?.name,
+    ),
+  );
+}
+
 /**
- * Builds the CRM save input from a captured Sales Navigator lead. Only
- * profile data is included; relationship state (degree, invitations, saved
- * lists), counters and insights change too often to store.
+ * Builds the CRM save input from a captured Sales Navigator lead. Saved
+ * lists, notes and the texts of posts stay out.
  *
  * Returns `null` when the lead has no stable identifier yet.
  */
@@ -247,16 +258,11 @@ export function buildSavePersonInput(
       : organizationUrnFromSalesUrn(defaultPosition?.companyUrn),
     profileImageUrl: webUrl(getLeadAvatarUrl(lead)),
     skills: extra?.skills ? uniqueTexts(extra.skills.map((skill) => skill.name)) : undefined,
-    languages: extra?.languages
-      ? uniqueTexts(
-          extra.languages.map((language: unknown) =>
-            typeof language === 'string' ? language : (language as { name?: string } | null)?.name,
-          ),
-        )
-      : undefined,
+    languages: leadLanguages(lead),
     isPremium: extra?.memberBadges?.premium,
     isOpenLink: extra?.memberBadges?.openLink,
     isJobSeeker: extra?.memberBadges?.jobSeeker,
+    ...getLeadDetails(lead),
     positions: main?.positions || positions.length ? positions : undefined,
     positionsArePartial: !main?.positions,
     educations: leadEducations(lead),

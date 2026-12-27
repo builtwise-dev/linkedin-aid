@@ -13,6 +13,7 @@ mutation ResetPersonField($personId: String!, $fieldKey: String!) {
     isPremium
     isOpenLink
     isJobSeeker
+    connectionStatus
     manualProperties
     updatedAt
   }

@@ -1,4 +1,8 @@
 import type { CompanyEmployeeGrowth, CompanyRevenueRange } from '@/helpers/company-figures-helper';
+import type {
+  PersonSkillEndorsement,
+  PersonVolunteerExperience,
+} from '@/helpers/person-details-helper';
 
 export interface CrmPersonPosition {
   id: string;
@@ -69,6 +73,15 @@ export interface CrmPerson {
   isPremium?: boolean | null;
   isOpenLink?: boolean | null;
   isJobSeeker?: boolean | null;
+  linkedInConnections?: number | null;
+  /** Shared with the member who saved the person last, like the degree. */
+  sharedConnections?: number | null;
+  connectionDegree?: number | null;
+  latestActivityType?: string | null;
+  latestActivityAt?: string | null;
+  latestActivityUrl?: string | null;
+  skillEndorsements?: PersonSkillEndorsement[] | null;
+  volunteerExperience?: PersonVolunteerExperience[] | null;
   /** Properties a member edited by hand, which LinkedIn saves leave alone. */
   manualProperties?: string[];
   emails?: string[];
