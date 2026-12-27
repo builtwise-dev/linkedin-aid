@@ -3,11 +3,14 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import CrmCompanyMergeDialog from '@/components/crm/CrmCompanyMergeDialog.vue';
 import CrmCompanyReviewDialog from '@/components/crm/CrmCompanyReviewDialog.vue';
+import CrmLinkedInMenuItems from '@/entrypoints/crm/components/CrmLinkedInMenuItems.vue';
 import CrmObjectViews from '@/entrypoints/crm/components/CrmObjectViews.vue';
 import { COMPANY_REVIEW_QUERY, useCrmCompaniesList } from '@/composables/crm/useCrmCompaniesList';
 import { useCrmCompanyReview } from '@/composables/crm/useCrmCompanyReview';
 import { useCrmObjectViewRoute } from '@/composables/crm/useCrmObjectViewRoute';
 import type { CrmViewRecord } from '@/composables/crm/crmViewQuery';
+import { getCompanyLinkedInLinks } from '@/helpers/crm-linkedin-links-helper';
+import type { CrmCompany } from '@/types/crm/data';
 
 const {
   companies,
@@ -45,6 +48,11 @@ const {
   dismissDuplicate,
   resolvePosition,
 } = useCrmCompanyReview(refetch);
+
+/** View records keep the properties of the company they show. */
+function linkedInLinks(record: CrmViewRecord) {
+  return getCompanyLinkedInLinks(record as Partial<CrmCompany>);
+}
 
 // Review
 
@@ -283,6 +291,10 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
         </template>
 
         <v-list density="compact">
+          <CrmLinkedInMenuItems :links="linkedInLinks(record)" />
+
+          <v-divider class="my-1" />
+
           <v-list-item
             v-if="record.isTracked"
             prepend-icon="mdi-archive-arrow-down-outline"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CrmCompanySelect from '@/components/crm/CrmCompanySelect.vue';
+import CrmLinkedInMenuItems from '@/entrypoints/crm/components/CrmLinkedInMenuItems.vue';
 import CrmObjectViews from '@/entrypoints/crm/components/CrmObjectViews.vue';
 import CrmFieldCell from '@/entrypoints/crm/components/views/CrmFieldCell.vue';
 import { COMPANY_REVIEW_QUERY } from '@/composables/crm/useCrmCompaniesList';
@@ -12,6 +13,8 @@ import {
   type CrmViewField,
   type CrmViewRecord,
 } from '@/composables/crm/crmViewQuery';
+import { getPersonLinkedInLinks } from '@/helpers/crm-linkedin-links-helper';
+import type { CrmPerson } from '@/types/crm/data';
 
 const {
   people,
@@ -52,6 +55,11 @@ const { toWorkspaceRoute } = useCrmWorkspaceRoute();
 
 function recordSubtitle(record: CrmViewRecord) {
   return String(record.currentTitle || record.headline || '');
+}
+
+/** View records keep the properties of the person they show. */
+function linkedInLinks(record: CrmViewRecord) {
+  return getPersonLinkedInLinks(record as Partial<CrmPerson>);
 }
 
 async function removeSelected(records: Array<Record<string, unknown>>, clear: () => void) {
@@ -195,6 +203,10 @@ function openCompanies(recordId: unknown) {
         </template>
 
         <v-list density="compact">
+          <CrmLinkedInMenuItems :links="linkedInLinks(record)" />
+
+          <v-divider class="my-1" />
+
           <v-list-item
             prepend-icon="mdi-domain"
             title="Companies"

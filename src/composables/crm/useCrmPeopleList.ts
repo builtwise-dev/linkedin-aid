@@ -11,6 +11,7 @@ import {
   outdatedPrimaryCompany,
   primaryCompany,
 } from '@/helpers/crm-company-relationship-helper';
+import { getPersonLinkedInLinks } from '@/helpers/crm-linkedin-links-helper';
 import {
   formatSkillEndorsements,
   formatVolunteerExperience,
@@ -22,8 +23,6 @@ import {
   type CrmViewField,
   type CrmViewRecord,
 } from '@/composables/crm/crmViewQuery';
-
-const SALES_NAVIGATOR_LEAD_URL = 'https://www.linkedin.com/sales/lead/';
 
 function formatPeriod(startYear?: number | null, endYear?: number | null, isCurrent = false) {
   if (!startYear && !endYear) return isCurrent ? 'present' : '';
@@ -79,9 +78,7 @@ function toViewRecord(person: CrmPerson): CrmViewRecord {
       [person.firstName, person.lastName].filter(Boolean).join(' ') ||
       person.publicIdentifier ||
       'Unnamed person',
-    linkedinSnProfile: person.salesNavigatorId
-      ? `${SALES_NAVIGATOR_LEAD_URL}${person.salesNavigatorId}`
-      : null,
+    linkedinSnProfile: getPersonLinkedInLinks(person).salesNavigator,
     profileImage: person.profileImageUrl,
     positions,
     education: formatEducations(person),
