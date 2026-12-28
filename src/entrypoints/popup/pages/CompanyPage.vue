@@ -11,7 +11,7 @@ import { useLeads } from '@/composables/useLeads';
 import { usePersonas } from '@/composables/usePersonas';
 import { useSearchSessions } from '@/composables/useSearchSessions';
 import { useDataStore } from '@/store/data-store';
-import { getPersonaSearchIdFromUrn } from '@/helpers/urn';
+import { getPersonaSearchIdFromUrn, normalizePersonaSearchId } from '@/helpers/urn';
 import { getDisplayImageUrl } from '@/helpers/image-helper';
 import { getCompanyChanges } from '@/helpers/crm-changes-helper';
 import { selectCompanyChanges } from '@/helpers/crm-update-helper';
@@ -28,6 +28,7 @@ import BulkCopyModal from '@/components/modals/BulkCopyModal.vue';
 import CrmChangesDialog from '@/components/crm-indicators/CrmChangesDialog.vue';
 import CrmSaveControl from '@/components/crm-indicators/CrmSaveControl.vue';
 import { usePopupConfirm } from '@/entrypoints/popup/composables/usePopupConfirm';
+import { SearchSessionSource } from '@/types/linkedin/search/search';
 
 interface Props {
   /** Shows the company of this LinkedIn page. */
@@ -189,11 +190,15 @@ const currentSearchSessionHeroCard = computed(() => {
 });
 
 const personaOptions = computed(() => {
-  const options: { label: string; value: string }[] = [];
+  const options: { label: string; value: string; leadCount: number }[] = [];
   companyPersonas.value.forEach((p) => {
     try {
       const id = getPersonaSearchIdFromUrn(p.personaUrn);
-      options.push({ label: p.personaName, value: id });
+      options.push({
+        label: p.personaName,
+        value: id,
+        leadCount: p.personaLeadInsight?.count ?? 0,
+      });
     } catch (e) {
       console.error('Failed to parse persona URN', p.personaUrn);
     }
@@ -222,6 +227,47 @@ const companyLeads = computed(() => {
     return getSavedLeadsByCompany(urn);
   }
   return getLeadsByCompany(urn, true);
+});
+
+/** How many leads LinkedIn lists for the selected persona, or 0 when unknown. */
+const personaLeadsTotal = computed(() => {
+  const personaId = selectedPersonaId.value;
+  if (!personaId) return 0;
+
+  const personaCount = personaOptions.value.find((o) => o.value === personaId)?.leadCount ?? 0;
+  const latestSearchSession = companySearchSessions.value.find(
+    (s) =>
+      s.source === SearchSessionSource.COMPANY &&
+      s.personaId &&
+      normalizePersonaSearchId(s.personaId) === personaId,
+  );
+
+  // A captured list can be narrowed by more filters, so its total may be the smaller one.
+  return Math.max(personaCount, latestSearchSession?.total ?? 0);
+});
+
+/** Loaded leads out of the total, when one is known: "25/143", "25/~1,200" or "25". */
+const loadedLeadsCount = computed(() => {
+  const loaded = companyLeads.value.length;
+  const label = loaded.toLocaleString();
+
+  if (activeTab.value === 'persona') {
+    const total = personaLeadsTotal.value;
+    return {
+      label: total > 0 && total >= loaded ? `${label}/${total.toLocaleString()}` : label,
+    };
+  }
+
+  // LinkedIn gives no total for all leads, so the headcount is the closest estimate.
+  const employeeCount = currentCompany.value?.extra?.employeeCount ?? 0;
+  if (activeTab.value === 'all' && employeeCount > 0 && employeeCount >= loaded) {
+    return {
+      label: `${label}/~${employeeCount.toLocaleString()}`,
+      tooltip: 'Approximate total, based on the company’s headcount on LinkedIn.',
+    };
+  }
+
+  return { label };
 });
 
 const selectedUrns = ref<Set<string>>(new Set());
@@ -305,7 +351,22 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
 
       <div class="leads-section mt-4">
         <div class="leads-header">
-          <h4>Loaded leads ({{ companyLeads.length }})</h4>
+          <h4>
+            Loaded leads
+            <span
+              v-if="loadedLeadsCount.tooltip"
+              class="approximate-count"
+              tabindex="0"
+              aria-describedby="approximate-count-tooltip"
+            >
+              ({{ loadedLeadsCount.label }})
+
+              <span id="approximate-count-tooltip" class="count-tooltip" role="tooltip">
+                {{ loadedLeadsCount.tooltip }}
+              </span>
+            </span>
+            <template v-else>({{ loadedLeadsCount.label }})</template>
+          </h4>
           <AppSegmentedControl v-model="activeTab" :options="tabs" />
         </div>
 
@@ -340,7 +401,7 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
           :selected-urns="selectedUrns"
           @update:selected="toggleLeadSelection"
         />
-        <div v-else class="no-leads">No leads found for this category.</div>
+        <div v-else class="no-leads">No leads loaded for this category yet.</div>
       </div>
     </div>
     <div v-else class="no-data">
@@ -391,6 +452,45 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
   margin: 0;
   font-size: 0.95em;
   color: #333;
+  white-space: nowrap;
+}
+
+.approximate-count {
+  position: relative;
+  cursor: help;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.count-tooltip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: block;
+  width: max-content;
+  /* Narrow enough to stay clear of the popup's left edge when centered. */
+  max-width: 180px;
+  white-space: normal;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #1e293b;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: center;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.approximate-count:hover .count-tooltip,
+.approximate-count:focus-visible .count-tooltip {
+  visibility: visible;
+  opacity: 1;
 }
 
 .selection-actions {
