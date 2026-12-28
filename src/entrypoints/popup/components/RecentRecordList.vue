@@ -5,6 +5,7 @@ import AppAvatar from '@/components/ui/AppAvatar.vue';
 import IconIndustry from '@/components/icons/IconIndustry.vue';
 import {
   RECENT_PREVIEW_LIMIT,
+  getMissingInfoText,
   type RecentRecord,
 } from '@/entrypoints/popup/helpers/recent-records';
 
@@ -28,15 +29,27 @@ const shownRecords = computed(() =>
   <ul class="recent-list">
     <li v-for="record in shownRecords" :key="record.id">
       <button type="button" class="recent-row" @click="emit('open', record)">
-        <AppAvatar
-          :src="record.imageUrl"
-          :shape="record.kind === 'company' ? 'square' : 'circle'"
-          size="sm"
-        >
-          <template v-if="record.kind === 'company'" #placeholder>
-            <IconIndustry :size="16" />
-          </template>
-        </AppAvatar>
+        <span class="recent-avatar">
+          <AppAvatar
+            :src="record.imageUrl"
+            :shape="record.kind === 'company' ? 'square' : 'circle'"
+            size="sm"
+          >
+            <template v-if="record.kind === 'company'" #placeholder>
+              <IconIndustry :size="16" />
+            </template>
+          </AppAvatar>
+
+          <span
+            v-if="record.missingInfo?.length"
+            class="incomplete-badge"
+            role="img"
+            :aria-label="getMissingInfoText(record)"
+            :title="getMissingInfoText(record)"
+          >
+            !
+          </span>
+        </span>
 
         <span class="recent-info">
           <span class="recent-name">{{ record.name }}</span>
@@ -94,6 +107,27 @@ const shownRecords = computed(() =>
   flex: 1;
   flex-direction: column;
   min-width: 0;
+}
+
+.recent-avatar {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.incomplete-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #fbcfae;
+  color: #8a3412;
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 12px;
+  text-align: center;
 }
 
 .recent-name,

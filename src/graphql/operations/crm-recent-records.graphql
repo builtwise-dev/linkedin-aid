@@ -9,6 +9,8 @@ query CrmRecentRecords {
     firstName
     lastName
     headline
+    location
+    manualProperties
     currentTitle
     companyRelationships {
       companyId
@@ -30,6 +32,10 @@ query CrmRecentRecords {
     logoUrl
     industry
     location
+    employeeCountRange
+    employeeCount
+    manualProperties
+    isPlaceholder
     isTracked
     updatedAt
   }

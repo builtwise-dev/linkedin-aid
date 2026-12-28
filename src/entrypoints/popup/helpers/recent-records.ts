@@ -4,6 +4,7 @@ import {
   getPersonLinkedInLinks,
   type CrmLinkedInLinks,
 } from '@/helpers/crm-linkedin-links-helper';
+import { getCompanyMissingInfo, getPersonMissingInfo } from '@/helpers/crm-missing-info-helper';
 import {
   getLeadPersonIds,
   organizationUrnFromSalesUrn,
@@ -31,6 +32,8 @@ export interface RecentRecord {
   capturedUrn?: string;
   /** Pages of a saved record; its Sales Navigator page is the one that gets captured. */
   links?: CrmLinkedInLinks;
+  /** Basic info a saved record lacks, such as "headline". */
+  missingInfo?: string[];
   /** Identifiers a saved record is looked up by. */
   personIds?: LinkedInPersonIds;
   companyUrn?: string;
@@ -45,6 +48,12 @@ const joinTexts = (texts: (string | null | undefined)[], separator: string) =>
 
 const latest = (records: RecentRecord[]) =>
   records.sort((left, right) => right.updatedAt - left.updatedAt).slice(0, RECENT_LIMIT);
+
+const listFormat = new Intl.ListFormat('en', { type: 'conjunction' });
+
+/** `Missing headline and location`; empty when the record is complete. */
+export const getMissingInfoText = ({ missingInfo }: RecentRecord) =>
+  missingInfo?.length ? `Missing ${listFormat.format(missingInfo)}` : '';
 
 /** Leads and companies whose page was opened; search results alone do not count. */
 export function getRecentlyViewed(
@@ -126,6 +135,7 @@ export function getRecentlySaved(
       capturedUrn:
         leadUrns.get(person.linkedinMemberId ?? '') ?? leadUrns.get(person.salesNavigatorId ?? ''),
       links: getPersonLinkedInLinks(person),
+      missingInfo: getPersonMissingInfo(person),
       personIds: {
         linkedinMemberId: person.linkedinMemberId ?? undefined,
         salesNavigatorId: person.salesNavigatorId ?? undefined,
@@ -143,6 +153,7 @@ export function getRecentlySaved(
       updatedAt: Date.parse(company.updatedAt),
       capturedUrn: company.linkedinUrn ? companyUrns.get(company.linkedinUrn) : undefined,
       links: getCompanyLinkedInLinks(company),
+      missingInfo: getCompanyMissingInfo(company),
       companyUrn: company.linkedinUrn ?? undefined,
     }),
   );

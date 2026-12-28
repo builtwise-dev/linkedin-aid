@@ -7,7 +7,7 @@ import { sanitizeText } from '@/helpers/text-helper';
 import { getUrlLabel } from '@/helpers/url-helpers';
 import AppAvatar from '@/components/ui/AppAvatar.vue';
 import IconIndustry from '@/components/icons/IconIndustry.vue';
-import type { RecentRecord } from '@/entrypoints/popup/helpers/recent-records';
+import { getMissingInfoText, type RecentRecord } from '@/entrypoints/popup/helpers/recent-records';
 
 /** A saved record whose LinkedIn page was not captured, so there is nothing to update from. */
 const props = defineProps<{
@@ -69,6 +69,10 @@ const pageKind = computed(() => (isCompany.value ? 'company' : 'profile'));
     </div>
 
     <section class="linkedin-suggestion">
+      <p v-if="record.missingInfo?.length" class="missing-info">
+        {{ getMissingInfoText(record) }}
+      </p>
+
       <template v-if="record.links?.salesNavigator">
         <p>
           To check for changes, open this {{ pageKind }} in Sales Navigator, then open this popup
@@ -177,6 +181,12 @@ const pageKind = computed(() => (isCompany.value ? 'company' : 'profile'));
   margin: 0;
   color: #475569;
   font-size: 0.85rem;
+}
+
+.linkedin-suggestion .missing-info {
+  margin-bottom: var(--popup-space-1);
+  color: #875900;
+  font-weight: 600;
 }
 
 .linkedin-link {
