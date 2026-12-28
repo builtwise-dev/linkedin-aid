@@ -270,6 +270,29 @@ const loadedLeadsCount = computed(() => {
   return { label };
 });
 
+/** How many leads of the selected persona are not loaded yet, or 0 when unknown. */
+const missingPersonaLeads = computed(() =>
+  activeTab.value === 'persona'
+    ? Math.max(personaLeadsTotal.value - companyLeads.value.length, 0)
+    : 0,
+);
+
+/** Closes the list with what is still missing from it. */
+const moreLeadsMessage = computed(() => {
+  const missing = missingPersonaLeads.value;
+  if (missing > 0) {
+    return `${missing.toLocaleString()} more ${missing === 1 ? 'lead' : 'leads'} on LinkedIn. Browse this persona’s list to load more.`;
+  }
+
+  // Only all leads have an approximate total, which cannot tell how many are missing.
+  const employeeCount = currentCompany.value?.extra?.employeeCount ?? 0;
+  if (activeTab.value === 'all' && employeeCount > companyLeads.value.length) {
+    return 'More leads may be on LinkedIn. Browse the company’s people to load them.';
+  }
+
+  return '';
+});
+
 const selectedUrns = ref<Set<string>>(new Set());
 
 const selectedLeads = computed(() => {
@@ -365,7 +388,9 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
                 {{ loadedLeadsCount.tooltip }}
               </span>
             </span>
-            <template v-else>({{ loadedLeadsCount.label }})</template>
+            <span v-else :class="{ 'partial-count': missingPersonaLeads > 0 }">
+              ({{ loadedLeadsCount.label }})
+            </span>
           </h4>
           <AppSegmentedControl v-model="activeTab" :options="tabs" />
         </div>
@@ -402,6 +427,10 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
           @update:selected="toggleLeadSelection"
         />
         <div v-else class="no-leads">No leads loaded for this category yet.</div>
+
+        <p v-if="companyLeads.length > 0 && moreLeadsMessage" class="more-leads">
+          {{ moreLeadsMessage }}
+        </p>
       </div>
     </div>
     <div v-else class="no-data">
@@ -453,6 +482,10 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
   font-size: 0.95em;
   color: #333;
   white-space: nowrap;
+}
+
+.partial-count {
+  color: #b45309;
 }
 
 .approximate-count {
@@ -510,6 +543,16 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
   background: #f8fafc;
   border-radius: 6px;
   border: 1px solid #e2e8f0;
+}
+
+.more-leads {
+  margin: 8px 0 0;
+  padding: 12px;
+  text-align: center;
+  color: #64748b;
+  font-size: 0.85em;
+  border: 1px dashed #e2e8f0;
+  border-radius: 8px;
 }
 
 .no-leads {
