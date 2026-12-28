@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-withDefaults(defineProps<{ rows?: number }>(), { rows: 4 });
+withDefaults(defineProps<{ rows?: number }>(), { rows: 5 });
 </script>
 
 <!-- Styled in index.html, which shows the same rows until the popup is ready. -->

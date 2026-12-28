@@ -1,16 +1,28 @@
 <script lang="ts" setup>
+import { computed } from 'vue';
 import { getRelativeTime } from '@/helpers/date-helper';
 import AppAvatar from '@/components/ui/AppAvatar.vue';
 import IconIndustry from '@/components/icons/IconIndustry.vue';
-import type { CapturedRecord, RecentRecord } from '@/entrypoints/popup/helpers/recent-records';
+import {
+  RECENT_PREVIEW_LIMIT,
+  type CapturedRecord,
+  type RecentRecord,
+} from '@/entrypoints/popup/helpers/recent-records';
 
-defineProps<{
+const props = defineProps<{
   records: RecentRecord[];
+  /** Shows every record instead of the first few. */
+  expanded?: boolean;
 }>();
 
 const emit = defineEmits<{
   open: [record: CapturedRecord];
+  showAll: [];
 }>();
+
+const shownRecords = computed(() =>
+  props.expanded ? props.records : props.records.slice(0, RECENT_PREVIEW_LIMIT),
+);
 
 /** Captured records open in the popup, others on LinkedIn, where they get captured. */
 const rowElement = (record: RecentRecord) => {
@@ -37,7 +49,7 @@ const openRecord = (record: RecentRecord) => {
 
 <template>
   <ul class="recent-list">
-    <li v-for="record in records" :key="record.id">
+    <li v-for="record in shownRecords" :key="record.id">
       <component
         :is="rowElement(record)"
         class="recent-row"
@@ -68,6 +80,15 @@ const openRecord = (record: RecentRecord) => {
       </component>
     </li>
   </ul>
+
+  <button
+    v-if="shownRecords.length < records.length"
+    type="button"
+    class="show-all-button"
+    @click="emit('showAll')"
+  >
+    Show all
+  </button>
 </template>
 
 <style scoped>
@@ -143,5 +164,21 @@ a.recent-row:hover {
 
 .recent-external {
   color: #0a66c2;
+}
+
+.show-all-button {
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #0a66c2;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.show-all-button:hover {
+  background: #f3f8fd;
 }
 </style>

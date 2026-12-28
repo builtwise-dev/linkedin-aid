@@ -32,7 +32,9 @@ export interface RecentRecord {
   linkedinUrl?: string | null;
 }
 
-const RECENT_LIMIT = 8;
+/** How many records a list shows before and after "Show all". */
+export const RECENT_PREVIEW_LIMIT = 5;
+export const RECENT_LIMIT = 50;
 
 const joinTexts = (texts: (string | null | undefined)[], separator: string) =>
   texts.filter(Boolean).join(separator);

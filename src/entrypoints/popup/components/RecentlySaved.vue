@@ -12,10 +12,13 @@ import RecentRecordList from '@/entrypoints/popup/components/RecentRecordList.vu
 // Rendered with the workspace as its key, so another workspace starts over.
 const props = defineProps<{
   workspaceId: string;
+  /** Shows every record instead of the first few. */
+  expanded?: boolean;
 }>();
 
 const emit = defineEmits<{
   open: [record: CapturedRecord];
+  showAll: [];
 }>();
 
 const { leadsMap, companiesMap } = useDataStore();
@@ -39,7 +42,13 @@ onActivated(() => {
 </script>
 
 <template>
-  <RecentRecordList v-if="records.length" :records="records" @open="emit('open', $event)" />
+  <RecentRecordList
+    v-if="records.length"
+    :records="records"
+    :expanded="expanded"
+    @open="emit('open', $event)"
+    @show-all="emit('showAll')"
+  />
 
   <p v-else-if="error" class="recent-message error" role="alert">
     Could not load saved records. {{ error.message }}
