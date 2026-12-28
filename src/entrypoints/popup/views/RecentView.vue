@@ -11,7 +11,7 @@ import {
 } from '@/entrypoints/popup/helpers/recent-records';
 import { storageService } from '@/services/storage-service';
 import { useDataStore } from '@/store/data-store';
-import AppSelect from '@/components/ui/AppSelect.vue';
+import CrmWorkspaceBadge from '@/components/crm-indicators/CrmWorkspaceBadge.vue';
 import PopupBackHeader from '@/entrypoints/popup/components/PopupBackHeader.vue';
 import RecentListSkeleton from '@/entrypoints/popup/components/RecentListSkeleton.vue';
 import RecentRecordList from '@/entrypoints/popup/components/RecentRecordList.vue';
@@ -62,24 +62,14 @@ const activeWorkspace = computed(() =>
   workspaces.value.find((workspace) => workspace.id === activeWorkspaceId.value),
 );
 
-const workspaceOptions = computed(() =>
-  workspaces.value.map((workspace) => ({ label: workspace.name, value: workspace.id })),
-);
-
-/** The workspace used by the whole popup, including saving from LinkedIn. */
-const selectedWorkspaceId = computed({
-  get: () => activeWorkspace.value?.id ?? '',
-  set: (workspaceId: string) => {
-    activeWorkspaceId.value = workspaceId;
-    void storageService.setLocal({ [CRM_ACTIVE_WORKSPACE_KEY]: workspaceId });
-  },
-});
-
-// Without a usable stored choice, fall back to the first workspace.
+// The workspace is chosen in settings; without a usable choice, the first one is used.
 watch(
   workspaces,
   (items) => {
-    if (items.length && !activeWorkspace.value) selectedWorkspaceId.value = items[0].id;
+    if (!items.length || activeWorkspace.value) return;
+
+    activeWorkspaceId.value = items[0].id;
+    void storageService.setLocal({ [CRM_ACTIVE_WORKSPACE_KEY]: items[0].id });
   },
   { immediate: true },
 );
@@ -138,14 +128,7 @@ const crmUrl = computed(() =>
         <div class="recent-section-header">
           <h2 id="recently-saved">Recently saved</h2>
 
-          <AppSelect
-            v-if="user && workspaceOptions.length > 1"
-            v-model="selectedWorkspaceId"
-            class="workspace-select"
-            :items="workspaceOptions"
-            aria-label="CRM workspace"
-            compact
-          />
+          <CrmWorkspaceBadge v-if="user && activeWorkspace" :workspace="activeWorkspace" />
         </div>
 
         <RecentListSkeleton v-if="authLoading" />
@@ -258,9 +241,5 @@ const crmUrl = computed(() =>
   justify-content: center;
   gap: var(--popup-space-1) var(--popup-space-2);
   padding-top: var(--popup-space-4);
-}
-
-.workspace-select {
-  max-width: 220px;
 }
 </style>

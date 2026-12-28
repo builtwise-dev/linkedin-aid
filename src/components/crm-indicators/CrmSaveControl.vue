@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue';
-import { Avatar, Style } from '@dicebear/core';
-import identicon from '@dicebear/styles/identicon.json' with { type: 'json' };
+import CrmWorkspaceBadge from '@/components/crm-indicators/CrmWorkspaceBadge.vue';
 import IconTrash from '@/components/icons/IconTrash.vue';
 import { useCrmWorkspaces } from '@/composables/crm/useCrmWorkspaces';
 import { popupWorkspaceIdKey } from '@/entrypoints/popup/context/workspace-context';
@@ -35,10 +34,6 @@ const activeWorkspaceId = inject(popupWorkspaceIdKey);
 const activeWorkspace = computed(() =>
   workspaces.value.find((workspace) => workspace.id === activeWorkspaceId?.value),
 );
-const workspaceAvatar = computed(() => {
-  if (!activeWorkspace.value) return '';
-  return new Avatar(new Style(identicon), { seed: activeWorkspace.value.id }).toDataUri();
-});
 
 const isLoading = computed(
   () => props.authLoading || props.checking || props.saving || props.removing,
@@ -82,10 +77,7 @@ defineEmits<{ save: []; unsave: []; review: [] }>();
   <section class="crm-save" aria-live="polite">
     <div class="crm-save-header">
       <span class="crm-save-title">CRM</span>
-      <span v-if="activeWorkspace" class="crm-save-workspace">
-        <img :src="workspaceAvatar" :alt="`${activeWorkspace.name} avatar`" />
-        <span>{{ activeWorkspace.name }}</span>
-      </span>
+      <CrmWorkspaceBadge v-if="activeWorkspace" :workspace="activeWorkspace" />
     </div>
 
     <div class="crm-save-content">
@@ -178,28 +170,6 @@ defineEmits<{ save: []; unsave: []; review: [] }>();
 .crm-save-title {
   font-weight: bold;
   line-height: 28px;
-}
-
-.crm-save-workspace {
-  display: flex;
-  align-items: center;
-  padding: 2px 4px;
-  gap: 6px;
-  background-color: #f9f9f9;
-  border: 1px solid #dddddd;
-  border-radius: 24px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.crm-save-workspace img {
-  width: 20px;
-  height: 20px;
-  flex: 0 0 20px;
-  border-radius: 50%;
 }
 
 .crm-save-content {
