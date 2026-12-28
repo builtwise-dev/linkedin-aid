@@ -6,11 +6,16 @@ import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useSnackbar } from '@/composables/useSnackbar';
 import LeadPreviewList from '@/components/leads/LeadPreviewList.vue';
 import CompanyPreview from '@/components/companies/CompanyPreview.vue';
-import SearchSessionPreview from '@/components/search-sessions/SearchSessionPreview.vue';
+import SearchSessionsPanel from '@/components/search-sessions/SearchSessionsPanel.vue';
 import EntityDetailModal from '@/components/settings/dialogs/EntityDetailModal.vue';
 import LeadPositionRelationModal from '@/components/settings/dialogs/LeadPositionRelationModal.vue';
 import CapturedDataRetentionSettings from '@/components/settings/CapturedDataRetentionSettings.vue';
-import { matchesLead, matchesCompany, matchesSearchSession } from '@/helpers/entity-search-helper';
+import {
+  matchesLead,
+  matchesLeadName,
+  matchesCompany,
+  matchesSearchSession,
+} from '@/helpers/entity-search-helper';
 import type { Lead } from '@/types/linkedin/lead/lead';
 import type { Company } from '@/types/linkedin/company/company';
 import type { SearchSession } from '@/types/linkedin/search/search';
@@ -39,10 +44,27 @@ const companies = computed(() => {
   return all.filter((company) => matchesCompany(company as Company, searchQuery.value));
 });
 
+/** Every lead matched by name is already among the leads found by the wider search. */
+const leadUrnsMatchingName = computed(() => {
+  const query = searchQuery.value;
+  if (!query) return new Set<string>();
+
+  return new Set(
+    leads.value
+      .filter((lead) => matchesLeadName(lead as Lead, query))
+      .map((lead) => lead.entityUrn),
+  );
+});
+
 const searchSessions = computed(() => {
   const all = Object.values(searchSessionsMap.value).sort((a, b) => b.updatedAt - a.updatedAt);
   return all.filter((searchSession) =>
-    matchesSearchSession(searchSession as SearchSession, searchQuery.value),
+    matchesSearchSession(
+      searchSession as SearchSession,
+      searchQuery.value,
+      searchSession.companyUrn && companiesMap.value[searchSession.companyUrn]?.main?.name,
+      leadUrnsMatchingName.value,
+    ),
   );
 });
 
@@ -52,7 +74,6 @@ const searchSessionsCount = computed(() => searchSessions.value.length);
 
 const leadsPage = ref(1);
 const companiesPage = ref(1);
-const searchSessionsPage = ref(1);
 
 const paginatedLeads = computed(() => {
   const start = (leadsPage.value - 1) * PAGE_SIZE;
@@ -62,11 +83,6 @@ const paginatedLeads = computed(() => {
 const paginatedCompanies = computed(() => {
   const start = (companiesPage.value - 1) * PAGE_SIZE;
   return companies.value.slice(start, start + PAGE_SIZE);
-});
-
-const paginatedSearchSessions = computed(() => {
-  const start = (searchSessionsPage.value - 1) * PAGE_SIZE;
-  return searchSessions.value.slice(start, start + PAGE_SIZE);
 });
 
 watch(leadsCount, (newCount) => {
@@ -83,17 +99,9 @@ watch(companiesCount, (newCount) => {
   }
 });
 
-watch(searchSessionsCount, (newCount) => {
-  const maxPage = Math.max(1, Math.ceil(newCount / PAGE_SIZE));
-  if (searchSessionsPage.value > maxPage) {
-    searchSessionsPage.value = maxPage;
-  }
-});
-
 watch(searchQuery, () => {
   leadsPage.value = 1;
   companiesPage.value = 1;
-  searchSessionsPage.value = 1;
 });
 
 const activeTab = ref('leads');
@@ -106,7 +114,6 @@ const tabs = computed(() => [
 
 const selectedLeadUrns = ref(new Set<string>());
 const selectedCompanyUrns = ref(new Set<string>());
-const selectedSearchSessionIds = ref(new Set<string>());
 
 const isCompaniesDense = ref(true);
 
@@ -135,16 +142,6 @@ const toggleCompanySelection = (urn: string, selected: boolean) => {
   selectedCompanyUrns.value = next;
 };
 
-const toggleSearchSessionSelection = (id: string, selected: boolean) => {
-  const next = new Set(selectedSearchSessionIds.value);
-  if (selected) {
-    next.add(id);
-  } else {
-    next.delete(id);
-  }
-  selectedSearchSessionIds.value = next;
-};
-
 const allLeadsSelected = computed({
   get: () =>
     leadsCount.value > 0 && leads.value.every((l) => selectedLeadUrns.value.has(l.entityUrn)),
@@ -171,21 +168,6 @@ const allCompaniesSelected = computed({
       companies.value.forEach((c) => next.delete(c.entityUrn));
     }
     selectedCompanyUrns.value = next;
-  },
-});
-
-const allSearchSessionsSelected = computed({
-  get: () =>
-    searchSessionsCount.value > 0 &&
-    searchSessions.value.every((s) => selectedSearchSessionIds.value.has(s.id)),
-  set: (val) => {
-    const next = new Set(selectedSearchSessionIds.value);
-    if (val) {
-      searchSessions.value.forEach((s) => next.add(s.id));
-    } else {
-      searchSessions.value.forEach((s) => next.delete(s.id));
-    }
-    selectedSearchSessionIds.value = next;
   },
 });
 
@@ -256,36 +238,6 @@ const clearSelectedCompanies = async () => {
     await db.companies.bulkDelete(urns);
     selectedCompanyUrns.value = new Set();
     notifySuccess(`${urns.length} companies cleared.`);
-  }
-};
-
-const clearSearchSessions = async () => {
-  if (
-    await confirmAction({
-      title: 'Clear all stored search sessions?',
-      message: 'All saved search session data will be permanently removed from this device.',
-      confirmText: 'Clear',
-    })
-  ) {
-    await db.searchSessions.clear();
-    selectedSearchSessionIds.value = new Set();
-    notifySuccess('Search sessions cleared.');
-  }
-};
-
-const clearSelectedSearchSessions = async () => {
-  const ids = Array.from(selectedSearchSessionIds.value);
-  if (ids.length === 0) return;
-  if (
-    await confirmAction({
-      title: `Clear ${ids.length} selected search sessions?`,
-      message: `The ${ids.length} selected search sessions will be permanently removed from this device.`,
-      confirmText: 'Clear',
-    })
-  ) {
-    await db.searchSessions.bulkDelete(ids);
-    selectedSearchSessionIds.value = new Set();
-    notifySuccess(`${ids.length} search sessions cleared.`);
   }
 };
 
@@ -512,75 +464,19 @@ const openRelationModal = (lead: Lead) => {
           <div v-else class="empty-state">No companies stored.</div>
         </div>
 
-        <div v-else-if="activeTab === 'searchSessions'" class="nested-tab-content">
-          <div class="actions mb-3">
-            <v-checkbox
-              v-model="allSearchSessionsSelected"
-              label="Select All"
-              hide-details
-              density="compact"
-              color="#0073b1"
-            />
-            <div class="flex-spacer"></div>
-            <v-btn
-              color="error"
-              variant="outlined"
-              size="small"
-              class="mr-2"
-              :disabled="selectedSearchSessionIds.size === 0"
-              @click="clearSelectedSearchSessions"
-            >
-              Clear Selected ({{ selectedSearchSessionIds.size }})
-            </v-btn>
-            <v-btn
-              color="error"
-              size="small"
-              :disabled="searchSessionsCount === 0"
-              @click="clearSearchSessions"
-            >
-              Clear All
-            </v-btn>
-          </div>
+        <!-- Keeps the selection, filters and open sessions while another tab is shown. -->
+        <KeepAlive>
+          <SearchSessionsPanel
+            v-if="activeTab === 'searchSessions'"
+            :search-sessions="searchSessions"
+            :matching-lead-urns="leadUrnsMatchingName"
+            :search-query="searchQuery"
+            @open-detail="openDetail"
+            @edit-relations="openRelationModal"
+          />
+        </KeepAlive>
 
-          <div v-if="searchSessions.length > 0" class="entity-list">
-            <div class="search-session-list">
-              <template
-                v-for="(searchSession, index) in paginatedSearchSessions"
-                :key="searchSession.id"
-              >
-                <SearchSessionPreview
-                  :search-session="searchSession"
-                  selectable
-                  :selected="selectedSearchSessionIds.has(searchSession.id)"
-                  show-expiration
-                  @update:selected="(val) => toggleSearchSessionSelection(searchSession.id, val)"
-                >
-                  <template #actions="{ searchSession: slotSearchSession }">
-                    <v-btn
-                      density="comfortable"
-                      icon="mdi-note-text-outline"
-                      variant="text"
-                      title="View full info"
-                      @click.stop="openDetail(slotSearchSession as SearchSession)"
-                    />
-                  </template>
-                </SearchSessionPreview>
-                <v-divider v-if="index < paginatedSearchSessions.length - 1" class="my-1" />
-              </template>
-            </div>
-
-            <v-pagination
-              v-model="searchSessionsPage"
-              :length="Math.ceil(searchSessionsCount / PAGE_SIZE)"
-              :total-visible="5"
-              density="compact"
-              class="mt-4"
-            ></v-pagination>
-          </div>
-          <div v-else class="empty-state">No search sessions stored.</div>
-        </div>
-
-        <div v-else-if="activeTab === 'connection_requests'" class="nested-tab-content">
+        <div v-if="activeTab === 'connection_requests'" class="nested-tab-content">
           <v-list>
             <v-list-subheader>Connection requests</v-list-subheader>
           </v-list>
@@ -624,8 +520,7 @@ const openRelationModal = (lead: Lead) => {
   color: #64748b;
 }
 
-.company-list,
-.search-session-list {
+.company-list {
   display: flex;
   flex-direction: column;
 }

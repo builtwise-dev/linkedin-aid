@@ -20,6 +20,8 @@ export type LocalData = {
   copyLeadSettings: CopyLeadSettings;
   bulkCopyLeadSettings: BulkCopyLeadSettings;
   capturedEntitiesTTL?: number;
+  /** Where Settings shows a search session's leads: under its row or in a side panel. */
+  searchSessionsLayout: 'inline' | 'split';
 };
 
 export type CustomStorageChange<T = unknown> = { oldValue: T; newValue: T };
@@ -36,6 +38,7 @@ const usePiniaDataStore = defineStore('data', () => {
   const bulkCopyLeadSettings = ref<LocalData['bulkCopyLeadSettings'] | null>(null);
   const capturedEntitiesTTL = ref<number>(90);
   const theme = ref<LocalData['theme']>('system');
+  const searchSessionsLayout = ref<LocalData['searchSessionsLayout']>('inline');
   const isLoaded = ref(false);
 
   /** Keeps a ref in sync with a Dexie query; resolves once the first result (or error) is in. */
@@ -114,7 +117,13 @@ const usePiniaDataStore = defineStore('data', () => {
   const loadData = async () => {
     const [session, local] = await Promise.all([
       storageService.getSession(['personas']),
-      storageService.getLocal(['copyLeadSettings', 'bulkCopyLeadSettings', 'capturedEntitiesTTL', 'theme']),
+      storageService.getLocal([
+        'copyLeadSettings',
+        'bulkCopyLeadSettings',
+        'capturedEntitiesTTL',
+        'theme',
+        'searchSessionsLayout',
+      ]),
     ]);
 
     if (session.personas) personasStorage.value = session.personas;
@@ -123,6 +132,7 @@ const usePiniaDataStore = defineStore('data', () => {
     if (local.bulkCopyLeadSettings) bulkCopyLeadSettings.value = local.bulkCopyLeadSettings;
     if (local.capturedEntitiesTTL !== undefined) capturedEntitiesTTL.value = local.capturedEntitiesTTL;
     if (local.theme) theme.value = local.theme;
+    if (local.searchSessionsLayout) searchSessionsLayout.value = local.searchSessionsLayout;
 
     // Without this, pages would first show as if nothing was captured.
     await Promise.all([leadsSynced, companiesSynced, searchSessionsSynced, relationsSynced]);
@@ -161,6 +171,10 @@ const usePiniaDataStore = defineStore('data', () => {
         const { newValue } = changes.theme as CustomStorageChange<LocalData['theme']>;
         theme.value = newValue || 'system';
       }
+      if (changes.searchSessionsLayout) {
+        const { newValue } = changes.searchSessionsLayout as CustomStorageChange<LocalData['searchSessionsLayout']>;
+        searchSessionsLayout.value = newValue || 'inline';
+      }
     }
   });
 
@@ -182,6 +196,7 @@ const usePiniaDataStore = defineStore('data', () => {
     bulkCopyLeadSettings,
     capturedEntitiesTTL,
     theme,
+    searchSessionsLayout,
     isLoaded,
     loadData,
   };
@@ -204,6 +219,7 @@ export const useDataStore = (pinia?: Pinia) => {
     bulkCopyLeadSettings: readonly(state.bulkCopyLeadSettings),
     capturedEntitiesTTL: readonly(state.capturedEntitiesTTL),
     theme: readonly(state.theme),
+    searchSessionsLayout: readonly(state.searchSessionsLayout),
     isLoaded: readonly(state.isLoaded),
     loadData: store.loadData,
   };

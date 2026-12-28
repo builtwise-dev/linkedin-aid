@@ -40,6 +40,15 @@ export function matchesLead(
   return false;
 }
 
+export function matchesLeadName(lead: Lead, query: string): boolean {
+  const q = query.toLowerCase();
+
+  return (
+    lead.main?.fullName?.toLowerCase().includes(q) ||
+    lead.searchResult?.fullName?.toLowerCase().includes(q)
+  ) ?? false;
+}
+
 export function matchesCompany(company: Company, query: string): boolean {
   if (!query) return true;
   const q = query.toLowerCase();
@@ -54,12 +63,20 @@ export function matchesCompany(company: Company, query: string): boolean {
   ) ?? false;
 }
 
-export function matchesSearchSession(searchSession: SearchSession, query: string): boolean {
+/** `leadUrns` are the leads already found by name; a session with any of them matches too. */
+export function matchesSearchSession(
+  searchSession: SearchSession,
+  query: string,
+  companyName?: string,
+  leadUrns?: Set<string>,
+): boolean {
   if (!query) return true;
   const q = query.toLowerCase();
 
   return (
     searchSession.query?.toLowerCase().includes(q) ||
-    searchSession.searchTitle?.toLowerCase().includes(q)
+    searchSession.searchTitle?.toLowerCase().includes(q) ||
+    companyName?.toLowerCase().includes(q) ||
+    Object.values(searchSession.leadUrnsByPage).some(urns => urns.some(urn => leadUrns?.has(urn)))
   ) ?? false;
 }

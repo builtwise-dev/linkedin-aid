@@ -14,9 +14,11 @@ import type { Lead } from '@/types/linkedin/lead/lead';
 
 interface Props {
   lead: OptionalDeepReadonly<Lead>;
+  selectable?: boolean;
   showExpiration?: boolean;
 }
 const props = withDefaults(defineProps<Props>(), {
+  selectable: true,
   showExpiration: false,
 });
 
@@ -89,7 +91,7 @@ const secondDegreeBadge = computed(() => {
     @click="toggleExpand"
   >
     <div class="content">
-      <div class="selection-area">
+      <div v-if="selectable" class="selection-area">
         <AppCheckbox v-model="selected" @click.stop />
       </div>
       <AppAvatar

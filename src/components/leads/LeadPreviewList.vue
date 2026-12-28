@@ -6,9 +6,11 @@ import type { Lead } from '@/types/linkedin/lead/lead';
 interface Props {
   leads: OptionalDeepReadonly<Lead[]>;
   selectedUrns?: Set<string>;
+  selectable?: boolean;
   showExpiration?: boolean;
 }
 const props = withDefaults(defineProps<Props>(), {
+  selectable: true,
   showExpiration: false,
 });
 
@@ -24,6 +26,7 @@ const emit = defineEmits<{
       :key="lead.entityUrn"
       :lead="lead"
       :selected="selectedUrns?.has(lead.entityUrn)"
+      :selectable="selectable"
       :show-expiration="showExpiration"
       @update:selected="(selected) => emit('update:selected', lead.entityUrn, selected)"
     >
