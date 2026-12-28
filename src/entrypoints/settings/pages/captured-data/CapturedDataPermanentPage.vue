@@ -581,29 +581,9 @@ const openRelationModal = (lead: Lead) => {
         </div>
 
         <div v-else-if="activeTab === 'connection_requests'" class="nested-tab-content">
-          <v-row>
-            <v-col>
-              <v-list>
-                <v-list-subheader>Connection requests</v-list-subheader>
-              </v-list>
-            </v-col>
-            <v-divider vertical />
-            <v-col>
-              <v-switch label="Autosave to CRM on connection request captured" />
-              <v-switch
-                label="Change status in CRM on connection request accepted"
-                persistent-hint
-                messages="visible"
-              >
-                <template #message>
-                  Only changes status from
-                  <b>Request sent</b>
-                  to
-                  <b>Accepted</b>
-                </template>
-              </v-switch>
-            </v-col>
-          </v-row>
+          <v-list>
+            <v-list-subheader>Connection requests</v-list-subheader>
+          </v-list>
         </div>
       </v-card-text>
     </v-card>

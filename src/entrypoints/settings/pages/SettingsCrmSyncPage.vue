@@ -69,5 +69,33 @@ watch(selectedWorkspace, (workspace) => {
         Sign in and create or join a workspace to use CRM in the popup.
       </p>
     </v-card-text>
+
+    <v-divider />
+
+    <v-card-text>
+      <div class="d-flex align-center mb-2">
+        <h2 class="text-title-medium font-weight-medium">Connection requests</h2>
+        <v-badge inline content="dev" color="primary" class="ml-2" />
+      </div>
+
+      <v-switch
+        label="Autosave to CRM on connection request captured"
+        color="primary"
+        hide-details
+      />
+
+      <v-switch
+        label="Change status in CRM on connection request accepted"
+        color="primary"
+        messages="visible"
+      >
+        <template #message>
+          Only changes status from
+          <b>Request sent</b>
+          to
+          <b>Accepted</b>
+        </template>
+      </v-switch>
+    </v-card-text>
   </v-card>
 </template>
