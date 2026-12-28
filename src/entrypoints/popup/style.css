@@ -88,7 +88,7 @@ canvas {
 
 .recent-message {
   margin: 0;
-  padding: var(--popup-space-2);
+  padding: var(--popup-space-2) var(--popup-space-4);
   color: #64748b;
   font-size: 0.85rem;
 }

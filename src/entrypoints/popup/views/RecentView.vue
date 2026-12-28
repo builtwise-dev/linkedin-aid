@@ -99,7 +99,11 @@ const crmUrl = computed(() =>
     </header>
 
     <main ref="contentElement" class="recent-content">
-      <section v-show="expandedGroup !== 'saved'" aria-labelledby="recently-viewed">
+      <section
+        v-show="expandedGroup !== 'saved'"
+        class="recent-section"
+        aria-labelledby="recently-viewed"
+      >
         <div class="recent-section-header">
           <h2 id="recently-viewed">Recently viewed</h2>
         </div>
@@ -124,7 +128,12 @@ const crmUrl = computed(() =>
         </p>
       </section>
 
-      <section v-show="expandedGroup !== 'viewed'" aria-labelledby="recently-saved">
+      <section
+        v-show="expandedGroup !== 'viewed'"
+        class="recent-section"
+        :class="{ separated: !expandedGroup }"
+        aria-labelledby="recently-saved"
+      >
         <div class="recent-section-header">
           <h2 id="recently-saved">Recently saved</h2>
 
@@ -215,8 +224,16 @@ const crmUrl = computed(() =>
 .recent-content {
   flex: 1;
   min-height: 0;
-  padding: var(--popup-space-2) var(--popup-space-2) var(--popup-space-4);
   overflow-y: auto;
+}
+
+.recent-section {
+  padding: var(--popup-space-2) 0 var(--popup-space-3);
+}
+
+/* A full-width band between the groups; not needed while one is shown on its own. */
+.recent-section.separated {
+  border-top: 8px solid #eef2f6;
 }
 
 .recent-section-header {
@@ -225,14 +242,14 @@ const crmUrl = computed(() =>
   justify-content: space-between;
   gap: var(--popup-space-3);
   min-height: 40px;
-  padding: 0 var(--popup-space-2);
+  padding: 0 var(--popup-space-4);
 }
 
 .recent-section-header h2 {
   margin: 0;
-  color: #475569;
-  font-size: 0.8rem;
-  font-weight: 600;
+  color: #1e293b;
+  font-size: 0.95rem;
+  font-weight: 700;
 }
 
 .more-links {

@@ -104,9 +104,8 @@ const openRecord = (record: RecentRecord) => {
   gap: 10px;
   width: 100%;
   min-height: 56px;
-  padding: 7px var(--popup-space-2);
+  padding: 7px var(--popup-space-4);
   border: 0;
-  border-radius: 8px;
   background: transparent;
   color: inherit;
   text-align: left;
@@ -120,10 +119,11 @@ a.recent-row {
 
 button.recent-row:hover,
 a.recent-row:hover {
-  background: #f3f8fd;
+  background: #f1f7fd;
 }
 
-.recent-row:focus-visible {
+.recent-row:focus-visible,
+.show-all-button:focus-visible {
   outline-color: #0a66c2;
   outline-offset: -2px;
 }
@@ -168,9 +168,8 @@ a.recent-row:hover {
 
 .show-all-button {
   width: 100%;
-  padding: 8px;
+  padding: 8px var(--popup-space-4);
   border: 0;
-  border-radius: 8px;
   background: transparent;
   color: #0a66c2;
   font-size: 0.8rem;
@@ -179,6 +178,6 @@ a.recent-row:hover {
 }
 
 .show-all-button:hover {
-  background: #f3f8fd;
+  background: #f1f7fd;
 }
 </style>
