@@ -7,7 +7,7 @@ import { popupWorkspaceIdKey } from '@/entrypoints/popup/context/workspace-conte
 import {
   RECENT_LIMIT,
   getRecentlyViewed,
-  type CapturedRecord,
+  type RecentRecord,
 } from '@/entrypoints/popup/helpers/recent-records';
 import { storageService } from '@/services/storage-service';
 import { useDataStore } from '@/store/data-store';
@@ -18,7 +18,7 @@ import RecentRecordList from '@/entrypoints/popup/components/RecentRecordList.vu
 import RecentlySaved from '@/entrypoints/popup/components/RecentlySaved.vue';
 
 const emit = defineEmits<{
-  open: [record: CapturedRecord];
+  open: [record: RecentRecord];
 }>();
 
 type RecentGroup = 'viewed' | 'saved';
@@ -38,7 +38,7 @@ const setExpandedGroup = (group: RecentGroup | null) => {
   void scrollContent(0);
 };
 
-const openRecord = (record: CapturedRecord) => {
+const openRecord = (record: RecentRecord) => {
   previousScroll = contentElement.value?.scrollTop ?? 0;
   emit('open', record);
 };

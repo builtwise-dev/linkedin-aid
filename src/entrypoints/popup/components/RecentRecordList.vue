@@ -5,7 +5,6 @@ import AppAvatar from '@/components/ui/AppAvatar.vue';
 import IconIndustry from '@/components/icons/IconIndustry.vue';
 import {
   RECENT_PREVIEW_LIMIT,
-  type CapturedRecord,
   type RecentRecord,
 } from '@/entrypoints/popup/helpers/recent-records';
 
@@ -16,46 +15,19 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  open: [record: CapturedRecord];
+  open: [record: RecentRecord];
   showAll: [];
 }>();
 
 const shownRecords = computed(() =>
   props.expanded ? props.records : props.records.slice(0, RECENT_PREVIEW_LIMIT),
 );
-
-/** Captured records open in the popup, others on LinkedIn, where they get captured. */
-const rowElement = (record: RecentRecord) => {
-  if (record.capturedUrn) return 'button';
-  return record.linkedinUrl ? 'a' : 'div';
-};
-
-const rowAttributes = (record: RecentRecord) => {
-  if (record.capturedUrn) return { type: 'button' };
-  if (!record.linkedinUrl) return {};
-
-  return {
-    href: record.linkedinUrl,
-    target: '_blank',
-    rel: 'noreferrer',
-    title: 'Open on LinkedIn to load the latest details',
-  };
-};
-
-const openRecord = (record: RecentRecord) => {
-  if (record.capturedUrn) emit('open', { kind: record.kind, urn: record.capturedUrn });
-};
 </script>
 
 <template>
   <ul class="recent-list">
     <li v-for="record in shownRecords" :key="record.id">
-      <component
-        :is="rowElement(record)"
-        class="recent-row"
-        v-bind="rowAttributes(record)"
-        @click="openRecord(record)"
-      >
+      <button type="button" class="recent-row" @click="emit('open', record)">
         <AppAvatar
           :src="record.imageUrl"
           :shape="record.kind === 'company' ? 'square' : 'circle'"
@@ -71,13 +43,8 @@ const openRecord = (record: RecentRecord) => {
           <span v-if="record.details" class="recent-details">{{ record.details }}</span>
         </span>
 
-        <span class="recent-meta">
-          {{ getRelativeTime(record.updatedAt) }}
-          <span v-if="!record.capturedUrn && record.linkedinUrl" class="recent-external">
-            LinkedIn <span aria-hidden="true">↗</span>
-          </span>
-        </span>
-      </component>
+        <span class="recent-time">{{ getRelativeTime(record.updatedAt) }}</span>
+      </button>
     </li>
   </ul>
 
@@ -109,16 +76,10 @@ const openRecord = (record: RecentRecord) => {
   background: transparent;
   color: inherit;
   text-align: left;
-  text-decoration: none;
-}
-
-button.recent-row,
-a.recent-row {
   cursor: pointer;
 }
 
-button.recent-row:hover,
-a.recent-row:hover {
+.recent-row:hover {
   background: #f1f7fd;
 }
 
@@ -150,20 +111,13 @@ a.recent-row:hover {
 }
 
 .recent-details,
-.recent-meta {
+.recent-time {
   color: #64748b;
   font-size: 0.75rem;
 }
 
-.recent-meta {
-  display: flex;
-  flex-direction: column;
+.recent-time {
   flex-shrink: 0;
-  align-items: flex-end;
-}
-
-.recent-external {
-  color: #0a66c2;
 }
 
 .show-all-button {

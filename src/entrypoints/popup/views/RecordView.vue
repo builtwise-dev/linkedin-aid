@@ -2,10 +2,11 @@
 import PopupBackHeader from '@/entrypoints/popup/components/PopupBackHeader.vue';
 import CompanyPage from '@/entrypoints/popup/pages/CompanyPage.vue';
 import LeadPage from '@/entrypoints/popup/pages/LeadPage.vue';
-import type { CapturedRecord } from '@/entrypoints/popup/helpers/recent-records';
+import SavedRecordPage from '@/entrypoints/popup/pages/SavedRecordPage.vue';
+import type { RecentRecord } from '@/entrypoints/popup/helpers/recent-records';
 
 defineProps<{
-  record: CapturedRecord;
+  record: RecentRecord;
 }>();
 
 const emit = defineEmits<{
@@ -17,7 +18,8 @@ const emit = defineEmits<{
   <div>
     <PopupBackHeader @back="emit('back')" />
 
-    <LeadPage v-if="record.kind === 'lead'" :lead-urn="record.urn" />
-    <CompanyPage v-else :company-urn="record.urn" />
+    <SavedRecordPage v-if="!record.capturedUrn" :record="record" />
+    <LeadPage v-else-if="record.kind === 'lead'" :lead-urn="record.capturedUrn" />
+    <CompanyPage v-else :company-urn="record.capturedUrn" />
   </div>
 </template>

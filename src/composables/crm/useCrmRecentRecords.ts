@@ -10,6 +10,7 @@ export type RecentCrmPerson = Pick<
   | 'id'
   | 'linkedinMemberId'
   | 'salesNavigatorId'
+  | 'publicIdentifier'
   | 'profileUrl'
   | 'profileImageUrl'
   | 'firstName'

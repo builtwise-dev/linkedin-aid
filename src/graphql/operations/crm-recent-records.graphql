@@ -3,6 +3,7 @@ query CrmRecentRecords {
     id
     linkedinMemberId
     salesNavigatorId
+    publicIdentifier
     profileUrl
     profileImageUrl
     firstName

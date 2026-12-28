@@ -1,9 +1,16 @@
-import { BASE_URL } from '@/constants/urls';
 import { companySummary } from '@/helpers/crm-company-relationship-helper';
-import { getLeadPersonIds, organizationUrnFromSalesUrn } from '@/helpers/crm-person-helper';
+import {
+  getCompanyLinkedInLinks,
+  getPersonLinkedInLinks,
+  type CrmLinkedInLinks,
+} from '@/helpers/crm-linkedin-links-helper';
+import {
+  getLeadPersonIds,
+  organizationUrnFromSalesUrn,
+  type LinkedInPersonIds,
+} from '@/helpers/crm-person-helper';
 import { getDisplayImageUrl } from '@/helpers/image-helper';
 import { getLeadAvatarUrl } from '@/helpers/lead-helper';
-import { getExternalHref } from '@/helpers/url-helpers';
 import type { RecentCrmCompany, RecentCrmPerson } from '@/composables/crm/useCrmRecentRecords';
 import type { OptionalDeepReadonly } from '@/types/common';
 import type { DisplayImage } from '@/types/linkedin/common';
@@ -13,23 +20,20 @@ import type { Lead } from '@/types/linkedin/lead/lead';
 type ReadonlyLead = OptionalDeepReadonly<Lead>;
 type ReadonlyCompany = OptionalDeepReadonly<Company>;
 
-/** A captured lead or company, which the popup can show. */
-export interface CapturedRecord {
-  kind: 'lead' | 'company';
-  urn: string;
-}
-
 export interface RecentRecord {
   id: string;
-  kind: CapturedRecord['kind'];
+  kind: 'lead' | 'company';
   name: string;
   details: string;
   imageUrl?: string | null;
   updatedAt: number;
   /** Set when the record was captured in this browser. */
   capturedUrn?: string;
-  /** Where to capture a record that was not. */
-  linkedinUrl?: string | null;
+  /** Pages of a saved record; its Sales Navigator page is the one that gets captured. */
+  links?: CrmLinkedInLinks;
+  /** Identifiers a saved record is looked up by. */
+  personIds?: LinkedInPersonIds;
+  companyUrn?: string;
 }
 
 /** How many records a list shows before and after "Show all". */
@@ -121,17 +125,16 @@ export function getRecentlySaved(
       updatedAt: Date.parse(person.updatedAt),
       capturedUrn:
         leadUrns.get(person.linkedinMemberId ?? '') ?? leadUrns.get(person.salesNavigatorId ?? ''),
-      // Only the Sales Navigator page is captured, so it goes before the public profile.
-      linkedinUrl: person.salesNavigatorId
-        ? `${BASE_URL}/sales/lead/${person.salesNavigatorId}`
-        : getExternalHref(person.profileUrl),
+      links: getPersonLinkedInLinks(person),
+      personIds: {
+        linkedinMemberId: person.linkedinMemberId ?? undefined,
+        salesNavigatorId: person.salesNavigatorId ?? undefined,
+      },
     }),
   );
 
-  const savedCompanies = companies.map((company): RecentRecord => {
-    const organizationId = company.linkedinUrn?.match(/^urn:li:organization:(\d+)$/)?.[1];
-
-    return {
+  const savedCompanies = companies.map(
+    (company): RecentRecord => ({
       id: company.id,
       kind: 'company',
       name: company.name,
@@ -139,11 +142,10 @@ export function getRecentlySaved(
       imageUrl: company.logoUrl,
       updatedAt: Date.parse(company.updatedAt),
       capturedUrn: company.linkedinUrn ? companyUrns.get(company.linkedinUrn) : undefined,
-      linkedinUrl: organizationId
-        ? `${BASE_URL}/sales/company/${organizationId}`
-        : getExternalHref(company.profileUrl),
-    };
-  });
+      links: getCompanyLinkedInLinks(company),
+      companyUrn: company.linkedinUrn ?? undefined,
+    }),
+  );
 
   return latest([...savedPeople, ...savedCompanies]);
 }

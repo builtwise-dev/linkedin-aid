@@ -4,7 +4,7 @@ import { useCrmRecentRecords } from '@/composables/crm/useCrmRecentRecords';
 import { useDataStore } from '@/store/data-store';
 import {
   getRecentlySaved,
-  type CapturedRecord,
+  type RecentRecord,
 } from '@/entrypoints/popup/helpers/recent-records';
 import RecentListSkeleton from '@/entrypoints/popup/components/RecentListSkeleton.vue';
 import RecentRecordList from '@/entrypoints/popup/components/RecentRecordList.vue';
@@ -17,7 +17,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  open: [record: CapturedRecord];
+  open: [record: RecentRecord];
   showAll: [];
 }>();
 

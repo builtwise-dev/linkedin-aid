@@ -5,7 +5,7 @@ import CapturedDataView from '@/entrypoints/popup/views/CapturedDataView.vue';
 import RecentView from '@/entrypoints/popup/views/RecentView.vue';
 import RecordView from '@/entrypoints/popup/views/RecordView.vue';
 import { usePopupConfirm } from '@/entrypoints/popup/composables/usePopupConfirm';
-import type { CapturedRecord } from '@/entrypoints/popup/helpers/recent-records';
+import type { RecentRecord } from '@/entrypoints/popup/helpers/recent-records';
 
 const PopupConfirmDialog = defineAsyncComponent(
   () => import('@/entrypoints/popup/components/PopupConfirmDialog.vue'),
@@ -19,7 +19,7 @@ const props = defineProps<{
 const { popupConfirmationState } = usePopupConfirm();
 
 const isCapturedPage = isCapturedPageUrl(props.tabUrl);
-const openedRecord = ref<CapturedRecord | null>(null);
+const openedRecord = ref<RecentRecord | null>(null);
 </script>
 
 <template>
