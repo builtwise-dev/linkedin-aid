@@ -10,7 +10,6 @@ import {
   formatVolunteerExperience,
   getLeadDetails,
 } from '@/helpers/person-details-helper';
-import { useCopyLead } from '@/composables/useCopyLead';
 import { sanitizeText } from '@/helpers/text-helper';
 import { getRelativeTime } from '@/helpers/date-helper';
 import AppCopyButton from '@/components/ui/AppCopyButton.vue';
@@ -25,8 +24,6 @@ interface Props {
 }
 const props = defineProps<Props>();
 const { leadPositionRelationsMap, companiesMap } = useDataStore();
-
-const { leadTitle, isTitleCopied, copyLeadTitle } = useCopyLead(props.lead);
 
 const effectivePositions = computed(() => {
   if (props.lead.main?.positions) {
@@ -158,11 +155,6 @@ function copyLeadInfo() {
         <div v-else class="header-position no-role">No current role listed</div>
       </div>
       <div class="header-actions">
-        <AppCopyButton
-          v-if="leadTitle"
-          :label="isTitleCopied ? 'Copied!' : 'Title'"
-          @click="copyLeadTitle"
-        />
         <AppCopyButton primary @click="copyLeadInfo" />
       </div>
     </div>

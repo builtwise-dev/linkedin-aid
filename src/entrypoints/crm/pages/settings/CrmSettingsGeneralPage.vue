@@ -20,7 +20,7 @@ import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
       <v-card-subtitle>Preferences shared across LinkedIn AID</v-card-subtitle>
     </v-card-item>
     <v-card-text class="text-body-medium text-medium-emphasis">
-      Update captured data, copy, titles, profile, and other extension-wide preferences.
+      Update captured data, copy, profile, and other extension-wide preferences.
     </v-card-text>
     <v-card-actions class="px-4 pb-4">
       <v-btn

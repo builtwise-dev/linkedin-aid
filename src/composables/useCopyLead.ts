@@ -5,7 +5,6 @@ import { getEffectivePositions } from '@/helpers/lead-helper';
 import { companyService } from '@/services/company-service';
 import { storageService } from '@/services/storage-service';
 import { sanitizeText } from '@/helpers/text-helper';
-import { titleTargets, titleStates, generateLeadTitle, TitleTarget, TitleState } from '@/helpers/title-helper';
 import { parseLinkedInUrn } from '@/helpers/urn';
 import { getRelativeTime } from '@/helpers/date-helper';
 import { getSalesNavigatorLeadUrl, getSalesNavigatorCompanyUrl } from '@/helpers/url-helpers';
@@ -108,10 +107,8 @@ export function useCopyLead(lead: OptionalDeepReadonly<Lead>) {
   const selectedCompanies = ref<Record<string, Company>>({});
   const isLoadingCompany = ref(false);
   const capturedCompanyUrns = ref<string[]>([]);
-  const LEAD_TITLES_KEY = 'lead_titles';
 
   const isCopied = ref(false);
-  const isTitleCopied = ref(false);
   const copyTimeout = ref<ReturnType<typeof setTimeout> | null>(null);
 
   const selectedCompanyUrls = computed(() => {
@@ -150,12 +147,8 @@ export function useCopyLead(lead: OptionalDeepReadonly<Lead>) {
       steps.push(3);
     }
 
-    // Step 4: Title Settings
-    if (modalVisibility.value.titleSettings) {
-      steps.push(4);
-    }
-
-    steps.push(5);
+    // Step 4: Preview
+    steps.push(4);
     return steps;
   });
 
@@ -163,7 +156,7 @@ export function useCopyLead(lead: OptionalDeepReadonly<Lead>) {
   const currentStep = computed(() => visibleSteps.value[currentStepIndex.value] || 1);
   const totalSteps = computed(() => visibleSteps.value.length);
 
-  const { copyLeadSettings, leadTitles, leadPositionRelationsMap, companiesMap } = useDataStore();
+  const { copyLeadSettings, leadPositionRelationsMap, companiesMap } = useDataStore();
 
   const effectivePositions = computed(() => {
     if (lead.main?.positions) {
@@ -172,18 +165,11 @@ export function useCopyLead(lead: OptionalDeepReadonly<Lead>) {
     return lead.searchResult?.currentPositions || [];
   });
 
-  const titleCopyTimeout = ref<ReturnType<typeof setTimeout> | null>(null);
-  const leadTitle = ref<string | null>(null);
-
-  const targets = computed(() => copyLeadSettings.value?.titleTargets || titleTargets);
-  const states = computed(() => copyLeadSettings.value?.titleStates || titleStates);
   const copyActions = computed(() => ({
     ...DEFAULT_COPY_LEAD_ACTIONS,
     ...copyLeadSettings.value?.actions,
   }));
 
-  const selectedTarget = ref(targets.value[0]?.value || '');
-  const selectedState = ref(states.value[0]?.value || '');
   const prefix = ref('');
   const wrapText = ref(false);
 
@@ -192,17 +178,8 @@ export function useCopyLead(lead: OptionalDeepReadonly<Lead>) {
     capturedCompanyUrns.value = Object.keys(companies);
   };
 
-  const loadLeadTitle = async () => {
-    if (!lead.entityUrn) return;
-    const titles = leadTitles.value;
-    if (titles[lead.entityUrn]) {
-      leadTitle.value = titles[lead.entityUrn];
-    }
-  };
-
   onMounted(async () => {
     await loadCapturedCompanyUrns();
-    await loadLeadTitle();
 
     // Load default settings if any from store
     if (copyLeadSettings.value) {
@@ -210,8 +187,6 @@ export function useCopyLead(lead: OptionalDeepReadonly<Lead>) {
       if (s.leadFields) leadFields.value = { ...leadFields.value, ...s.leadFields };
       if (s.companyFields) companyFields.value = { ...companyFields.value, ...s.companyFields };
       if (s.modalVisibility) modalVisibility.value = { ...modalVisibility.value, ...s.modalVisibility };
-      if (s.selectedTarget) selectedTarget.value = s.selectedTarget;
-      if (s.selectedState) selectedState.value = s.selectedState;
       if (s.prefix) prefix.value = s.prefix;
       if (s.viewMode) viewMode.value = s.viewMode;
       if (s.wrapText !== undefined) wrapText.value = s.wrapText;
@@ -500,21 +475,6 @@ export function useCopyLead(lead: OptionalDeepReadonly<Lead>) {
     return data;
   };
 
-  const generateTitle = () => {
-    const main = lead.main;
-    const pos = effectivePositions.value.find(p => p.posId === (primaryPositionId.value || selectedPositionIds.value[0]));
-
-    return generateLeadTitle({
-      fullName: main?.fullName,
-      positionTitle: pos?.title,
-      companyName: pos?.companyName,
-      targetValue: selectedTarget.value,
-      stateValue: selectedState.value,
-      customTargets: targets.value as TitleTarget[],
-      customStates: states.value as TitleState[],
-    });
-  };
-
   const copyToClipboard = async () => {
     let content = viewMode.value === 'json'
       ? JSON.stringify(generateJsonData(), null, 2)
@@ -533,18 +493,12 @@ export function useCopyLead(lead: OptionalDeepReadonly<Lead>) {
       modalVisibility: modalVisibility.value,
       leadFields: leadFields.value,
       companyFields: companyFields.value,
-      titleTargets: targets.value as TitleTarget[],
-      titleStates: states.value as TitleState[],
       prefix: prefix.value,
       viewMode: viewMode.value,
       wrapText: wrapText.value,
       insightFilters: insightFilters.value,
     };
 
-    if (copyActions.value.saveTitlePreferences) {
-      settings.selectedTarget = selectedTarget.value;
-      settings.selectedState = selectedState.value;
-    }
     await storageService.setLocal({ copyLeadSettings: settings });
 
     isCopied.value = true;
@@ -552,10 +506,6 @@ export function useCopyLead(lead: OptionalDeepReadonly<Lead>) {
     copyTimeout.value = setTimeout(() => {
       isCopied.value = false;
     }, 2000);
-
-    if (copyActions.value.generateLeadTitle) {
-      await saveLeadTitle();
-    }
 
     if (copyActions.value.openLinkedInProfile) {
       const profileUrl = copyActions.value.openProfileDestination === 'linkedin'
@@ -570,49 +520,6 @@ export function useCopyLead(lead: OptionalDeepReadonly<Lead>) {
           openerTabId: activeTab?.id,
         });
       }
-    }
-  };
-
-  const saveLeadTitle = async () => {
-    const title = generateTitle();
-    if (lead.entityUrn) {
-      const titles = { ...leadTitles.value };
-      titles[lead.entityUrn] = title;
-      await storageService.setSession({ [LEAD_TITLES_KEY]: titles });
-      leadTitle.value = title;
-    }
-    return title;
-  };
-
-  const copyTitleToClipboard = async () => {
-    const title = await saveLeadTitle();
-    await navigator.clipboard.writeText(title);
-
-    // Save defaults to local storage
-    const settings = await storageService.getLocal('copyLeadSettings');
-    const s = (settings.copyLeadSettings || {}) as CopyLeadSettings;
-    s.selectedTarget = selectedTarget.value;
-    s.selectedState = selectedState.value;
-    s.insightFilters = insightFilters.value;
-    await storageService.setLocal({ copyLeadSettings: s });
-
-    isTitleCopied.value = true;
-    if (titleCopyTimeout.value) clearTimeout(titleCopyTimeout.value);
-    titleCopyTimeout.value = setTimeout(() => {
-      isTitleCopied.value = false;
-    }, 2000);
-  };
-
-  const copyLeadTitle = async () => {
-    if (leadTitle.value) {
-      await navigator.clipboard.writeText(leadTitle.value);
-      isTitleCopied.value = true;
-      if (titleCopyTimeout.value) clearTimeout(titleCopyTimeout.value);
-      titleCopyTimeout.value = setTimeout(() => {
-        isTitleCopied.value = false;
-      }, 2000);
-    } else {
-      await copyTitleToClipboard();
     }
   };
 
@@ -660,22 +567,13 @@ export function useCopyLead(lead: OptionalDeepReadonly<Lead>) {
     isLoadingCompany,
     capturedCompanyUrns,
     isCopied,
-    isTitleCopied,
-    leadTitle,
-    targets,
-    states,
-    selectedTarget,
-    selectedState,
     prefix,
     missingCompanies,
     nextStep,
     prevStep,
     generateCopyText,
     generateJsonData,
-    generateTitle,
     copyToClipboard,
-    copyTitleToClipboard,
-    copyLeadTitle,
     toggleInsight,
     toggleSkill,
     togglePosition,

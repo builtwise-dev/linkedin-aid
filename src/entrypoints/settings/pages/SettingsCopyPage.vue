@@ -103,12 +103,9 @@ const modalVisibilityOptions = [
     hint: 'Hides the company step if all companies are already loaded',
   },
   { title: 'Skills', value: 'skills' },
-  { title: 'Title Settings', value: 'titleSettings' },
 ] as const;
 
 const copyActionOptions = [
-  { title: 'Generate and store lead title (Recommended)', value: 'generateLeadTitle' },
-  { title: 'Save title preferences', value: 'saveTitlePreferences' },
   { title: 'Open LinkedIn profile page', value: 'openLinkedInProfile' },
 ] as const;
 

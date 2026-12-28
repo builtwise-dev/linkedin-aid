@@ -1,5 +1,3 @@
-import type { TitleTarget, TitleState } from '@/helpers/title-helper';
-
 /**
  * Primary action triggered when copying leads in bulk.
  * - `configure`: open the modal and let the user pick fields / review the preview.
@@ -9,15 +7,11 @@ export type BulkCopyPrimaryAction = 'configure' | 'instant';
 export type CopyLeadProfileDestination = 'linkedin' | 'sales-navigator';
 
 export interface CopyLeadActions {
-  generateLeadTitle: boolean;
-  saveTitlePreferences: boolean;
   openLinkedInProfile: boolean;
   openProfileDestination: CopyLeadProfileDestination;
 }
 
 export const DEFAULT_COPY_LEAD_ACTIONS: CopyLeadActions = {
-  generateLeadTitle: true,
-  saveTitlePreferences: true,
   openLinkedInProfile: false,
   openProfileDestination: 'linkedin',
 };
@@ -50,7 +44,6 @@ export interface CopyLeadModalVisibility {
   currentPositionFields: boolean;
   companiesFields: boolean;
   skills: boolean;
-  titleSettings: boolean;
 }
 
 export const DEFAULT_COPY_LEAD_MODAL_VISIBILITY: CopyLeadModalVisibility = {
@@ -58,7 +51,6 @@ export const DEFAULT_COPY_LEAD_MODAL_VISIBILITY: CopyLeadModalVisibility = {
   currentPositionFields: true,
   companiesFields: true,
   skills: true,
-  titleSettings: true,
 };
 
 export interface CopyLeadSettings {
@@ -89,10 +81,6 @@ export interface CopyLeadSettings {
     yearFounded: boolean;
     employeeCount: boolean;
   };
-  titleTargets?: TitleTarget[];
-  titleStates?: TitleState[];
-  selectedTarget?: string;
-  selectedState?: string;
   prefix?: string;
   viewMode?: string;
   wrapText?: boolean;

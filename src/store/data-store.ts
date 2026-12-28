@@ -13,7 +13,6 @@ import type { CopyLeadSettings, BulkCopyLeadSettings } from '@/types/storage/cop
 
 export type SessionData = {
   personas: PersonasStorage;
-  lead_titles: Record<string, string>;
 };
 
 export type LocalData = {
@@ -33,7 +32,6 @@ const usePiniaDataStore = defineStore('data', () => {
   const searchSessionsMap = ref<Record<string, SearchSession>>({});
   const leadPositionRelations = ref<LeadPositionRelation[]>([]);
   const personasStorage = ref<PersonasStorage>({ general: [], byCompany: {} });
-  const leadTitles = ref<Record<string, string>>({});
   const copyLeadSettings = ref<CopyLeadSettings | null>(null);
   const bulkCopyLeadSettings = ref<LocalData['bulkCopyLeadSettings'] | null>(null);
   const capturedEntitiesTTL = ref<number>(90);
@@ -115,26 +113,13 @@ const usePiniaDataStore = defineStore('data', () => {
 
   const loadData = async () => {
     const [session, local] = await Promise.all([
-      storageService.getSession(['personas', 'lead_titles']),
+      storageService.getSession(['personas']),
       storageService.getLocal(['copyLeadSettings', 'bulkCopyLeadSettings', 'capturedEntitiesTTL', 'theme']),
     ]);
 
     if (session.personas) personasStorage.value = session.personas;
-    if (session.lead_titles) leadTitles.value = session.lead_titles;
 
-    if (local.copyLeadSettings) {
-      const actions = local.copyLeadSettings.actions as (CopyLeadSettings['actions'] & { generateSessionTitle?: boolean }) | undefined;
-      if (
-        actions &&
-        actions.generateLeadTitle === undefined &&
-        actions.generateSessionTitle !== undefined
-      ) {
-        actions.generateLeadTitle = actions.generateSessionTitle;
-        delete actions.generateSessionTitle;
-        await storageService.setLocal({ copyLeadSettings: local.copyLeadSettings });
-      }
-      copyLeadSettings.value = local.copyLeadSettings;
-    }
+    if (local.copyLeadSettings) copyLeadSettings.value = local.copyLeadSettings;
     if (local.bulkCopyLeadSettings) bulkCopyLeadSettings.value = local.bulkCopyLeadSettings;
     if (local.capturedEntitiesTTL !== undefined) capturedEntitiesTTL.value = local.capturedEntitiesTTL;
     if (local.theme) theme.value = local.theme;
@@ -156,10 +141,6 @@ const usePiniaDataStore = defineStore('data', () => {
       if (changes.personas) {
         const { newValue } = changes.personas as CustomStorageChange<SessionData['personas']>;
         personasStorage.value = newValue || { general: [], byCompany: {} };
-      }
-      if (changes.lead_titles) {
-        const { newValue } = changes.lead_titles as CustomStorageChange<SessionData['lead_titles']>;
-        leadTitles.value = newValue || {};
       }
     }
 
@@ -197,7 +178,6 @@ const usePiniaDataStore = defineStore('data', () => {
     searchSessionsMap,
     leadPositionRelationsMap,
     personasStorage,
-    leadTitles,
     copyLeadSettings,
     bulkCopyLeadSettings,
     capturedEntitiesTTL,
@@ -220,7 +200,6 @@ export const useDataStore = (pinia?: Pinia) => {
     searchSessionsMap: readonly(state.searchSessionsMap),
     leadPositionRelationsMap: readonly(state.leadPositionRelationsMap),
     personasStorage: readonly(state.personasStorage),
-    leadTitles: readonly(state.leadTitles),
     copyLeadSettings: readonly(state.copyLeadSettings),
     bulkCopyLeadSettings: readonly(state.bulkCopyLeadSettings),
     capturedEntitiesTTL: readonly(state.capturedEntitiesTTL),

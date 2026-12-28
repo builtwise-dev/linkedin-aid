@@ -22,12 +22,6 @@ const tabs = ref<TabItem[]>([
     route: { name: 'settings-captured-data-permanent' },
     icon: 'mdi-database-outline',
   },
-  {
-    title: 'Titles',
-    value: 'titles',
-    route: { name: 'settings-titles' },
-    icon: 'mdi-format-title',
-  },
   { title: 'Copy', value: 'copy', route: { name: 'settings-copy' }, icon: 'mdi-content-copy' },
   {
     title: 'CRM Data Sync',

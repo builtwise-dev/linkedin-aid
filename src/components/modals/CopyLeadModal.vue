@@ -10,8 +10,6 @@ import AppMultiSelect from '@/components/ui/AppMultiSelect.vue';
 import AppSelectableItem from '@/components/ui/AppSelectableItem.vue';
 import AppPreviewBox from '@/components/ui/AppPreviewBox.vue';
 import AppSegmentedControl from '@/components/ui/AppSegmentedControl.vue';
-import AppSelect from '@/components/ui/AppSelect.vue';
-import IconCopy from '@/components/icons/IconCopy.vue';
 import type { OptionalDeepReadonly } from '@/types/common';
 import type { Lead } from '@/types/linkedin/lead/lead';
 
@@ -41,19 +39,12 @@ const {
   isLoadingCompany,
   capturedCompanyUrns,
   isCopied,
-  isTitleCopied,
-  targets,
-  states,
-  selectedTarget,
-  selectedState,
   missingCompanies,
   nextStep,
   prevStep,
   generateCopyText,
   generateJsonData,
-  generateTitle,
   copyToClipboard,
-  copyTitleToClipboard,
   toggleInsight,
   toggleSkill,
   togglePosition,
@@ -107,10 +98,6 @@ const getInsightData = (insight: any) => {
     };
   }
   return { type: 'Activity', date, text: 'Unknown activity' };
-};
-
-const copyTitle = async () => {
-  await copyTitleToClipboard();
 };
 
 const isJsonView = computed(() => viewMode.value === 'json');
@@ -332,50 +319,8 @@ watch(currentStep, () => {
         </template>
       </div>
 
-      <!-- Step 4: Title Settings -->
+      <!-- Step 4: Preview -->
       <div v-if="currentStep === 4">
-        <div class="step-header-with-action">
-          <h4>Title Settings</h4>
-          <button class="btn-small" @click="copyTitle">Copy Title</button>
-        </div>
-        <div class="title-generator">
-          <div class="title-generator-fields">
-            <div class="select-group">
-              <AppSelect v-model="selectedTarget" label="Target" compact>
-                <option v-for="t in targets" :key="t.value" :value="t.value">
-                  {{ t.emoji }} {{ t.label }}
-                </option>
-              </AppSelect>
-            </div>
-            <div class="select-group">
-              <AppSelect v-model="selectedState" label="State" compact>
-                <option v-for="s in states" :key="s.value" :value="s.value">
-                  {{ s.emoji }} {{ s.label }}
-                </option>
-              </AppSelect>
-            </div>
-          </div>
-          <div class="generated-title-preview mt-4">
-            <strong>Title Preview:</strong>
-            <AppPreviewBox
-              mini
-              wrap-text
-              :is-copied="isTitleCopied"
-              class="mt-1"
-            >
-              {{ generateTitle() }}
-              <template #append>
-                <button class="btn-icon" title="Copy Title" @click="copyTitle">
-                  <IconCopy :size="16" />
-                </button>
-              </template>
-            </AppPreviewBox>
-          </div>
-        </div>
-      </div>
-
-      <!-- Step 5: Preview -->
-      <div v-if="currentStep === 5">
         <div class="step-header-with-action">
           <h4>Preview</h4>
           <div class="header-actions">
@@ -404,7 +349,6 @@ watch(currentStep, () => {
 
     <template #footer>
       <div v-if="isCopied" class="copied-feedback">Copied!</div>
-      <div v-if="isTitleCopied" class="copied-feedback">Title Copied!</div>
       <button v-if="currentStepIndex > 0" @click="prevStep">Back</button>
       <button v-if="currentStepIndex < totalSteps - 1" @click="nextStep" class="primary">Next</button>
       <button v-else @click="copyToClipboard" class="primary">
@@ -449,26 +393,6 @@ watch(currentStep, () => {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-
-.btn-small {
-  padding: 4px 8px;
-  font-size: 0.75rem;
-  background: #0a66c2;
-  color: white;
-  border: none;
-}
-
-.title-generator-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.select-group {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
 }
 
 .recent-activity-multi-select {
@@ -658,24 +582,6 @@ button.primary {
 
 button:hover {
   opacity: 0.9;
-}
-
-.btn-icon {
-  padding: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 4px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: #64748b;
-  transition: all 0.2s;
-}
-
-.btn-icon:hover {
-  background: #e2e8f0;
-  color: #1e293b;
-  border-color: #cbd5e1;
 }
 
 .position-item-row {
