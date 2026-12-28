@@ -1,0 +1,35 @@
+query CrmRecentRecords {
+  people {
+    id
+    linkedinMemberId
+    salesNavigatorId
+    profileUrl
+    profileImageUrl
+    firstName
+    lastName
+    headline
+    currentTitle
+    companyRelationships {
+      companyId
+      roleTitle
+      isCurrent
+      isPrimary
+      company {
+        id
+        name
+      }
+    }
+    updatedAt
+  }
+  companies {
+    id
+    linkedinUrn
+    name
+    profileUrl
+    logoUrl
+    industry
+    location
+    isTracked
+    updatedAt
+  }
+}

@@ -1,47 +1,38 @@
 <script lang="ts" setup>
-import { defineAsyncComponent, onMounted, ref } from 'vue';
-import { browser } from 'wxt/browser';
-import { useDataStore } from '@/store/data-store';
+import { defineAsyncComponent, ref } from 'vue';
+import { isCapturedPageUrl } from '@/helpers/url-helpers';
 import CapturedDataView from '@/entrypoints/popup/views/CapturedDataView.vue';
-import LegendView from '@/entrypoints/popup/views/LegendView.vue';
+import RecentView from '@/entrypoints/popup/views/RecentView.vue';
+import RecordView from '@/entrypoints/popup/views/RecordView.vue';
 import { usePopupConfirm } from '@/entrypoints/popup/composables/usePopupConfirm';
+import type { CapturedRecord } from '@/entrypoints/popup/helpers/recent-records';
 
 const PopupConfirmDialog = defineAsyncComponent(
   () => import('@/entrypoints/popup/components/PopupConfirmDialog.vue'),
 );
+
+const props = defineProps<{
+  /** Address of the tab the popup was opened on. */
+  tabUrl: string;
+}>();
+
 const { popupConfirmationState } = usePopupConfirm();
 
-const tabUrl = ref('');
-const isLinkedIn = ref(false);
-const isLoading = ref(true);
-
-const { isLoaded, loadData } = useDataStore();
-loadData();
-
-onMounted(async () => {
-  try {
-    const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-    if (tab?.url) {
-      tabUrl.value = tab.url;
-      isLinkedIn.value = tab.url.includes('linkedin.com');
-    }
-  } finally {
-    isLoading.value = false;
-  }
-});
+const isCapturedPage = isCapturedPageUrl(props.tabUrl);
+const openedRecord = ref<CapturedRecord | null>(null);
 </script>
 
 <template>
-  <div v-if="isLoading || !isLoaded" class="loading">Loading...</div>
-  <CapturedDataView v-else-if="isLinkedIn" :tab-url="tabUrl" />
-  <LegendView v-else />
+  <CapturedDataView v-if="isCapturedPage" :tab-url="tabUrl" />
+
+  <template v-else>
+    <RecordView v-if="openedRecord" :record="openedRecord" @back="openedRecord = null" />
+
+    <!-- Kept while a record is open, so going back shows the lists at once. -->
+    <KeepAlive>
+      <RecentView v-if="!openedRecord" @open="openedRecord = $event" />
+    </KeepAlive>
+  </template>
 
   <PopupConfirmDialog v-if="popupConfirmationState.open" />
 </template>
-
-<style scoped>
-.loading {
-  padding: 20px;
-  text-align: center;
-}
-</style>

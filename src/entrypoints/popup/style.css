@@ -86,6 +86,20 @@ canvas {
   flex-direction: column;
 }
 
+.recent-message {
+  margin: 0;
+  padding: var(--popup-space-2);
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.recent-message.error {
+  color: #b42318;
+}
+
+.recent-message a {
+  color: #0a66c2;
+}
 
 .no-data {
   padding: 20px;

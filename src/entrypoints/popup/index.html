@@ -5,9 +5,93 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>LinkedIn AID</title>
     <meta name="manifest.type" content="browser_action" />
+
+    <!-- Inline, so the placeholder below shows before any script or stylesheet loads. -->
+    <style>
+      body {
+        width: 500px;
+        min-height: 600px;
+        margin: 0;
+        background: #fff;
+      }
+
+      .skeleton-header {
+        height: 48px;
+        box-sizing: border-box;
+        border-bottom: 1px solid #e2e8f0;
+      }
+
+      .skeleton-body {
+        padding: 48px 8px 0;
+      }
+
+      .skeleton-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 56px;
+        padding: 0 8px;
+        animation: skeleton-pulse 1.2s ease-in-out infinite alternate;
+      }
+
+      .skeleton-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #e8edf3;
+      }
+
+      .skeleton-lines {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .skeleton-lines i {
+        width: 40%;
+        height: 10px;
+        border-radius: 5px;
+        background: #e8edf3;
+      }
+
+      .skeleton-lines i + i {
+        width: 65%;
+        height: 8px;
+      }
+
+      @keyframes skeleton-pulse {
+        to {
+          opacity: 0.5;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .skeleton-row {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <!-- Replaced when the popup mounts. -->
+      <div class="skeleton-header"></div>
+      <div class="skeleton-body" role="status" aria-label="Loading">
+        <div class="skeleton-row">
+          <span class="skeleton-avatar"></span><span class="skeleton-lines"><i></i><i></i></span>
+        </div>
+        <div class="skeleton-row">
+          <span class="skeleton-avatar"></span><span class="skeleton-lines"><i></i><i></i></span>
+        </div>
+        <div class="skeleton-row">
+          <span class="skeleton-avatar"></span><span class="skeleton-lines"><i></i><i></i></span>
+        </div>
+        <div class="skeleton-row">
+          <span class="skeleton-avatar"></span><span class="skeleton-lines"><i></i><i></i></span>
+        </div>
+      </div>
+    </div>
     <script type="module" src="main.ts"></script>
   </body>
 </html>

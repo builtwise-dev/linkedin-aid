@@ -10,6 +10,7 @@ import { useCompanies } from '@/composables/useCompanies';
 import { useLeads } from '@/composables/useLeads';
 import { usePersonas } from '@/composables/usePersonas';
 import { useSearchSessions } from '@/composables/useSearchSessions';
+import { useDataStore } from '@/store/data-store';
 import { getPersonaSearchIdFromUrn } from '@/helpers/urn';
 import { getDisplayImageUrl } from '@/helpers/image-helper';
 import { getCompanyChanges } from '@/helpers/crm-changes-helper';
@@ -29,11 +30,18 @@ import CrmSaveControl from '@/components/crm-indicators/CrmSaveControl.vue';
 import { usePopupConfirm } from '@/entrypoints/popup/composables/usePopupConfirm';
 
 interface Props {
-  tabUrl: string;
+  /** Shows the company of this LinkedIn page. */
+  tabUrl?: string;
+  /** Shows this captured company, whatever page is open. */
+  companyUrn?: string;
 }
 const props = defineProps<Props>();
 
+const { companiesMap } = useDataStore();
 const { currentUrlCompany } = useCompanies(props.tabUrl);
+const currentCompany = computed(() =>
+  props.companyUrn ? (companiesMap.value[props.companyUrn] ?? null) : currentUrlCompany.value,
+);
 const { user, loading: authLoading } = useAuth();
 const { requestPopupConfirmation } = usePopupConfirm();
 const { saveCompany, deleteCompany, savingCompany, removingCompany } = useCrmCompaniesMutations();
@@ -56,7 +64,7 @@ const selectedPersonaId = ref('');
 
 // The CRM stores the organization URN, which positions of saved people use too.
 const crmCompanyUrn = computed(() =>
-  organizationUrnFromSalesUrn(currentUrlCompany.value?.entityUrn),
+  organizationUrnFromSalesUrn(currentCompany.value?.entityUrn),
 );
 const {
   isSaved: apiCompanyIsSaved,
@@ -70,19 +78,19 @@ const {
   computed(() => !!user.value && !!crmCompanyUrn.value),
 );
 const isCompanySaved = computed(
-  () => savedByMutationUrn.value === currentUrlCompany.value?.entityUrn || apiCompanyIsSaved.value,
+  () => savedByMutationUrn.value === currentCompany.value?.entityUrn || apiCompanyIsSaved.value,
 );
 const locallyRemovedCompanyUrn = ref<string | null>(null);
 const crmCompanySaved = computed(
   () =>
-    isCompanySaved.value && locallyRemovedCompanyUrn.value !== currentUrlCompany.value?.entityUrn,
+    isCompanySaved.value && locallyRemovedCompanyUrn.value !== currentCompany.value?.entityUrn,
 );
 
 const validWebUrl = (value?: string | null) =>
   value && /^https?:\/\//i.test(value) ? value : undefined;
 
 const saveInput = computed((): SaveCrmCompanyInput | null => {
-  const company = currentUrlCompany.value;
+  const company = currentCompany.value;
   const name = company?.main?.name;
   const linkedinUrn = crmCompanyUrn.value;
   if (!company || !name || !linkedinUrn) return null;
@@ -105,7 +113,7 @@ const changes = computed(() =>
 
 /** Saves the company, or only the selected changes of a saved one. */
 const saveCurrentCompany = async (selectedKeys?: string[]) => {
-  const company = currentUrlCompany.value;
+  const company = currentCompany.value;
   const input =
     selectedKeys && savedCompany.value && saveInput.value
       ? selectCompanyChanges(savedCompany.value, saveInput.value, selectedKeys)
@@ -149,7 +157,7 @@ const removeCurrentCompany = async () => {
       },
       async () => {
         await deleteCompany({ variables: { companyId } });
-        locallyRemovedCompanyUrn.value = currentUrlCompany.value?.entityUrn || null;
+        locallyRemovedCompanyUrn.value = currentCompany.value?.entityUrn || null;
         savedByMutationUrn.value = null;
         savedByMutationId.value = null;
       },
@@ -162,12 +170,12 @@ const removeCurrentCompany = async () => {
 };
 
 const companyPersonas = computed(() => {
-  if (!currentUrlCompany.value) return [];
-  return getPersonasByCompany(currentUrlCompany.value.entityUrn);
+  if (!currentCompany.value) return [];
+  return getPersonasByCompany(currentCompany.value.entityUrn);
 });
 
 const companySearchSessions = computed(() => {
-  const companyUrn = currentUrlCompany.value?.entityUrn;
+  const companyUrn = currentCompany.value?.entityUrn;
   if (!companyUrn) return [];
   return companyUrn ? getSearchSessionsByCompany(companyUrn) : [];
 });
@@ -204,8 +212,8 @@ const personaOptions = computed(() => {
 });
 
 const companyLeads = computed(() => {
-  if (!currentUrlCompany.value) return [];
-  const urn = currentUrlCompany.value.entityUrn;
+  if (!currentCompany.value) return [];
+  const urn = currentCompany.value.entityUrn;
 
   if (activeTab.value === 'persona') {
     return getLeadsByPersona(urn, selectedPersonaId.value);
@@ -272,8 +280,8 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
 
 <template>
   <div class="company-page">
-    <div v-if="currentUrlCompany">
-      <CompanyPreview :company="currentUrlCompany" :bordered="false" accordion>
+    <div v-if="currentCompany">
+      <CompanyPreview :company="currentCompany" :bordered="false" accordion>
         <template #append>
           <CrmSaveControl
             :authenticated="!!user"
@@ -340,10 +348,10 @@ watch([activeTab, selectedPersonaId, () => props.tabUrl], () => {
     </div>
 
     <CrmChangesDialog
-      v-if="currentUrlCompany && showChanges"
+      v-if="currentCompany && showChanges"
       v-model:show="showChanges"
       :changes="changes"
-      :captured-at="currentUrlCompany.updatedAt"
+      :captured-at="currentCompany.updatedAt"
       :record-updated-at="savedCompany?.updatedAt"
       :saving="savingCompany"
       note="Updating also refreshes the logo."

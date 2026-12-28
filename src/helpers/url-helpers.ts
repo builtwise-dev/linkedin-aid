@@ -17,6 +17,16 @@ export function isSalesNavigatorCompanySearchUrl(url: string): boolean {
   return /\/sales\/search\/company/.test(url);
 }
 
+/** Whether the popup shows what was captured from this LinkedIn page. */
+export function isCapturedPageUrl(url: string): boolean {
+  return (
+    url.includes('linkedin.com') &&
+    (isSalesNavigatorLeadUrl(url) ||
+      isSalesNavigatorCompanyUrl(url) ||
+      isSalesNavigatorPeopleSearchUrl(url))
+  );
+}
+
 export function getSalesNavigatorCompanyUrl(urn: string): string | null {
   try {
     const { id } = parseLinkedInUrn(urn);

@@ -14,11 +14,17 @@ import LeadPreview from '../../../components/leads/LeadPreview.vue';
 import { usePopupConfirm } from '@/entrypoints/popup/composables/usePopupConfirm';
 
 interface Props {
-  tabUrl: string;
+  /** Shows the lead of this LinkedIn page. */
+  tabUrl?: string;
+  /** Shows this captured lead, whatever page is open. */
+  leadUrn?: string;
 }
 const props = defineProps<Props>();
 
-const { currentUrlLead } = useLeads(props.tabUrl);
+const { currentUrlLead, getLeadByUrn } = useLeads(props.tabUrl);
+const currentLead = computed(() =>
+  props.leadUrn ? (getLeadByUrn(props.leadUrn) ?? null) : currentUrlLead.value,
+);
 const { leadPositionRelationsMap, companiesMap } = useDataStore();
 const { user, loading: authLoading } = useAuth();
 const { requestPopupConfirmation } = usePopupConfirm();
@@ -36,20 +42,20 @@ const {
   loading: statusLoading,
   error: statusError,
 } = useCrmPersonStatus(
-  computed(() => (currentUrlLead.value ? getLeadPersonIds(currentUrlLead.value) : {})),
+  computed(() => (currentLead.value ? getLeadPersonIds(currentLead.value) : {})),
   computed(() => !!user.value),
 );
 const isSaved = computed(
-  () => savedByMutationUrn.value === currentUrlLead.value?.entityUrn || apiIsSaved.value,
+  () => savedByMutationUrn.value === currentLead.value?.entityUrn || apiIsSaved.value,
 );
 const locallyRemovedUrn = ref<string | null>(null);
 const crmSaved = computed(
-  () => isSaved.value && locallyRemovedUrn.value !== currentUrlLead.value?.entityUrn,
+  () => isSaved.value && locallyRemovedUrn.value !== currentLead.value?.entityUrn,
 );
 
 const saveInput = computed(() =>
-  currentUrlLead.value
-    ? buildSavePersonInput(currentUrlLead.value, {
+  currentLead.value
+    ? buildSavePersonInput(currentLead.value, {
         relations: leadPositionRelationsMap.value,
         companies: companiesMap.value,
       })
@@ -65,7 +71,7 @@ const changes = computed(() =>
 
 /** Saves the lead, or only the selected changes of a saved one. */
 const saveCurrentLead = async (selectedKeys?: string[]) => {
-  const lead = currentUrlLead.value;
+  const lead = currentLead.value;
   if (!lead || !user.value) return;
 
   saveMessage.value = '';
@@ -124,7 +130,7 @@ const removeCurrentLead = async () => {
       },
       async () => {
         await deletePerson({ variables: { personId: leadId } });
-        locallyRemovedUrn.value = currentUrlLead.value?.entityUrn || null;
+        locallyRemovedUrn.value = currentLead.value?.entityUrn || null;
         savedByMutationUrn.value = null;
         savedByMutationId.value = null;
       },
@@ -140,7 +146,7 @@ const removeCurrentLead = async () => {
 <template>
   <div class="lead-page">
     <CrmSaveControl
-      v-if="currentUrlLead"
+      v-if="currentLead"
       :authenticated="!!user"
       :auth-loading="authLoading"
       :checking="statusLoading"
@@ -159,17 +165,17 @@ const removeCurrentLead = async () => {
     />
 
     <CrmChangesDialog
-      v-if="currentUrlLead && showChanges"
+      v-if="currentLead && showChanges"
       v-model:show="showChanges"
       :changes="changes"
-      :captured-at="currentUrlLead.updatedAt"
+      :captured-at="currentLead.updatedAt"
       :record-updated-at="savedPerson?.updatedAt"
       :saving="savingPerson"
       note="Updating also refreshes the photo and fills in missing details of the companies."
       @update="saveCurrentLead"
     />
 
-    <LeadPreview v-if="currentUrlLead" :lead="currentUrlLead" />
+    <LeadPreview v-if="currentLead" :lead="currentLead" />
     <div v-else class="no-data">
       No leads collected yet. Navigate to a Sales Navigator lead profile to collect data.
     </div>

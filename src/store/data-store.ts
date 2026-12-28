@@ -1,5 +1,5 @@
 import { ref, readonly, computed } from 'vue';
-import { defineStore, storeToRefs } from 'pinia';
+import { defineStore, storeToRefs, type Pinia } from 'pinia';
 import { browser } from 'wxt/browser';
 import { liveQuery } from 'dexie';
 import ms from 'ms';
@@ -40,28 +40,55 @@ const usePiniaDataStore = defineStore('data', () => {
   const theme = ref<LocalData['theme']>('system');
   const isLoaded = ref(false);
 
+  /** Keeps a ref in sync with a Dexie query; resolves once the first result (or error) is in. */
+  const syncQuery = <T>(query: () => Promise<T>, apply: (result: T) => void) =>
+    new Promise<void>((resolve) => {
+      liveQuery(query).subscribe({
+        next: (result) => {
+          apply(result);
+          resolve();
+        },
+        error: (error) => {
+          console.error('Failed to read captured data.', error);
+          resolve();
+        },
+      });
+    });
+
   // Sync Dexie to Vue refs
-  liveQuery(() => db.leads.toArray()).subscribe((leads) => {
-    const map: Record<string, Lead> = {};
-    leads.forEach((l) => (map[l.entityUrn] = l));
-    leadsMap.value = map;
-  });
+  const leadsSynced = syncQuery(
+    () => db.leads.toArray(),
+    (leads) => {
+      const map: Record<string, Lead> = {};
+      leads.forEach((l) => (map[l.entityUrn] = l));
+      leadsMap.value = map;
+    },
+  );
 
-  liveQuery(() => db.companies.toArray()).subscribe((companies) => {
-    const map: Record<string, Company> = {};
-    companies.forEach((c) => (map[c.entityUrn] = c));
-    companiesMap.value = map;
-  });
+  const companiesSynced = syncQuery(
+    () => db.companies.toArray(),
+    (companies) => {
+      const map: Record<string, Company> = {};
+      companies.forEach((c) => (map[c.entityUrn] = c));
+      companiesMap.value = map;
+    },
+  );
 
-  liveQuery(() => db.searchSessions.toArray()).subscribe((searchSessions) => {
-    const map: Record<string, SearchSession> = {};
-    searchSessions.forEach((searchSession) => (map[searchSession.id] = searchSession));
-    searchSessionsMap.value = map;
-  });
+  const searchSessionsSynced = syncQuery(
+    () => db.searchSessions.toArray(),
+    (searchSessions) => {
+      const map: Record<string, SearchSession> = {};
+      searchSessions.forEach((searchSession) => (map[searchSession.id] = searchSession));
+      searchSessionsMap.value = map;
+    },
+  );
 
-  liveQuery(() => db.leadPositionRelations.toArray()).subscribe((relations) => {
-    leadPositionRelations.value = relations;
-  });
+  const relationsSynced = syncQuery(
+    () => db.leadPositionRelations.toArray(),
+    (relations) => {
+      leadPositionRelations.value = relations;
+    },
+  );
 
   const cleanupOldData = async () => {
     if (capturedEntitiesTTL.value === -1) return;
@@ -112,9 +139,15 @@ const usePiniaDataStore = defineStore('data', () => {
     if (local.capturedEntitiesTTL !== undefined) capturedEntitiesTTL.value = local.capturedEntitiesTTL;
     if (local.theme) theme.value = local.theme;
 
-    await cleanupOldData();
+    // Without this, pages would first show as if nothing was captured.
+    await Promise.all([leadsSynced, companiesSynced, searchSessionsSynced, relationsSynced]);
 
     isLoaded.value = true;
+
+    // Expired data disappears through the live queries, so nothing waits for it.
+    void cleanupOldData().catch((error: unknown) => {
+      console.error('Failed to clean up old captured data.', error);
+    });
   };
 
   // Listen for changes and update partially
@@ -175,9 +208,10 @@ const usePiniaDataStore = defineStore('data', () => {
 });
 
 // Preserve the existing readonly-ref API for consumers while keeping Pinia as
-// the single owner of shared state.
-export const useDataStore = () => {
-  const store = usePiniaDataStore();
+// the single owner of shared state. Pass the Pinia instance to use the store
+// before an app is created.
+export const useDataStore = (pinia?: Pinia) => {
+  const store = usePiniaDataStore(pinia);
   const state = storeToRefs(store);
 
   return {

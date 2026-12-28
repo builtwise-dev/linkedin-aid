@@ -5,17 +5,16 @@ import LeadSearchPage from '@/entrypoints/popup/pages/LeadSearchPage.vue';
 import CompanyPage from '@/entrypoints/popup/pages/CompanyPage.vue';
 import {
   isSalesNavigatorLeadUrl,
-  isSalesNavigatorCompanyUrl,
   isSalesNavigatorPeopleSearchUrl,
 } from '@/helpers/url-helpers';
 
 interface Props {
+  /** A page that `isCapturedPageUrl` accepts. */
   tabUrl: string;
 }
 const props = defineProps<Props>();
 
 const isLeadPage = computed(() => isSalesNavigatorLeadUrl(props.tabUrl));
-const isCompanyPage = computed(() => isSalesNavigatorCompanyUrl(props.tabUrl));
 const isPeopleSearchPage = computed(() => isSalesNavigatorPeopleSearchUrl(props.tabUrl));
 </script>
 
@@ -32,13 +31,9 @@ const isPeopleSearchPage = computed(() => isSalesNavigatorPeopleSearchUrl(props.
     />
 
     <CompanyPage
-      v-else-if="isCompanyPage"
+      v-else
       :tab-url="props.tabUrl"
     />
-
-    <div v-else class="no-data">
-      Navigate to a Sales Navigator profile to collect data.
-    </div>
   </div>
 </template>
 
