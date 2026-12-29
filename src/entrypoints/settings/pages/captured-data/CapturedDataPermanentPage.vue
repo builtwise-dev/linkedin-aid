@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useDataStore } from '@/store/data-store';
 import { db } from '@/db/schema';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
+import { usePersonas } from '@/composables/usePersonas';
 import { useSnackbar } from '@/composables/useSnackbar';
 import LeadPreviewList from '@/components/leads/LeadPreviewList.vue';
 import CompanyPreview from '@/components/companies/CompanyPreview.vue';
@@ -22,6 +23,7 @@ import type { SearchSession } from '@/types/linkedin/search/search';
 import type { CompaniesMap } from '@/store/data-store';
 
 const { leadsMap, companiesMap, searchSessionsMap, leadPositionRelationsMap } = useDataStore();
+const { getPersonaName } = usePersonas();
 
 const PAGE_SIZE = 50;
 
@@ -64,6 +66,7 @@ const searchSessions = computed(() => {
       searchQuery.value,
       searchSession.companyUrn && companiesMap.value[searchSession.companyUrn]?.main?.name,
       leadUrnsMatchingName.value,
+      getPersonaName(searchSession),
     ),
   );
 });

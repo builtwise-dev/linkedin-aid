@@ -11,7 +11,7 @@ import { useLeads } from '@/composables/useLeads';
 import { usePersonas } from '@/composables/usePersonas';
 import { useSearchSessions } from '@/composables/useSearchSessions';
 import { useDataStore } from '@/store/data-store';
-import { getPersonaSearchIdFromUrn, normalizePersonaSearchId } from '@/helpers/urn';
+import { normalizePersonaSearchId } from '@/helpers/urn';
 import { getDisplayImageUrl } from '@/helpers/image-helper';
 import { getCompanyChanges } from '@/helpers/crm-changes-helper';
 import { selectCompanyChanges } from '@/helpers/crm-update-helper';
@@ -190,19 +190,11 @@ const currentSearchSessionHeroCard = computed(() => {
 });
 
 const personaOptions = computed(() => {
-  const options: { label: string; value: string; leadCount: number }[] = [];
-  companyPersonas.value.forEach((p) => {
-    try {
-      const id = getPersonaSearchIdFromUrn(p.personaUrn);
-      options.push({
-        label: p.personaName,
-        value: id,
-        leadCount: p.personaLeadInsight?.count ?? 0,
-      });
-    } catch (e) {
-      console.error('Failed to parse persona URN', p.personaUrn);
-    }
-  });
+  const options = companyPersonas.value.map(({ id, name, leadCount }) => ({
+    label: name,
+    value: id,
+    leadCount,
+  }));
 
   if (options.length > 0 && !selectedPersonaId.value) {
     const latestPersonaSearchSession = companySearchSessions.value.find((s) => s.personaId); // Already sorted by updatedAt in useSearchSessions

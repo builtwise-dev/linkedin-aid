@@ -4,16 +4,14 @@ import { browser } from 'wxt/browser';
 import { liveQuery } from 'dexie';
 import ms from 'ms';
 import { db } from '@/db/schema';
+import { personaService } from '@/services/persona-service';
 import { storageService } from '@/services/storage-service';
 import type { Lead } from '@/types/linkedin/lead/lead';
 import type { Company } from '@/types/linkedin/company/company';
-import type { SearchSession, PersonasStorage } from '@/types/linkedin/search/search';
+import type { SearchSession } from '@/types/linkedin/search/search';
+import type { StoredPersona } from '@/types/linkedin/search/stored-persona';
 import type { LeadPositionRelation } from '@/types/linkedin/lead/lead-position-relation';
 import type { CopyLeadSettings, BulkCopyLeadSettings } from '@/types/storage/copy-lead-settings';
-
-export type SessionData = {
-  personas: PersonasStorage;
-};
 
 export type LocalData = {
   theme: 'light' | 'dark' | 'system';
@@ -31,7 +29,7 @@ const usePiniaDataStore = defineStore('data', () => {
   const companiesMap = ref<CompaniesMap>({});
   const searchSessionsMap = ref<Record<string, SearchSession>>({});
   const leadPositionRelations = ref<LeadPositionRelation[]>([]);
-  const personasStorage = ref<PersonasStorage>({ general: [], byCompany: {} });
+  const personasMap = ref<Record<string, StoredPersona>>({});
   const copyLeadSettings = ref<CopyLeadSettings | null>(null);
   const bulkCopyLeadSettings = ref<LocalData['bulkCopyLeadSettings'] | null>(null);
   const capturedEntitiesTTL = ref<number>(90);
@@ -81,6 +79,15 @@ const usePiniaDataStore = defineStore('data', () => {
     },
   );
 
+  const personasSynced = syncQuery(
+    () => db.personas.toArray(),
+    (personas) => {
+      const map: Record<string, StoredPersona> = {};
+      personas.forEach((persona) => (map[persona.id] = persona));
+      personasMap.value = map;
+    },
+  );
+
   const relationsSynced = syncQuery(
     () => db.leadPositionRelations.toArray(),
     (relations) => {
@@ -96,6 +103,8 @@ const usePiniaDataStore = defineStore('data', () => {
     const oldLeadUrns = await db.leads.where('updatedAt').below(threshold).primaryKeys();
     const oldCompaniesCount = await db.companies.where('updatedAt').below(threshold).delete();
     const oldSearchSessionsCount = await db.searchSessions.where('updatedAt').below(threshold).delete();
+    // Runs after the sessions, as personas are kept while one uses them.
+    const oldPersonasCount = await personaService.cleanupOldPersonas(threshold);
 
     if (oldLeadUrns.length > 0) {
       await db.transaction('rw', db.leads, db.leadPositionRelations, async () => {
@@ -104,25 +113,20 @@ const usePiniaDataStore = defineStore('data', () => {
       });
     }
 
-    if (oldLeadUrns.length > 0 || oldCompaniesCount > 0 || oldSearchSessionsCount > 0) {
+    if (oldLeadUrns.length > 0 || oldCompaniesCount > 0 || oldSearchSessionsCount > 0 || oldPersonasCount > 0) {
       console.log(
-        `Cleaned up ${oldLeadUrns.length} leads (and their relations), ${oldCompaniesCount} companies, and ${oldSearchSessionsCount} search sessions older than ${capturedEntitiesTTL.value} days.`,
+        `Cleaned up ${oldLeadUrns.length} leads (and their relations), ${oldCompaniesCount} companies, ${oldSearchSessionsCount} search sessions, and ${oldPersonasCount} personas older than ${capturedEntitiesTTL.value} days.`,
       );
     }
   };
 
   const loadData = async () => {
-    const [session, local] = await Promise.all([
-      storageService.getSession(['personas']),
-      storageService.getLocal([
-        'copyLeadSettings',
-        'bulkCopyLeadSettings',
-        'capturedEntitiesTTL',
-        'theme',
-      ]),
+    const local = await storageService.getLocal([
+      'copyLeadSettings',
+      'bulkCopyLeadSettings',
+      'capturedEntitiesTTL',
+      'theme',
     ]);
-
-    if (session.personas) personasStorage.value = session.personas;
 
     if (local.copyLeadSettings) copyLeadSettings.value = local.copyLeadSettings;
     if (local.bulkCopyLeadSettings) bulkCopyLeadSettings.value = local.bulkCopyLeadSettings;
@@ -130,7 +134,13 @@ const usePiniaDataStore = defineStore('data', () => {
     if (local.theme) theme.value = local.theme;
 
     // Without this, pages would first show as if nothing was captured.
-    await Promise.all([leadsSynced, companiesSynced, searchSessionsSynced, relationsSynced]);
+    await Promise.all([
+      leadsSynced,
+      companiesSynced,
+      searchSessionsSynced,
+      personasSynced,
+      relationsSynced,
+    ]);
 
     isLoaded.value = true;
 
@@ -142,13 +152,6 @@ const usePiniaDataStore = defineStore('data', () => {
 
   // Listen for changes and update partially
   browser.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName === 'session') {
-      if (changes.personas) {
-        const { newValue } = changes.personas as CustomStorageChange<SessionData['personas']>;
-        personasStorage.value = newValue || { general: [], byCompany: {} };
-      }
-    }
-
     if (areaName === 'local') {
       if (changes.copyLeadSettings) {
         const { newValue } = changes.copyLeadSettings as CustomStorageChange<LocalData['copyLeadSettings']>;
@@ -182,7 +185,7 @@ const usePiniaDataStore = defineStore('data', () => {
     companiesMap,
     searchSessionsMap,
     leadPositionRelationsMap,
-    personasStorage,
+    personasMap,
     copyLeadSettings,
     bulkCopyLeadSettings,
     capturedEntitiesTTL,
@@ -204,7 +207,7 @@ export const useDataStore = (pinia?: Pinia) => {
     companiesMap: readonly(state.companiesMap),
     searchSessionsMap: readonly(state.searchSessionsMap),
     leadPositionRelationsMap: readonly(state.leadPositionRelationsMap),
-    personasStorage: readonly(state.personasStorage),
+    personasMap: readonly(state.personasMap),
     copyLeadSettings: readonly(state.copyLeadSettings),
     bulkCopyLeadSettings: readonly(state.bulkCopyLeadSettings),
     capturedEntitiesTTL: readonly(state.capturedEntitiesTTL),

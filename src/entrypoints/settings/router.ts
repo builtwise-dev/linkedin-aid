@@ -6,8 +6,6 @@ const SettingsCapturedDataPage = () =>
   import('@/entrypoints/settings/pages/captured-data/index.vue');
 const CapturedDataPermanentPage = () =>
   import('@/entrypoints/settings/pages/captured-data/CapturedDataPermanentPage.vue');
-const CapturedDataSessionsPage = () =>
-  import('@/entrypoints/settings/pages/captured-data/CapturedDataSessionsPage.vue');
 const SettingsCopyPage = () => import('@/entrypoints/settings/pages/SettingsCopyPage.vue');
 const SettingsCrmSyncPage = () => import('@/entrypoints/settings/pages/SettingsCrmSyncPage.vue');
 
@@ -24,11 +22,6 @@ export const router = createRouter({
           path: 'permanent',
           name: 'settings-captured-data-permanent',
           component: CapturedDataPermanentPage,
-        },
-        {
-          path: 'sessions',
-          name: 'settings-captured-data-sessions',
-          component: CapturedDataSessionsPage,
         },
       ],
     },

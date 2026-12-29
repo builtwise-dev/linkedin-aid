@@ -22,3 +22,31 @@ export function getSearchSessionProgress(searchSession: OptionalDeepReadonly<Sea
     isComplete: capturedLeads >= total,
   };
 }
+
+/** The persona name written in the saved search itself, as LinkedIn often labels filter values. */
+export function getPersonaNameFromSearch(
+  searchSession: OptionalDeepReadonly<SearchSession>,
+): string | undefined {
+  const { personaId, query, tabUrl } = searchSession;
+  if (!personaId) return undefined;
+
+  for (const search of [query, getQueryParam(tabUrl)]) {
+    const match = search?.match(/type:PERSONA,values:List\(\(id:(\d+),text:([^,)]+)/);
+    if (match?.[1] === personaId) return decodeText(match[2]);
+  }
+
+  return undefined;
+}
+
+function getQueryParam(url?: string): string | null {
+  return url && URL.canParse(url) ? new URL(url).searchParams.get('query') : null;
+}
+
+/** Filter labels can stay encoded after the URL itself is decoded. */
+function decodeText(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}

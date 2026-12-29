@@ -6,6 +6,7 @@ import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useSnackbar } from '@/composables/useSnackbar';
 import { getSearchSessionProgress } from '@/helpers/search-session-helper';
 import { useDataStore } from '@/store/data-store';
+import SearchPersonas from '@/components/search-sessions/SearchPersonas.vue';
 import SearchSessionLeads from '@/components/search-sessions/SearchSessionLeads.vue';
 import SearchSessionPreview from '@/components/search-sessions/SearchSessionPreview.vue';
 import { SearchSessionSource } from '@/types/linkedin/search/search';
@@ -182,6 +183,8 @@ const clearSelected = async () => {
 
 <template>
   <div ref="panel" :style="panelStyle">
+    <SearchPersonas class="mb-3" />
+
     <!-- Moves the content into the dialog instead of rendering it twice, which keeps its state. -->
     <Teleport :to="dialogBody" :disabled="!dialogBody">
       <div class="panel-content">

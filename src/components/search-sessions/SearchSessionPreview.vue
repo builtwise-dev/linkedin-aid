@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue';
+import { usePersonas } from '@/composables/usePersonas';
 import { useDataStore } from '@/store/data-store';
 import { getEntityExpirationInfo } from '@/helpers/date-helper';
 import { getSearchSessionProgress } from '@/helpers/search-session-helper';
@@ -27,6 +28,7 @@ const emit = defineEmits<{
 const selected = defineModel<boolean>('selected', { default: false });
 
 const { companiesMap, capturedEntitiesTTL } = useDataStore();
+const { getPersonaName } = usePersonas();
 
 const formattedDate = computed(() => new Date(props.searchSession.updatedAt).toLocaleString());
 
@@ -44,6 +46,8 @@ const companyName = computed(() => {
 const title = computed(
   () => props.searchSession.searchTitle || companyName.value || 'Untitled search',
 );
+
+const personaName = computed(() => getPersonaName(props.searchSession));
 
 const details = computed(() =>
   [
@@ -83,6 +87,17 @@ const linkedInUrl = computed(() => getExternalHref(props.searchSession.tabUrl));
           class="text-capitalize flex-shrink-0"
         >
           {{ searchSession.source }}
+        </v-chip>
+
+        <v-chip
+          v-if="searchSession.personaId"
+          size="x-small"
+          variant="tonal"
+          prepend-icon="mdi-account-group-outline"
+          class="persona"
+          :title="personaName ? `Persona: ${personaName}` : 'Persona'"
+        >
+          <span class="text-truncate">{{ personaName ?? 'Persona' }}</span>
         </v-chip>
 
         <span class="date" :title="formattedDate">
@@ -189,6 +204,14 @@ const linkedInUrl = computed(() => getExternalHref(props.searchSession.tabUrl));
   outline: 2px solid rgb(var(--v-theme-primary));
   outline-offset: -2px;
   border-radius: 4px;
+}
+
+.persona {
+  min-width: 48px;
+}
+
+.persona :deep(.v-chip__content) {
+  min-width: 0;
 }
 
 .date {

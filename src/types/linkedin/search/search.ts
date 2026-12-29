@@ -1,5 +1,3 @@
-import { Persona } from '@/types/linkedin/search/salesApiPersonas';
-
 export enum SearchSessionSource {
   SEARCH = 'search',
   COMPANY = 'company',
@@ -24,9 +22,4 @@ export interface SearchSession {
   companyUrn?: string;
   personaId?: string;
   source?: SearchSessionSource;
-}
-
-export interface PersonasStorage {
-  general: Persona[];
-  byCompany: Record<string, Persona[]>;
 }

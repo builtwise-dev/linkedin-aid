@@ -1,9 +1,9 @@
-import { storageService } from '@/services/storage-service';
 import { MessageType } from '@/constants/message-types';
 import { BASE_URL } from '@/constants/urls';
 import { db } from '@/db/schema';
 import { companyService } from '@/services/company-service';
 import { leadService } from '@/services/lead-service';
+import { personaService } from '@/services/persona-service';
 import { getSearchSessionKeyFromTabUrl, getSearchSessionKey } from '@/helpers/search-url-helpers';
 import {
   getSalesNavigatorLeadUrl,
@@ -14,7 +14,6 @@ import {
 } from '@/helpers/url-helpers';
 import { SearchSessionSource, SearchApiQueryType } from '@/types/linkedin/search/search';
 import type { SalesApiLeadSearchResponse } from '@/types/linkedin/search/salesApiLeadSearch';
-import type { PersonasStorage } from '@/types/linkedin/search/search';
 import type { SalesApiPersonasResponse } from '@/types/linkedin/search/salesApiPersonas';
 
 export class LeadSearchService {
@@ -151,17 +150,10 @@ export class LeadSearchService {
       const url = new URL(msg.url, BASE_URL);
       const targetCompanyId = url.searchParams.get('targetCompanyId');
 
-      const storage = await storageService.getSession('personas');
-      const personasStorage: PersonasStorage = (storage.personas || { general: [], byCompany: {} }) as PersonasStorage;
-
-      if (targetCompanyId) {
-        const companyUrn = `urn:li:fs_salesCompany:${targetCompanyId}`;
-        personasStorage.byCompany[companyUrn] = data.elements;
-      } else {
-        personasStorage.general = data.elements;
-      }
-
-      await storageService.setSession({ personas: personasStorage });
+      await personaService.savePersonas(
+        data.elements,
+        targetCompanyId ? `urn:li:fs_salesCompany:${targetCompanyId}` : undefined,
+      );
     }
   }
 }

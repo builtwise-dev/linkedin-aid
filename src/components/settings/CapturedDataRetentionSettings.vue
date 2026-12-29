@@ -30,7 +30,7 @@ const options = [
 const retentionDescription = computed(() =>
   selectedTTL.value === -1
     ? 'Captured data will be kept until you remove it.'
-    : `Captured leads, companies, and search sessions older than ${selectedTTL.value} days are automatically removed.`,
+    : `Captured leads, companies, search sessions, and unused personas older than ${selectedTTL.value} days are automatically removed.`,
 );
 </script>
 

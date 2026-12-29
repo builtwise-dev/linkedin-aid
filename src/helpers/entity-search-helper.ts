@@ -69,6 +69,7 @@ export function matchesSearchSession(
   query: string,
   companyName?: string,
   leadUrns?: Set<string>,
+  personaName?: string,
 ): boolean {
   if (!query) return true;
   const q = query.toLowerCase();
@@ -77,6 +78,7 @@ export function matchesSearchSession(
     searchSession.query?.toLowerCase().includes(q) ||
     searchSession.searchTitle?.toLowerCase().includes(q) ||
     companyName?.toLowerCase().includes(q) ||
+    personaName?.toLowerCase().includes(q) ||
     Object.values(searchSession.leadUrnsByPage).some(urns => urns.some(urn => leadUrns?.has(urn)))
   ) ?? false;
 }
