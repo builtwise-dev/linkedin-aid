@@ -43,6 +43,7 @@ const personas = computed(() =>
         .filter(({ values }) => values);
 
       const insights = Object.entries(insightsByCompany);
+      const sessionCount = sessionCounts.value.get(id) ?? 0;
 
       const companies = insights
         .filter(([, { leadCount }]) => leadCount > 0)
@@ -57,10 +58,12 @@ const personas = computed(() =>
         id,
         name,
         filterGroups,
+        sessionCount,
+        companyCount: insights.length,
         companies,
         emptyCompanyCount: insights.length - companies.length,
         summary: [
-          pluralize(sessionCounts.value.get(id) ?? 0, 'session', 'sessions'),
+          pluralize(sessionCount, 'session', 'sessions'),
           pluralize(insights.length, 'company', 'companies'),
           filterGroups.map(({ values }) => values).join(', '),
         ]
@@ -71,7 +74,26 @@ const personas = computed(() =>
     .sort((a, b) => a.name.localeCompare(b.name)),
 );
 
-const removePersona = async (id: string) => {
+const removePersona = async ({
+  id,
+  name,
+  sessionCount,
+  companyCount,
+}: (typeof personas.value)[number]) => {
+  const effects = [
+    sessionCount > 0 &&
+      `${pluralize(sessionCount, 'search session', 'search sessions')} will stay, but may not show the persona's name until LinkedIn lists it again.`,
+    companyCount > 0 &&
+      `Lead counts for ${pluralize(companyCount, 'company', 'companies')} will be removed.`,
+  ].filter(Boolean);
+
+  const confirmed = await confirmAction({
+    title: `Remove "${name}"?`,
+    message: effects.join(' ') || 'The persona will be removed from this device.',
+    confirmText: 'Remove',
+  });
+  if (!confirmed) return;
+
   await db.personas.delete(id);
   notifySuccess('Persona removed.');
 };
@@ -173,7 +195,7 @@ const clearPersonas = async () => {
                 color="error"
                 size="small"
                 class="mt-3"
-                @click="removePersona(persona.id)"
+                @click="removePersona(persona)"
               >
                 Remove persona
               </v-btn>
