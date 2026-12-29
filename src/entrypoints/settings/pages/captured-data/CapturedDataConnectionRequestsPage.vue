@@ -1,12 +1,56 @@
 <script lang="ts" setup>
+import { computed } from 'vue';
+import { useLocalStorage } from '@vueuse/core';
 import { db } from '@/db/schema';
 import { useCapturedData } from '@/composables/captured-data/useCapturedData';
 import { useCapturedEntityList } from '@/composables/captured-data/useCapturedEntityList';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useSnackbar } from '@/composables/useSnackbar';
 import { getRelativeTime } from '@/helpers/date-helper';
+import { useDataStore } from '@/store/data-store';
 
 const { searchQuery, connectionRequests } = useCapturedData();
+
+const { connectionRequests: storedRequests } = useDataStore();
+const hasStoredRequests = computed(() => storedRequests.value.length > 0);
+
+// Tips, shown as alerts until closed and always readable in the menu
+const tips = [
+  {
+    id: 'supported-pages',
+    type: 'warning',
+    title: 'Supported pages',
+    text: 'Only requests sent from regular LinkedIn profile pages (linkedin.com/in/…) are captured.',
+    details: 'Sales Navigator, search results, My Network and other pages are not supported yet.',
+  },
+  {
+    id: 'acceptance',
+    type: 'info',
+    title: 'Accepted requests',
+    text: 'A request becomes accepted once you see that person in Sales Navigator as a 1st-degree connection.',
+    details: undefined,
+  },
+  {
+    id: 'retention',
+    type: 'info',
+    title: 'Retention',
+    text: 'Requests and their notes are kept until you remove them, whatever the data retention setting.',
+    details: undefined,
+  },
+] as const;
+
+const closedTipIds = useLocalStorage<string[]>('connection-requests-closed-tips', []);
+
+const isTipClosed = (id: string) => closedTipIds.value.includes(id);
+const openTips = computed(() => tips.filter(({ id }) => !isTipClosed(id)));
+
+const closeTip = (id: string) => {
+  closedTipIds.value = [...closedTipIds.value, id];
+};
+
+const reopenTip = (id: string) => {
+  closedTipIds.value = closedTipIds.value.filter((closedId) => closedId !== id);
+};
 
 const {
   page,
@@ -56,25 +100,22 @@ const clearSelected = async () => {
 
 <template>
   <div>
-    <v-alert
-      type="info"
-      variant="tonal"
-      density="compact"
-      title="Only requests sent from regular LinkedIn profile pages are captured"
-      class="mb-4"
-    >
-      Open a person's profile (linkedin.com/in/…) and connect from there. Requests sent from Sales
-      Navigator, search results, My Network or other pages are not supported yet and won't appear
-      here.
-
-      <div class="mt-2">
-        A request becomes accepted once you see that person in Sales Navigator as a 1st-degree
-        connection. Requests are kept until you remove them.
-      </div>
-    </v-alert>
+    <div v-if="openTips.length > 0" class="d-flex flex-column ga-2 mb-3">
+      <v-alert
+        v-for="tip in openTips"
+        :key="tip.id"
+        :type="tip.type"
+        :text="tip.text"
+        variant="tonal"
+        density="compact"
+        closable
+        @click:close="closeTip(tip.id)"
+      />
+    </div>
 
     <div class="d-flex align-center ga-2 mb-3">
       <v-checkbox
+        v-if="hasStoredRequests"
         v-model="allSelected"
         label="Select All"
         hide-details
@@ -84,25 +125,58 @@ const clearSelected = async () => {
 
       <v-spacer />
 
-      <v-btn
-        color="error"
-        variant="outlined"
-        size="small"
-        class="mr-2"
-        :disabled="selectedIds.size === 0"
-        @click="clearSelected"
-      >
-        Clear Selected ({{ selectedIds.size }})
-      </v-btn>
+      <v-menu :close-on-content-click="false" location="bottom end">
+        <template #activator="{ props }">
+          <v-btn v-bind="props" variant="text" size="small" prepend-icon="mdi-help-circle-outline">
+            How it works
+          </v-btn>
+        </template>
 
-      <v-btn
-        color="error"
-        size="small"
-        :disabled="connectionRequests.length === 0"
-        @click="clearAll"
-      >
-        Clear All
-      </v-btn>
+        <v-card max-width="420">
+          <v-card-text class="d-flex flex-column ga-4">
+            <div v-for="tip in tips" :key="tip.id">
+              <div class="text-title-small mb-1">{{ tip.title }}</div>
+
+              <div class="text-body-medium text-medium-emphasis">
+                {{ tip.text }} {{ tip.details }}
+              </div>
+
+              <v-btn
+                v-if="isTipClosed(tip.id)"
+                variant="text"
+                size="small"
+                color="primary"
+                class="mt-1 ml-n3"
+                @click="reopenTip(tip.id)"
+              >
+                Show on page
+              </v-btn>
+            </div>
+          </v-card-text>
+        </v-card>
+      </v-menu>
+
+      <template v-if="hasStoredRequests">
+        <v-btn
+          color="error"
+          variant="outlined"
+          size="small"
+          class="mr-2"
+          :disabled="selectedIds.size === 0"
+          @click="clearSelected"
+        >
+          Clear Selected ({{ selectedIds.size }})
+        </v-btn>
+
+        <v-btn
+          color="error"
+          size="small"
+          :disabled="connectionRequests.length === 0"
+          @click="clearAll"
+        >
+          Clear All
+        </v-btn>
+      </template>
     </div>
 
     <template v-if="connectionRequests.length > 0">
@@ -168,9 +242,17 @@ const clearSelected = async () => {
       />
     </template>
 
-    <div v-else class="pa-6 text-center text-medium-emphasis">
-      {{ searchQuery ? 'No connection requests match.' : 'No connection requests stored.' }}
+    <div v-else-if="hasStoredRequests" class="pa-6 text-center text-medium-emphasis">
+      No connection requests match.
     </div>
+
+    <v-empty-state
+      v-else
+      icon="mdi-account-plus-outline"
+      size="56"
+      title="No connection requests yet"
+      text="Open someone's LinkedIn profile and send a request from there. It will show up here."
+    />
   </div>
 </template>
 
