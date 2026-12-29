@@ -6,6 +6,7 @@ import { getEntityExpirationInfo } from '@/helpers/date-helper';
 import { getSearchSessionProgress } from '@/helpers/search-session-helper';
 import { getExternalHref } from '@/helpers/url-helpers';
 import AppCheckbox from '@/components/ui/AppCheckbox.vue';
+import { SearchSessionSource } from '@/types/linkedin/search/search';
 import type { SearchSession } from '@/types/linkedin/search/search';
 import type { OptionalDeepReadonly } from '@/types/common';
 
@@ -52,7 +53,9 @@ const personaName = computed(() => getPersonaName(props.searchSession));
 const details = computed(() =>
   [
     `${progress.value.capturedLeads.toLocaleString('en')} of ${progress.value.total.toLocaleString('en')} leads`,
-    `${progress.value.capturedPages} of ${progress.value.totalPages} pages`,
+    // The company page loads leads in small batches, which are not pages anyone can open.
+    props.searchSession.source !== SearchSessionSource.COMPANY &&
+      `${progress.value.capturedPages} of ${progress.value.totalPages} pages`,
     companyName.value !== title.value && companyName.value,
   ]
     .filter(Boolean)
