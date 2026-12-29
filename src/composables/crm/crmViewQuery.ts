@@ -63,6 +63,7 @@ export type CrmFilterOperator =
   | 'gte'
   | 'lt'
   | 'lte'
+  | 'between'
   | 'before'
   | 'after'
   | 'is_empty'
@@ -103,6 +104,7 @@ const operatorLabels: Record<CrmFilterOperator, string> = {
   gte: '≥',
   lt: '<',
   lte: '≤',
+  between: 'is between',
   before: 'is before',
   after: 'is after',
   is_empty: 'is empty',
@@ -112,10 +114,21 @@ const operatorLabels: Record<CrmFilterOperator, string> = {
 const operatorsByKind: Record<CrmFieldKind, CrmFilterOperator[]> = {
   text: ['contains', 'not_contains', 'is', 'is_not', 'is_empty', 'is_not_empty'],
   number: ['is', 'is_not', 'gt', 'gte', 'lt', 'lte', 'is_empty', 'is_not_empty'],
-  date: ['is', 'before', 'after', 'is_empty', 'is_not_empty'],
+  date: ['is', 'between', 'before', 'after', 'is_empty', 'is_not_empty'],
   select: ['is', 'is_not', 'is_empty', 'is_not_empty'],
   boolean: ['is'],
 };
+
+/** The value of a `between` rule: both days included, as `YYYY-MM-DD/YYYY-MM-DD`. */
+export function createDateRange(start: string, end: string) {
+  return `${start}/${end}`;
+}
+
+/** The first and last day of a `between` rule's value; none when it is not a range. */
+export function parseDateRange(value: string): [string, string] | null {
+  const [start, end] = value.split('/');
+  return start && end ? [start, end] : null;
+}
 
 export function createRuleId() {
   return Math.random().toString(36).slice(2, 10);
@@ -207,10 +220,19 @@ function textValue(value: unknown): string {
   return String(value ?? '');
 }
 
+/** A plain calendar day ("2026-12-15") is read as that day in every time zone. */
+function toLocalDate(value: unknown) {
+  const text = String(value ?? '');
+  const day = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const date = day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(text);
+
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 function dayKey(value: unknown) {
-  const time = Date.parse(String(value ?? ''));
-  if (Number.isNaN(time)) return null;
-  const date = new Date(time);
+  const date = toLocalDate(value);
+  if (!date) return null;
+
   return date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
 }
 
@@ -249,6 +271,14 @@ function matchesRule(record: CrmViewRecord, rule: CrmFilterRule, field: CrmViewF
 
   if (kind === 'date') {
     const left = dayKey(value);
+
+    if (rule.operator === 'between') {
+      const [start, end] = (parseDateRange(rule.value) ?? []).map(dayKey);
+      if (left === null || start == null || end == null) return false;
+
+      return left >= start && left <= end;
+    }
+
     const right = dayKey(rule.value);
     if (left === null || right === null) return false;
 
@@ -381,12 +411,9 @@ export function formatFieldValue(value: unknown, field: CrmViewField): string {
   }
 
   if (kind === 'date') {
-    // A plain calendar day ("2026-12-15") is shown as that day in every time zone.
-    const day = String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    const date = day
-      ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3]))
-      : new Date(String(value));
-    if (Number.isNaN(date.getTime())) return String(value);
+    const date = toLocalDate(value);
+    if (!date) return String(value);
+
     return field.type === 'date' ? date.toLocaleDateString() : date.toLocaleString();
   }
 

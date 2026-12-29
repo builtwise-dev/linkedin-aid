@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import CrmDateInput from '@/components/crm/CrmDateInput.vue';
+import CrmDateRangeInput from '@/components/crm/CrmDateRangeInput.vue';
 import {
+  createDateRange,
   createFilterRule,
   fieldKind,
   fieldOptions,
   isFilterRuleComplete,
   operatorNeedsValue,
   operatorsFor,
+  parseDateRange,
   type CrmFilterConjunction,
   type CrmFilterOperator,
   type CrmFilterRule,
@@ -70,8 +74,19 @@ function changeField(rule: CrmFilterRule, key: string) {
   });
 }
 
+/** The rule's value for another operator, keeping the chosen day when a range starts or ends. */
+function valueForOperator(rule: CrmFilterRule, operator: CrmFilterOperator) {
+  if (!operatorNeedsValue(operator)) return '';
+  if (operator === rule.operator || !rule.value) return rule.value;
+
+  if (operator === 'between') return createDateRange(rule.value, rule.value);
+  if (rule.operator === 'between') return parseDateRange(rule.value)?.[0] ?? '';
+
+  return rule.value;
+}
+
 function changeOperator(rule: CrmFilterRule, operator: CrmFilterOperator) {
-  updateRule(rule.id, { operator, value: operatorNeedsValue(operator) ? rule.value : '' });
+  updateRule(rule.id, { operator, value: valueForOperator(rule, operator) });
 }
 
 function addRule() {
@@ -189,16 +204,28 @@ function clearRules() {
                 @update:model-value="updateRule(rule.id, { value: String($event) })"
               />
 
+              <CrmDateRangeInput
+                v-else-if="rule.operator === 'between'"
+                :model-value="rule.value"
+                aria-label="Date range"
+                density="compact"
+                hide-details
+                @update:model-value="updateRule(rule.id, { value: $event })"
+              />
+
+              <CrmDateInput
+                v-else-if="fieldKind(fieldFor(rule.field)) === 'date'"
+                :model-value="rule.value"
+                aria-label="Value"
+                density="compact"
+                hide-details
+                @update:model-value="updateRule(rule.id, { value: $event })"
+              />
+
               <v-text-field
                 v-else
                 :model-value="rule.value"
-                :type="
-                  fieldKind(fieldFor(rule.field)) === 'date'
-                    ? 'date'
-                    : fieldKind(fieldFor(rule.field)) === 'number'
-                      ? 'number'
-                      : 'text'
-                "
+                :type="fieldKind(fieldFor(rule.field)) === 'number' ? 'number' : 'text'"
                 aria-label="Value"
                 placeholder="Enter a value"
                 density="compact"
@@ -251,7 +278,7 @@ function clearRules() {
 <style scoped>
 .filter-row {
   display: grid;
-  grid-template-columns: 84px minmax(150px, 1.2fr) minmax(130px, 1fr) minmax(150px, 1.2fr) auto;
+  grid-template-columns: 84px minmax(150px, 1.2fr) minmax(130px, 1fr) minmax(250px, 1.6fr) auto;
   align-items: center;
   gap: 8px;
   margin-bottom: 8px;
