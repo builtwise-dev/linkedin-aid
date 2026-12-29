@@ -6,7 +6,7 @@ import { useSnackbar } from '@/composables/useSnackbar';
 import { normalizePersonaSearchId } from '@/helpers/urn';
 import { useDataStore } from '@/store/data-store';
 
-const { personasMap, searchSessionsMap } = useDataStore();
+const { personasMap, companiesMap, searchSessionsMap } = useDataStore();
 const { confirmAction } = useConfirmDialog();
 const { notifySuccess } = useSnackbar();
 
@@ -23,21 +23,47 @@ const sessionCounts = computed(() => {
   return counts;
 });
 
+const pluralize = (count: number, one: string, many: string) =>
+  `${count.toLocaleString('en')} ${count === 1 ? one : many}`;
+
 const personas = computed(() =>
   Object.values(personasMap.value)
-    .map(({ id, name, filters }) => {
-      const sessionCount = sessionCounts.value.get(id) ?? 0;
+    .map(({ id, name, filters, insightsByCompany }) => {
+      const filterGroups = filters
+        .map(({ singleFilterMetadata: filter }) => ({
+          title: filter?.searchFilterConfig?.title || filter?.type || 'Other',
+          values: (filter?.values ?? [])
+            .map(({ displayValue, selectionType }) =>
+              selectionType === 'EXCLUDED' ? `not ${displayValue}` : displayValue,
+            )
+            .join(', '),
+        }))
+        .filter(({ values }) => values);
+
+      const insights = Object.entries(insightsByCompany);
+
+      const companies = insights
+        .filter(([, { leadCount }]) => leadCount > 0)
+        .sort(([, a], [, b]) => b.leadCount - a.leadCount)
+        .map(([urn, { leadCount }]) => ({
+          urn,
+          name: companiesMap.value[urn]?.main?.name ?? `Company ${urn.split(':').pop()}`,
+          leads: pluralize(leadCount, 'lead', 'leads'),
+        }));
 
       return {
         id,
         name,
-        sessions: `${sessionCount} ${sessionCount === 1 ? 'session' : 'sessions'}`,
-        filters: filters
-          .flatMap(({ singleFilterMetadata }) => singleFilterMetadata?.values ?? [])
-          .map(({ displayValue, selectionType }) =>
-            selectionType === 'EXCLUDED' ? `not ${displayValue}` : displayValue,
-          )
-          .join(', '),
+        filterGroups,
+        companies,
+        emptyCompanyCount: insights.length - companies.length,
+        summary: [
+          pluralize(sessionCounts.value.get(id) ?? 0, 'session', 'sessions'),
+          pluralize(insights.length, 'company', 'companies'),
+          filterGroups.map(({ values }) => values).join(', '),
+        ]
+          .filter(Boolean)
+          .join(' · '),
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name)),
@@ -63,7 +89,7 @@ const clearPersonas = async () => {
 </script>
 
 <template>
-  <v-expansion-panels v-if="personas.length > 0" variant="accordion" flat>
+  <v-expansion-panels variant="accordion" flat>
     <v-expansion-panel class="border rounded">
       <v-expansion-panel-title>
         <v-icon icon="mdi-account-group-outline" size="20" class="mr-3" />
@@ -71,33 +97,90 @@ const clearPersonas = async () => {
       </v-expansion-panel-title>
 
       <v-expansion-panel-text>
-        <v-list density="compact">
-          <v-list-item
-            v-for="persona in personas"
-            :key="persona.id"
-            :title="persona.name"
-            :subtitle="[persona.sessions, persona.filters].filter(Boolean).join(' · ')"
-          >
-            <template #append>
-              <v-btn
-                icon="mdi-close"
-                variant="text"
-                density="comfortable"
-                size="small"
-                title="Remove persona"
-                :aria-label="`Remove persona ${persona.name}`"
-                @click="removePersona(persona.id)"
-              />
-            </template>
-          </v-list-item>
-        </v-list>
-
-        <div class="d-flex justify-end mt-2">
-          <v-btn color="error" variant="outlined" size="small" @click="clearPersonas">
-            Clear personas
-          </v-btn>
+        <div v-if="personas.length === 0" class="text-body-medium text-medium-emphasis">
+          Open a company in Sales Navigator to load its personas.
         </div>
+
+        <template v-else>
+          <v-expansion-panels variant="accordion" flat>
+            <v-expansion-panel v-for="persona in personas" :key="persona.id">
+              <v-expansion-panel-title class="px-2 py-3">
+                <div class="persona-heading">
+                  <div class="text-body-large">{{ persona.name }}</div>
+
+                  <div class="text-body-medium text-medium-emphasis text-truncate">
+                    {{ persona.summary }}
+                  </div>
+                </div>
+              </v-expansion-panel-title>
+
+              <v-expansion-panel-text>
+                <dl class="persona-details text-body-medium">
+                  <template v-for="group in persona.filterGroups" :key="group.title">
+                    <dt class="text-medium-emphasis">{{ group.title }}</dt>
+                    <dd>{{ group.values }}</dd>
+                  </template>
+
+                  <dt class="text-medium-emphasis">Companies</dt>
+                  <dd>
+                    <div v-for="company in persona.companies" :key="company.urn">
+                      {{ company.name }} · {{ company.leads }}
+                    </div>
+
+                    <div v-if="persona.emptyCompanyCount > 0" class="text-medium-emphasis">
+                      {{ pluralize(persona.emptyCompanyCount, 'company', 'companies') }} with no
+                      leads
+                    </div>
+
+                    <div v-else-if="persona.companies.length === 0" class="text-medium-emphasis">
+                      None captured yet
+                    </div>
+                  </dd>
+                </dl>
+
+                <v-btn
+                  variant="text"
+                  color="error"
+                  size="small"
+                  class="mt-3"
+                  @click="removePersona(persona.id)"
+                >
+                  Remove persona
+                </v-btn>
+              </v-expansion-panel-text>
+            </v-expansion-panel>
+          </v-expansion-panels>
+
+          <div class="d-flex justify-end mt-2">
+            <v-btn color="error" variant="outlined" size="small" @click="clearPersonas">
+              Clear personas
+            </v-btn>
+          </div>
+        </template>
       </v-expansion-panel-text>
     </v-expansion-panel>
   </v-expansion-panels>
 </template>
+
+<style scoped>
+.persona-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding-right: 16px;
+}
+
+.persona-details {
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) minmax(0, 1fr);
+  gap: 8px 24px;
+}
+
+@media (max-width: 600px) {
+  .persona-details {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
+</style>
