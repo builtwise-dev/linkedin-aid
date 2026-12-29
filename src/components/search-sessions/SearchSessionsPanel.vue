@@ -183,8 +183,6 @@ const clearSelected = async () => {
 
 <template>
   <div ref="panel" :style="panelStyle">
-    <SearchPersonas class="mb-3" />
-
     <!-- Moves the content into the dialog instead of rendering it twice, which keeps its state. -->
     <Teleport :to="dialogBody" :disabled="!dialogBody">
       <div class="panel-content">
@@ -219,6 +217,8 @@ const clearSelected = async () => {
           />
 
           <v-spacer />
+
+          <SearchPersonas />
 
           <v-btn
             v-if="lgAndUp && !isSplit"

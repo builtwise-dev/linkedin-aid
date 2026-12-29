@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { db } from '@/db/schema';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useSnackbar } from '@/composables/useSnackbar';
@@ -9,6 +9,8 @@ import { useDataStore } from '@/store/data-store';
 const { personasMap, companiesMap, searchSessionsMap } = useDataStore();
 const { confirmAction } = useConfirmDialog();
 const { notifySuccess } = useSnackbar();
+
+const isOpen = ref(false);
 
 const sessionCounts = computed(() => {
   const counts = new Map<string, number>();
@@ -89,77 +91,110 @@ const clearPersonas = async () => {
 </script>
 
 <template>
-  <v-expansion-panels variant="accordion" flat>
-    <v-expansion-panel class="border rounded">
-      <v-expansion-panel-title>
-        <v-icon icon="mdi-account-group-outline" size="20" class="mr-3" />
+  <!-- The fixed height keeps the dialog still while rows open and close; the list scrolls instead. -->
+  <v-dialog
+    v-model="isOpen"
+    max-width="720"
+    :height="personas.length > 0 ? 'min(640px, calc(100dvh - 48px))' : undefined"
+    scrollable
+    aria-label="Personas"
+  >
+    <template #activator="{ props: dialogProps }">
+      <v-btn
+        v-bind="dialogProps"
+        variant="outlined"
+        size="small"
+        prepend-icon="mdi-account-group-outline"
+      >
         Personas ({{ personas.length }})
-      </v-expansion-panel-title>
+      </v-btn>
+    </template>
 
-      <v-expansion-panel-text>
+    <v-card class="h-100">
+      <v-card-title class="d-flex align-center">
+        Personas ({{ personas.length }})
+
+        <v-spacer />
+
+        <v-btn
+          icon="mdi-close"
+          variant="text"
+          density="comfortable"
+          title="Close"
+          aria-label="Close"
+          @click="isOpen = false"
+        />
+      </v-card-title>
+
+      <v-divider />
+
+      <v-card-text>
         <div v-if="personas.length === 0" class="text-body-medium text-medium-emphasis">
           Open a company in Sales Navigator to load its personas.
         </div>
 
-        <template v-else>
-          <v-expansion-panels variant="accordion" flat>
-            <v-expansion-panel v-for="persona in personas" :key="persona.id">
-              <v-expansion-panel-title class="px-2 py-3">
-                <div class="persona-heading">
-                  <div class="text-body-large">{{ persona.name }}</div>
+        <v-expansion-panels v-else variant="accordion" flat>
+          <v-expansion-panel v-for="persona in personas" :key="persona.id">
+            <v-expansion-panel-title class="px-2 py-3">
+              <div class="persona-heading">
+                <div class="text-body-large">{{ persona.name }}</div>
 
-                  <div class="text-body-medium text-medium-emphasis text-truncate">
-                    {{ persona.summary }}
-                  </div>
+                <div class="text-body-medium text-medium-emphasis text-truncate">
+                  {{ persona.summary }}
                 </div>
-              </v-expansion-panel-title>
+              </div>
+            </v-expansion-panel-title>
 
-              <v-expansion-panel-text>
-                <dl class="persona-details text-body-medium">
-                  <template v-for="group in persona.filterGroups" :key="group.title">
-                    <dt class="text-medium-emphasis">{{ group.title }}</dt>
-                    <dd>{{ group.values }}</dd>
-                  </template>
+            <v-expansion-panel-text>
+              <dl class="persona-details text-body-medium">
+                <template v-for="group in persona.filterGroups" :key="group.title">
+                  <dt class="text-medium-emphasis">{{ group.title }}</dt>
+                  <dd>{{ group.values }}</dd>
+                </template>
 
-                  <dt class="text-medium-emphasis">Companies</dt>
-                  <dd>
-                    <div v-for="company in persona.companies" :key="company.urn">
-                      {{ company.name }} · {{ company.leads }}
-                    </div>
+                <dt class="text-medium-emphasis">Companies</dt>
+                <dd>
+                  <div v-for="company in persona.companies" :key="company.urn">
+                    {{ company.name }} · {{ company.leads }}
+                  </div>
 
-                    <div v-if="persona.emptyCompanyCount > 0" class="text-medium-emphasis">
-                      {{ pluralize(persona.emptyCompanyCount, 'company', 'companies') }} with no
-                      leads
-                    </div>
+                  <div v-if="persona.emptyCompanyCount > 0" class="text-medium-emphasis">
+                    {{ pluralize(persona.emptyCompanyCount, 'company', 'companies') }} with no leads
+                  </div>
 
-                    <div v-else-if="persona.companies.length === 0" class="text-medium-emphasis">
-                      None captured yet
-                    </div>
-                  </dd>
-                </dl>
+                  <div v-else-if="persona.companies.length === 0" class="text-medium-emphasis">
+                    None captured yet
+                  </div>
+                </dd>
+              </dl>
 
-                <v-btn
-                  variant="text"
-                  color="error"
-                  size="small"
-                  class="mt-3"
-                  @click="removePersona(persona.id)"
-                >
-                  Remove persona
-                </v-btn>
-              </v-expansion-panel-text>
-            </v-expansion-panel>
-          </v-expansion-panels>
+              <v-btn
+                variant="text"
+                color="error"
+                size="small"
+                class="mt-3"
+                @click="removePersona(persona.id)"
+              >
+                Remove persona
+              </v-btn>
+            </v-expansion-panel-text>
+          </v-expansion-panel>
+        </v-expansion-panels>
+      </v-card-text>
 
-          <div class="d-flex justify-end mt-2">
-            <v-btn color="error" variant="outlined" size="small" @click="clearPersonas">
-              Clear personas
-            </v-btn>
-          </div>
-        </template>
-      </v-expansion-panel-text>
-    </v-expansion-panel>
-  </v-expansion-panels>
+      <template v-if="personas.length > 0">
+        <v-divider />
+
+        <v-card-actions>
+          <v-spacer />
+
+          <v-btn color="error" variant="outlined" size="small" @click="clearPersonas">
+            Clear personas
+          </v-btn>
+        </v-card-actions>
+      </template>
+    </v-card>
+  </v-dialog>
 </template>
 
 <style scoped>
