@@ -16,8 +16,6 @@ export const router = createRouter({
       name: 'settings-captured-data',
       component: SettingsCapturedDataPage,
     },
-    // Keeps old links working.
-    { path: '/captured-data/permanent', redirect: { name: 'settings-captured-data' } },
     { path: '/copy', name: 'settings-copy', component: SettingsCopyPage },
     { path: '/crm-data-sync', name: 'settings-crm-data-sync', component: SettingsCrmSyncPage },
   ],
