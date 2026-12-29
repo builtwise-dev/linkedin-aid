@@ -1,3 +1,4 @@
+import type { ConnectionRequest } from '@/types/connection-request/connection-request';
 import type { Lead } from '@/types/linkedin/lead/lead';
 import type { Company } from '@/types/linkedin/company/company';
 import type { SearchSession } from '@/types/linkedin/search/search';
@@ -81,4 +82,16 @@ export function matchesSearchSession(
     personaName?.toLowerCase().includes(q) ||
     Object.values(searchSession.leadUrnsByPage).some(urns => urns.some(urn => leadUrns?.has(urn)))
   ) ?? false;
+}
+
+export function matchesConnectionRequest(
+  request: Readonly<ConnectionRequest>,
+  query: string,
+): boolean {
+  if (!query) return true;
+  const q = query.toLowerCase();
+
+  return [request.name, request.headline, request.note, request.profileUrl].some((text) =>
+    text?.toLowerCase().includes(q),
+  );
 }

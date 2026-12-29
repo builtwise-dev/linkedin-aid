@@ -7,6 +7,7 @@ import {
   isSalesNavigatorLeadUrl,
   normalizeSalesNavigatorLeadUrl,
 } from '@/helpers/url-helpers';
+import { connectionRequestService } from '@/services/connection-request-service';
 import type { Lead } from '@/types/linkedin/lead/lead';
 import type { SalesApiInsightsV2 } from '@/types/linkedin/lead/salesApiInsightsV2';
 
@@ -43,6 +44,9 @@ export class LeadService {
     }
 
     await db.leads.bulkPut(leadsToPut);
+    await connectionRequestService.acceptFromLeads(
+      Object.values(updates).map(({ update }) => update),
+    );
   }
 
   async updateLeadInStorage(urn: string, update: Partial<Lead>, deepMerge = false) {

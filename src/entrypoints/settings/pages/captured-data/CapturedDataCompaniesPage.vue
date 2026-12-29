@@ -14,11 +14,11 @@ const {
   page,
   pageCount,
   paginatedEntities: paginatedCompanies,
-  selectedUrns,
+  selectedIds: selectedUrns,
   toggleSelection,
   clearSelection,
   allSelected,
-} = useCapturedEntityList(companies, searchQuery);
+} = useCapturedEntityList(companies, searchQuery, (company) => company.entityUrn);
 
 const isCompaniesDense = ref(true);
 

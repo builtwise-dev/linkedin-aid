@@ -6,6 +6,7 @@ import {
   matchesLeadName,
   matchesCompany,
   matchesSearchSession,
+  matchesConnectionRequest,
 } from '@/helpers/entity-search-helper';
 import type { Lead } from '@/types/linkedin/lead/lead';
 import type { Company } from '@/types/linkedin/company/company';
@@ -13,7 +14,13 @@ import type { SearchSession } from '@/types/linkedin/search/search';
 import type { CompaniesMap } from '@/store/data-store';
 
 const createCapturedData = () => {
-  const { leadsMap, companiesMap, searchSessionsMap, leadPositionRelationsMap } = useDataStore();
+  const {
+    leadsMap,
+    companiesMap,
+    searchSessionsMap,
+    leadPositionRelationsMap,
+    connectionRequests: storedConnectionRequests,
+  } = useDataStore();
   const { getPersonaName } = usePersonas();
 
   const searchQuery = ref('');
@@ -60,6 +67,12 @@ const createCapturedData = () => {
     );
   });
 
+  const connectionRequests = computed(() =>
+    storedConnectionRequests.value
+      .filter((request) => matchesConnectionRequest(request, searchQuery.value))
+      .sort((a, b) => b.sentAt - a.sentAt),
+  );
+
   const showDetailModal = ref(false);
   const selectedEntity = ref<Lead | Company | SearchSession | null>(null);
 
@@ -82,6 +95,7 @@ const createCapturedData = () => {
     companies,
     searchSessions,
     leadUrnsMatchingName,
+    connectionRequests,
     showDetailModal,
     selectedEntity,
     openDetail,

@@ -10,6 +10,7 @@ const {
   leads,
   companies,
   searchSessions,
+  connectionRequests,
   showDetailModal,
   selectedEntity,
   showRelationModal,
@@ -24,7 +25,7 @@ const tabs = computed(() => [
     routeName: 'settings-captured-data-search-sessions',
   },
   {
-    title: 'Connection requests',
+    title: `Connection requests (${connectionRequests.value.length})`,
     routeName: 'settings-captured-data-connection-requests',
     badge: 'dev',
   },

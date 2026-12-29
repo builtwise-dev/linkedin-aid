@@ -7,6 +7,7 @@ import {
 import { leadService } from '@/services/lead-service';
 import { leadSearchService } from '@/services/lead-search-service';
 import { companyService } from '@/services/company-service';
+import { connectionRequestService } from '@/services/connection-request-service';
 
 export default defineBackground(() => {
   browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
@@ -51,5 +52,6 @@ export default defineBackground(() => {
     leadService.handleMessage(msg, sender);
     leadSearchService.handleMessage(msg, sender);
     companyService.handleMessage(msg, sender);
+    connectionRequestService.handleMessage(msg);
   });
 });
