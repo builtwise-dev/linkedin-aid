@@ -468,9 +468,9 @@ const openRelationModal = (lead: Lead) => {
         <KeepAlive>
           <SearchSessionsPanel
             v-if="activeTab === 'searchSessions'"
+            v-model:search-query="searchQuery"
             :search-sessions="searchSessions"
             :matching-lead-urns="leadUrnsMatchingName"
-            :search-query="searchQuery"
             @open-detail="openDetail"
             @edit-relations="openRelationModal"
           />
