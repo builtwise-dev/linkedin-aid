@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import CrmCompanySelect from '@/components/crm/CrmCompanySelect.vue';
 import CrmLinkedInMenuItems from '@/entrypoints/crm/components/CrmLinkedInMenuItems.vue';
-import CrmMissingInfoButton from '@/entrypoints/crm/components/CrmMissingInfoButton.vue';
 import CrmObjectViews from '@/entrypoints/crm/components/CrmObjectViews.vue';
 import CrmFieldCell from '@/entrypoints/crm/components/views/CrmFieldCell.vue';
 import { COMPANY_REVIEW_QUERY } from '@/composables/crm/useCrmCompaniesList';
@@ -64,7 +63,10 @@ function linkedInLinks(record: CrmViewRecord) {
   return getPersonLinkedInLinks(record as Partial<CrmPerson>);
 }
 
+/** Basic info that opening the record in Sales Navigator would add. */
 function missingInfo(record: CrmViewRecord) {
+  if (!linkedInLinks(record).salesNavigator) return [];
+
   return getPersonMissingInfo(record as Partial<CrmPerson>);
 }
 
@@ -169,11 +171,6 @@ function openCompanies(recordId: unknown) {
             />
           </template>
         </v-tooltip>
-
-        <CrmMissingInfoButton
-          :missing="missingInfo(record)"
-          :href="linkedInLinks(record).salesNavigator"
-        />
       </div>
     </template>
 
@@ -204,17 +201,27 @@ function openCompanies(recordId: unknown) {
     <template #actions="{ record }">
       <v-menu location="bottom end">
         <template #activator="{ props: menuProps }">
-          <v-btn
-            v-bind="menuProps"
-            icon="mdi-dots-horizontal"
-            variant="text"
-            size="small"
-            aria-label="Person actions"
-          />
+          <v-badge
+            :model-value="missingInfo(record).length > 0"
+            dot
+            color="primary"
+            offset-x="6"
+            offset-y="6"
+          >
+            <v-btn
+              v-bind="menuProps"
+              icon="mdi-dots-horizontal"
+              variant="text"
+              size="small"
+              :aria-label="
+                missingInfo(record).length ? 'Person actions, basic info is missing' : 'Person actions'
+              "
+            />
+          </v-badge>
         </template>
 
         <v-list density="compact">
-          <CrmLinkedInMenuItems :links="linkedInLinks(record)" />
+          <CrmLinkedInMenuItems :links="linkedInLinks(record)" :missing="missingInfo(record)" />
 
           <v-divider class="my-1" />
 

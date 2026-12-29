@@ -4,7 +4,6 @@ import { useRoute, useRouter } from 'vue-router';
 import CrmCompanyMergeDialog from '@/components/crm/CrmCompanyMergeDialog.vue';
 import CrmCompanyReviewDialog from '@/components/crm/CrmCompanyReviewDialog.vue';
 import CrmLinkedInMenuItems from '@/entrypoints/crm/components/CrmLinkedInMenuItems.vue';
-import CrmMissingInfoButton from '@/entrypoints/crm/components/CrmMissingInfoButton.vue';
 import CrmObjectViews from '@/entrypoints/crm/components/CrmObjectViews.vue';
 import { COMPANY_REVIEW_QUERY, useCrmCompaniesList } from '@/composables/crm/useCrmCompaniesList';
 import { useCrmCompanyReview } from '@/composables/crm/useCrmCompanyReview';
@@ -56,7 +55,10 @@ function linkedInLinks(record: CrmViewRecord) {
   return getCompanyLinkedInLinks(record as Partial<CrmCompany>);
 }
 
+/** Basic info that opening the record in Sales Navigator would add. */
 function missingInfo(record: CrmViewRecord) {
+  if (!linkedInLinks(record).salesNavigator) return [];
+
   return getCompanyMissingInfo(record as Partial<CrmCompany>);
 }
 
@@ -231,11 +233,6 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
         >
           No LinkedIn page
         </v-chip>
-
-        <CrmMissingInfoButton
-          :missing="missingInfo(record)"
-          :href="linkedInLinks(record).salesNavigator"
-        />
       </div>
     </template>
 
@@ -292,17 +289,27 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
     <template #actions="{ record }">
       <v-menu location="bottom end">
         <template #activator="{ props: menuProps }">
-          <v-btn
-            v-bind="menuProps"
-            icon="mdi-dots-horizontal"
-            variant="text"
-            size="small"
-            aria-label="Company actions"
-          />
+          <v-badge
+            :model-value="missingInfo(record).length > 0"
+            dot
+            color="primary"
+            offset-x="6"
+            offset-y="6"
+          >
+            <v-btn
+              v-bind="menuProps"
+              icon="mdi-dots-horizontal"
+              variant="text"
+              size="small"
+              :aria-label="
+                missingInfo(record).length ? 'Company actions, basic info is missing' : 'Company actions'
+              "
+            />
+          </v-badge>
         </template>
 
         <v-list density="compact">
-          <CrmLinkedInMenuItems :links="linkedInLinks(record)" />
+          <CrmLinkedInMenuItems :links="linkedInLinks(record)" :missing="missingInfo(record)" />
 
           <v-divider class="my-1" />
 
