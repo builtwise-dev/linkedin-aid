@@ -13,8 +13,8 @@ const listFormat = new Intl.ListFormat('en', { type: 'conjunction' });
 // Opening the page only captures it; the member applies the changes in the popup.
 const suggestion = computed(() =>
   props.missing.length
-    ? `Missing ${listFormat.format(props.missing)}. Open the page, then click Update in the extension popup to add them.`
-    : '',
+    ? `Missing ${listFormat.format(props.missing)}. Open, then click Update in the extension popup.`
+    : undefined,
 );
 </script>
 
@@ -28,24 +28,24 @@ const suggestion = computed(() =>
     rel="noopener noreferrer"
   />
 
-  <v-tooltip :text="suggestion" :disabled="!suggestion" location="start" max-width="280">
-    <template #activator="{ props: tooltipProps }">
-      <v-list-item
-        v-bind="tooltipProps"
-        prepend-icon="mdi-compass-outline"
-        title="Open in Sales Navigator"
-        :href="links.salesNavigator ?? undefined"
-        :disabled="!links.salesNavigator"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <template v-if="suggestion" #append>
-          <!-- The wrapper avoids the wide gap that lists put before a badge. -->
-          <div class="d-flex align-center ml-2">
-            <v-badge dot inline color="primary" />
-          </div>
-        </template>
-      </v-list-item>
+  <v-list-item
+    title="Open in Sales Navigator"
+    :lines="suggestion ? 'three' : 'one'"
+    :href="links.salesNavigator ?? undefined"
+    :disabled="!links.salesNavigator"
+    target="_blank"
+    rel="noopener noreferrer"
+    max-width="300"
+  >
+    <template #prepend>
+      <v-badge :model-value="!!suggestion" dot color="primary">
+        <v-icon icon="mdi-compass-outline" />
+      </v-badge>
     </template>
-  </v-tooltip>
+
+    <!-- The same color as the dots, which it explains. -->
+    <v-list-item-subtitle v-if="suggestion" class="text-primary opacity-100">
+      {{ suggestion }}
+    </v-list-item-subtitle>
+  </v-list-item>
 </template>
