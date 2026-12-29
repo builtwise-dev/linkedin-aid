@@ -19,7 +19,7 @@ const tabs = ref<TabItem[]>([
   {
     title: 'Captured data',
     value: 'captured_entities',
-    route: { name: 'settings-captured-data-permanent' },
+    route: { name: 'settings-captured-data' },
     icon: 'mdi-database-outline',
   },
   { title: 'Copy', value: 'copy', route: { name: 'settings-copy' }, icon: 'mdi-content-copy' },

@@ -122,7 +122,7 @@ const crmUrl = computed(() =>
 
         <p v-if="expandedGroup === 'viewed'" class="recent-message more-links">
           Up to {{ RECENT_LIMIT }} latest records are shown.
-          <a href="settings.html#/captured-data/permanent" target="_blank">
+          <a href="settings.html#/captured-data" target="_blank">
             View all in settings
           </a>
         </p>
