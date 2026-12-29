@@ -13,6 +13,8 @@ defineProps<{
   loading: boolean;
   error?: { message: string } | null;
   filter: 'open' | 'completed' | 'all';
+  /** Whether a date range narrows the tasks, which can leave none to show. */
+  dateFiltered?: boolean;
   statusUpdating: boolean;
   deleting: boolean;
   targetLabels: Record<string, string[]>;
@@ -105,6 +107,14 @@ const isCompleted = (task: CrmTask) => task.status.toLowerCase() === 'completed'
       <v-divider />
     </section>
   </template>
+
+  <v-card-text v-else-if="dateFiltered" class="text-center py-12">
+    <v-icon icon="mdi-filter-remove-outline" size="36" color="medium-emphasis" class="mb-2" />
+    <div class="text-body-large font-weight-medium">No tasks due in this date range</div>
+    <div class="text-body-medium text-medium-emphasis mt-1">
+      Try changing or clearing the dates.
+    </div>
+  </v-card-text>
 
   <v-card-text v-else class="text-center py-12">
     <v-icon

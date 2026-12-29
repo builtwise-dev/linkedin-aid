@@ -49,7 +49,7 @@ watch(menuOpen, (open) => {
 </script>
 
 <template>
-  <!-- `crm-date-menu` is styled in CrmDateInput. Enter must not submit a surrounding form. -->
+  <!-- Enter opens the calendar, so it must not submit a surrounding form as well. -->
   <v-date-input
     v-model="pickerDates"
     v-model:menu="menuOpen"
@@ -62,3 +62,5 @@ watch(menuOpen, (open) => {
     @keydown.enter.prevent
   />
 </template>
+
+<style src="./crm-date-menu.css"></style>

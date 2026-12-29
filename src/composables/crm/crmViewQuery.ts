@@ -236,6 +236,17 @@ function dayKey(value: unknown) {
   return date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
 }
 
+/** Whether a date falls on a day of the range, both ends included. An empty range has no limits. */
+export function isInDateRange(value: unknown, range: string) {
+  if (!range) return true;
+
+  const day = dayKey(value);
+  const [start, end] = (parseDateRange(range) ?? []).map(dayKey);
+  if (day === null || start == null || end == null) return false;
+
+  return day >= start && day <= end;
+}
+
 function matchesRule(record: CrmViewRecord, rule: CrmFilterRule, field: CrmViewField | undefined) {
   const value = record[rule.field];
 
@@ -270,15 +281,9 @@ function matchesRule(record: CrmViewRecord, rule: CrmFilterRule, field: CrmViewF
   }
 
   if (kind === 'date') {
+    if (rule.operator === 'between') return isInDateRange(value, rule.value);
+
     const left = dayKey(value);
-
-    if (rule.operator === 'between') {
-      const [start, end] = (parseDateRange(rule.value) ?? []).map(dayKey);
-      if (left === null || start == null || end == null) return false;
-
-      return left >= start && left <= end;
-    }
-
     const right = dayKey(rule.value);
     if (left === null || right === null) return false;
 
