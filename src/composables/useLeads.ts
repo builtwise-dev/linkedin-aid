@@ -1,5 +1,6 @@
 import { computed } from 'vue';
 import { normalizeSalesNavigatorLeadUrl } from '@/helpers/url-helpers';
+import { isSinglePersonaCompanySearch } from '@/helpers/search-session-helper';
 import { normalizePersonaSearchId } from '@/helpers/urn';
 import { useSearchSessions } from '@/composables/useSearchSessions';
 import { useDataStore } from '@/store/data-store';
@@ -63,7 +64,10 @@ export function useLeads(tabUrl?: string) {
 
   const getLeadsByPersona = (companyUrn: string, personaId?: string) => {
     const normalizedPersonaId = personaId ? normalizePersonaSearchId(personaId) : undefined;
-    const personaSearchSessions = getSearchSessionsByCompany(companyUrn, SearchSessionSource.COMPANY).filter(s => {
+    const personaSearchSessions = getSearchSessionsByCompany(companyUrn).filter(s => {
+      // The company page lists only its own people, while a full search can span several companies.
+      if (s.source !== SearchSessionSource.COMPANY && !isSinglePersonaCompanySearch(s)) return false;
+
       if (normalizedPersonaId) {
         return s.personaId && normalizePersonaSearchId(s.personaId) === normalizedPersonaId;
       }

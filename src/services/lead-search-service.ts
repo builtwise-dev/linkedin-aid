@@ -4,6 +4,7 @@ import { db } from '@/db/schema';
 import { companyService } from '@/services/company-service';
 import { leadService } from '@/services/lead-service';
 import { personaService } from '@/services/persona-service';
+import { mergeLeadPages } from '@/helpers/search-session-helper';
 import { getSearchSessionKeyFromTabUrl, getSearchSessionKey } from '@/helpers/search-url-helpers';
 import {
   getSalesNavigatorLeadUrl,
@@ -86,10 +87,16 @@ export class LeadSearchService {
           source,
         };
 
-        const page = Math.floor(data.paging.start / data.paging.count);
-        const leadUrns = data.elements.map(e => e.entityUrn).filter((urn): urn is string => !!urn);
-
-        searchSession.leadUrnsByPage[page] = leadUrns;
+        searchSession.leadUrnsByPage = mergeLeadPages(
+          searchSession.leadUrnsByPage,
+          searchSession.pageSize,
+          {
+            urns: data.elements.map((element) => element.entityUrn || undefined),
+            start: data.paging.start,
+            count: data.paging.count,
+            total: data.paging.total,
+          },
+        );
         if (tabUrl) {
           searchSession.tabUrl = tabUrl;
           if (!searchSession.source || searchSession.source === SearchSessionSource.SEARCH || searchSession.source === SearchSessionSource.COMPANY) {
