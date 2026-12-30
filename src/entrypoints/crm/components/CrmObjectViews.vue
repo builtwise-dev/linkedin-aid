@@ -37,6 +37,8 @@ const props = withDefaults(
     recordSubtitle?: (record: CrmViewRecord) => string;
     /** Text that search covers without showing it, such as other names of the record. */
     recordKeywords?: (record: CrmViewRecord) => string;
+    /** Why a record has no value for a field, shown as a badge in its empty cell. */
+    emptyFieldLabel?: (record: CrmViewRecord, field: CrmViewField) => string;
     /** The view the address asks for; the default view when not set. */
     viewId?: string;
     fields: CrmViewField[];
@@ -61,6 +63,7 @@ const props = withDefaults(
     recordLabel: '',
     recordSubtitle: undefined,
     recordKeywords: undefined,
+    emptyFieldLabel: undefined,
     defaultVisibleFields: () => [],
     defaultLayout: 'table',
     defaultGroupBy: '',
@@ -698,6 +701,7 @@ async function deleteView() {
               :formatted="formatRecordField(item, field)"
               :related="relatedRecords(item, field)"
               :edited-by-hand="isEditedByHand(item, field)"
+              :empty-label="emptyFieldLabel?.(item, field)"
               @update="onUpdateRecordField?.(String(item.id), field.key, $event)"
               @reset="onResetRecordField?.(String(item.id), field.key)"
             />

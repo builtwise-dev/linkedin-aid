@@ -8,7 +8,7 @@ import CrmObjectViews from '@/entrypoints/crm/components/CrmObjectViews.vue';
 import { COMPANY_REVIEW_QUERY, useCrmCompaniesList } from '@/composables/crm/useCrmCompaniesList';
 import { useCrmCompanyReview } from '@/composables/crm/useCrmCompanyReview';
 import { useCrmObjectViewRoute } from '@/composables/crm/useCrmObjectViewRoute';
-import type { CrmViewRecord } from '@/composables/crm/crmViewQuery';
+import type { CrmViewField, CrmViewRecord } from '@/composables/crm/crmViewQuery';
 import { getCompanyLinkedInLinks } from '@/helpers/crm-linkedin-links-helper';
 import { getCompanyMissingInfo } from '@/helpers/crm-missing-info-helper';
 import type { CrmCompany } from '@/types/crm/data';
@@ -116,6 +116,13 @@ function recordKeywords(record: CrmViewRecord) {
   return ((record.alsoKnownAs ?? []) as string[]).join(' ');
 }
 
+/** Placeholders stand for no actual company, so they are not missing a page. */
+function emptyFieldLabel(record: CrmViewRecord, field: CrmViewField) {
+  const lacksPage = field.key === 'linkedinUrl' && !record.linkedinUrn && !record.isPlaceholder;
+
+  return lacksPage ? 'No LinkedIn page' : '';
+}
+
 const emptyMessage = computed(() =>
   backgroundCount.value && !showAll.value
     ? 'Save a company from LinkedIn, or turn on “All companies” to see the ones from people’s job history.'
@@ -147,6 +154,7 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
     :record-label="recordLabel"
     :record-subtitle="recordSubtitle"
     :record-keywords="recordKeywords"
+    :empty-field-label="emptyFieldLabel"
     :fields="viewFields"
     :records="viewRecords"
     :default-layout="defaultLayout"
