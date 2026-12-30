@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import CrmNavigationDrawer from '@/components/crm/CrmNavigationDrawer.vue';
 import CrmCommandPalette from '@/components/crm/CrmCommandPalette.vue';
 import CrmConnectionRequestUpdates from '@/components/crm/CrmConnectionRequestUpdates.vue';
+import CrmDismissedUpdates from '@/components/crm/CrmDismissedUpdates.vue';
 import CrmRecordUpdates from '@/components/crm/CrmRecordUpdates.vue';
 import CrmNotificationsDrawer from '@/components/crm/CrmNotificationsDrawer.vue';
 import CrmAppBar from '@/components/crm/CrmAppBar.vue';
@@ -32,9 +33,11 @@ const validWorkspaceId = computed(() =>
 );
 const {
   suggestions,
+  dismissedSuggestions,
   attentionCount: requestCount,
   update,
   dismiss,
+  restore,
 } = useCrmConnectionRequestUpdates(validWorkspaceId);
 const {
   personUpdates,
@@ -47,6 +50,13 @@ const hasNotifications = computed(
     suggestions.value.length > 0 ||
     personUpdates.value.items.length > 0 ||
     companyUpdates.value.items.length > 0,
+);
+
+const dismissedCount = computed(
+  () =>
+    dismissedSuggestions.value.length +
+    personUpdates.value.dismissedItems.length +
+    companyUpdates.value.dismissedItems.length,
 );
 
 watch(
@@ -67,6 +77,7 @@ watch(
     v-if="workspaceValid"
     v-model="notificationsOpen"
     :has-notifications="hasNotifications"
+    :dismissed-count="dismissedCount"
   >
     <CrmConnectionRequestUpdates
       v-if="suggestions.length"
@@ -95,6 +106,15 @@ watch(
       icon="mdi-domain"
       :updates="companyUpdates"
     />
+
+    <template #dismissed>
+      <CrmDismissedUpdates
+        :requests="dismissedSuggestions"
+        :people="personUpdates"
+        :companies="companyUpdates"
+        :restore-request="restore"
+      />
+    </template>
   </CrmNotificationsDrawer>
   <v-main>
     <CrmAppBar

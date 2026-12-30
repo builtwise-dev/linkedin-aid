@@ -10,6 +10,9 @@ export interface CrmPersonConnection {
   manualProperties?: readonly string[] | null;
 }
 
+/** Stored as the reason of updates that the member dismissed in the CRM. */
+export const DISMISSED_REASON = 'dismissed by you';
+
 type CrmUpdateOutcome = Pick<ConnectionRequestCrmUpdate, 'state' | 'reason'>;
 
 /** Why an update needs no save, or nothing when it has to be saved. */
@@ -62,6 +65,7 @@ export interface CrmUpdateSuggestion<TPerson extends CrmPersonConnection> {
   to: ConnectionRequestCrmUpdate['status'];
   /** Queued, and not tried yet. */
   isUpdating: boolean;
+  isDismissed: boolean;
   /** Why the last try failed. */
   reason?: string;
 }
@@ -93,7 +97,8 @@ export function getCrmUpdateSuggestions<TPerson extends CrmPersonConnection>(
 
       const update = createApprovedCrmUpdate(request, workspaceId);
       const isHandled = crm?.status === update.status && crm.state !== 'waiting';
-      if (isHandled || getCrmUpdateOutcome(person, update)) return [];
+      const isDismissed = isHandled && crm.reason === DISMISSED_REASON;
+      if ((isHandled && !isDismissed) || getCrmUpdateOutcome(person, update)) return [];
 
       const isWaiting = crm?.state === 'waiting';
       return [
@@ -103,6 +108,7 @@ export function getCrmUpdateSuggestions<TPerson extends CrmPersonConnection>(
           from: person.connectionStatus,
           to: update.status,
           isUpdating: isWaiting && !crm.reason,
+          isDismissed,
           reason: isWaiting ? crm.reason : undefined,
         },
       ];

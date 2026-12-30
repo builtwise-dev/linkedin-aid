@@ -10,13 +10,14 @@ import AppAvatar from '@/components/ui/AppAvatar.vue';
 interface Props {
   suggestions: CrmUpdateSuggestion<CrmPerson>[];
   update: (requestIds: string[]) => Promise<void>;
-  dismiss: (requestId: string) => Promise<void>;
+  /** Resolves to a function that takes the dismissal back. */
+  dismiss: (requestId: string) => Promise<() => Promise<void>>;
 }
 const props = defineProps<Props>();
 
 const PAGE_SIZE = 20;
 
-const { notifyError, errorText } = useSnackbar();
+const { notifyError, notifyUndo, errorText } = useSnackbar();
 
 const visibleCount = ref(PAGE_SIZE);
 const visibleSuggestions = computed(() => props.suggestions.slice(0, visibleCount.value));
@@ -38,6 +39,12 @@ const run = async (action: () => Promise<void>) => {
     notifyError(errorText(error, 'Could not change this update.'));
   }
 };
+
+const dismissWithUndo = (dismissItem: () => Promise<() => Promise<void>>, name: string) =>
+  run(async () => {
+    const undo = await dismissItem();
+    notifyUndo(`Dismissed the update of ${name}.`, () => void run(undo));
+  });
 </script>
 
 <template>
@@ -114,7 +121,7 @@ const run = async (action: () => Promise<void>) => {
               size="small"
               variant="text"
               :aria-label="`Dismiss the update of ${getName(suggestion)}`"
-              @click="run(() => dismiss(suggestion.request.id))"
+              @click="dismissWithUndo(() => dismiss(suggestion.request.id), getName(suggestion))"
             >
               Dismiss
             </v-btn>
