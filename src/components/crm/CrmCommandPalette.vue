@@ -87,6 +87,24 @@ const pageDefinitions = computed<Page[]>(() => [
     hotkey: 'g-o',
   },
   {
+    title: 'Captured data',
+    subtitle: 'Leads and companies captured from LinkedIn',
+    prependIcon: 'mdi-database-outline',
+    to: { name: 'captured-data-leads' },
+  },
+  {
+    title: 'Copy',
+    subtitle: 'What is copied from leads and companies',
+    prependIcon: 'mdi-content-copy',
+    to: { name: 'crm-settings-copy' },
+  },
+  {
+    title: 'CRM Data Sync',
+    subtitle: 'Workspace and connection request updates',
+    prependIcon: 'mdi-cloud-sync-outline',
+    to: { name: 'crm-settings-crm-sync' },
+  },
+  {
     title: 'AI',
     subtitle: 'Configure CRM AI tools',
     prependIcon: 'mdi-creation-outline',

@@ -93,7 +93,7 @@ const crmUrl = computed(() =>
       <h1>LinkedIn AID</h1>
 
       <nav aria-label="Extension pages">
-        <a href="settings.html" target="_blank">Settings</a>
+        <a href="app.html#/settings" target="_blank">Settings</a>
         <a :href="crmUrl" target="_blank">Open CRM</a>
       </nav>
     </header>
@@ -122,7 +122,7 @@ const crmUrl = computed(() =>
 
         <p v-if="expandedGroup === 'viewed'" class="recent-message more-links">
           Up to {{ RECENT_LIMIT }} latest records are shown.
-          <a href="settings.html#/captured-data" target="_blank">
+          <a href="app.html#/settings/captured-data" target="_blank">
             View all in settings
           </a>
         </p>

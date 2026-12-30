@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue';
 import { useFlagSelection } from '@/composables/useFlagSelection';
 import { useDataStore } from '@/store/data-store';
+import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
 import { storageService } from '@/services/storage-service';
 import {
   DEFAULT_COPY_LEAD_ACTIONS,
@@ -227,6 +228,12 @@ watch(localBulkCopySettings, async (newValue) => {
 
 <template>
   <div>
+    <CrmPageHeading
+      eyebrow="TOOLS"
+      title="Copy"
+      description="Choose what is copied from leads and companies, and how it looks."
+    />
+
     <v-card title="Copy Modal Sections Visibility" class="mb-4">
       <v-card-text class="pt-2">
         <v-checkbox-group

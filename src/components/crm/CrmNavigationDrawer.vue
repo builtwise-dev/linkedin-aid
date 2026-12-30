@@ -294,7 +294,7 @@ function handleFavoriteDragEnd(event: DragEndEvent) {
           :to="{ name: 'crm-settings-general' }"
           prepend-icon="mdi-cog-outline"
           append-icon="mdi-arrow-right"
-          title="CRM settings"
+          title="Settings"
         />
       </v-list>
     </template>

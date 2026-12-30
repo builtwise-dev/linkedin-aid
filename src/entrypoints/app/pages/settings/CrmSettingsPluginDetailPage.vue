@@ -33,7 +33,7 @@ function removeDomain(domain: string) {
 <template>
   <template v-if="id === 'attach-ai-chat-link'">
     <CrmPageHeading
-      eyebrow="CRM TOOLS"
+      eyebrow="TOOLS"
       title="Attach AI chat link"
       description="Keep useful AI conversations connected to the people in your CRM."
     >

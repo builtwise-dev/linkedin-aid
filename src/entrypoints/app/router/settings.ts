@@ -15,6 +15,17 @@ const CrmObjectsPage = () => import('../pages/settings/CrmSettingsObjectsPage.vu
 const CrmTagsPage = () => import('../pages/settings/CrmSettingsTagsPage.vue');
 const CrmPluginsPage = () => import('../pages/settings/CrmSettingsPluginsPage.vue');
 const CrmPluginDetailPage = () => import('../pages/settings/CrmSettingsPluginDetailPage.vue');
+const CapturedDataPage = () => import('../pages/settings/captured-data/CapturedDataPage.vue');
+const CapturedDataLeadsPage = () =>
+  import('../pages/settings/captured-data/CapturedDataLeadsPage.vue');
+const CapturedDataCompaniesPage = () =>
+  import('../pages/settings/captured-data/CapturedDataCompaniesPage.vue');
+const CapturedDataSearchSessionsPage = () =>
+  import('../pages/settings/captured-data/CapturedDataSearchSessionsPage.vue');
+const CapturedDataConnectionRequestsPage = () =>
+  import('../pages/settings/captured-data/CapturedDataConnectionRequestsPage.vue');
+const CrmCopyPage = () => import('../pages/settings/CrmSettingsCopyPage.vue');
+const CrmDataSyncPage = () => import('../pages/settings/CrmSettingsCrmSyncPage.vue');
 
 export const settingsRoutes = defineRoutes([
   {
@@ -79,6 +90,50 @@ export const settingsRoutes = defineRoutes([
             meta: { title: 'Tags' },
           },
         ],
+      },
+      // What this browser captured from LinkedIn; it belongs to no workspace.
+      {
+        path: 'captured-data',
+        component: CapturedDataPage,
+        children: [
+          { path: '', redirect: { name: 'captured-data-leads' } },
+          {
+            path: 'leads',
+            name: 'captured-data-leads',
+            component: CapturedDataLeadsPage,
+            meta: { title: 'Leads' },
+          },
+          {
+            path: 'companies',
+            name: 'captured-data-companies',
+            component: CapturedDataCompaniesPage,
+            meta: { title: 'Companies' },
+          },
+          {
+            path: 'search-sessions',
+            name: 'captured-data-search-sessions',
+            component: CapturedDataSearchSessionsPage,
+            meta: { title: 'Search sessions' },
+          },
+          {
+            path: 'connection-requests',
+            name: 'captured-data-connection-requests',
+            component: CapturedDataConnectionRequestsPage,
+            meta: { title: 'Connection requests' },
+          },
+        ],
+      },
+      {
+        path: 'tools/copy',
+        name: 'crm-settings-copy',
+        component: CrmCopyPage,
+        meta: { title: 'Copy' },
+      },
+      {
+        path: 'tools/crm-sync',
+        name: 'crm-settings-crm-sync',
+        component: CrmDataSyncPage,
+        meta: { title: 'CRM Data Sync' },
       },
       {
         path: 'tools/ai',

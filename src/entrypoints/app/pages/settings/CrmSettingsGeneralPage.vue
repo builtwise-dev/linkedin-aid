@@ -1,36 +1,50 @@
 <script lang="ts" setup>
+import { browser } from 'wxt/browser';
+import { useConfirmDialog } from '@/composables/useConfirmDialog';
+import { useSnackbar } from '@/composables/useSnackbar';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
+
+const { confirmAction } = useConfirmDialog();
+const { notifySuccess } = useSnackbar();
+
+const version = browser.runtime.getManifest().version;
+
+const resetLocalSettings = async () => {
+  const isConfirmed = await confirmAction({
+    title: 'Reset all settings?',
+    message: 'Copy, retention, and theme settings will return to their defaults.',
+    confirmText: 'Reset',
+  });
+  if (!isConfirmed) return;
+
+  await browser.storage.local.remove([
+    'copyLeadSettings',
+    'bulkCopyLeadSettings',
+    'capturedEntitiesTTL',
+    'theme',
+  ]);
+  notifySuccess('Settings reset.');
+};
 </script>
 
 <template>
   <CrmPageHeading
-    eyebrow="CRM SETTINGS"
+    eyebrow="SETTINGS"
     title="General"
-    description="Manage CRM preferences and find extension-wide settings."
+    description="Manage the preferences LinkedIn AID keeps in this browser."
   />
 
-  <v-card rounded="xl" elevation="0" border height="100%">
-    <v-card-item>
-      <template #prepend>
-        <v-avatar color="secondary" variant="tonal" rounded="lg">
-          <v-icon icon="mdi-puzzle-outline" />
-        </v-avatar>
-      </template>
-      <v-card-title>Extension settings</v-card-title>
-      <v-card-subtitle>Preferences shared across LinkedIn AID</v-card-subtitle>
-    </v-card-item>
-    <v-card-text class="text-body-medium text-medium-emphasis">
-      Update captured data, copy, profile, and other extension-wide preferences.
-    </v-card-text>
-    <v-card-actions class="px-4 pb-4">
-      <v-btn
-        href="settings.html"
-        color="primary"
-        variant="tonal"
-        append-icon="mdi-open-in-new"
-      >
-        Open extension settings
+  <v-card
+    title="Local preferences"
+    subtitle="Copy, data retention and theme settings of this browser"
+    class="mb-4"
+  >
+    <v-card-text>
+      <v-btn color="error" variant="tonal" @click="resetLocalSettings">
+        Reset all local preferences
       </v-btn>
-    </v-card-actions>
+    </v-card-text>
   </v-card>
+
+  <p class="text-body-small text-medium-emphasis">LinkedIn AID v{{ version }}</p>
 </template>

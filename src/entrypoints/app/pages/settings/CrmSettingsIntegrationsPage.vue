@@ -162,7 +162,7 @@ const integrations = [
 
 <template>
   <CrmPageHeading
-    eyebrow="CRM TOOLS"
+    eyebrow="TOOLS"
     title="Integrations"
     description="Connect your CRM workflow with the tools you use every day."
   />

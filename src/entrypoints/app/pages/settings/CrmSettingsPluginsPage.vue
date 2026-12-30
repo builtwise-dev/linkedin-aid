@@ -15,7 +15,7 @@ const plugins = [
 
 <template>
   <CrmPageHeading
-    eyebrow="CRM TOOLS"
+    eyebrow="TOOLS"
     title="Plugins"
     description="Extend your CRM with focused tools for your daily workflow."
   />

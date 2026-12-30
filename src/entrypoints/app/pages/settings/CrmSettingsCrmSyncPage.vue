@@ -7,6 +7,7 @@ import {
 } from '@/constants/connection-request';
 import { CRM_ACTIVE_WORKSPACE_KEY } from '@/constants/workspace';
 import { storageService } from '@/services/storage-service';
+import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
 import CrmWorkspaceAvatar from '@/components/crm/CrmWorkspaceAvatar.vue';
 
 const { workspaces, loading } = useCrmWorkspaces();
@@ -55,10 +56,13 @@ watch(
 </script>
 
 <template>
-  <v-card
+  <CrmPageHeading
+    eyebrow="TOOLS"
     title="CRM Data Sync"
-    subtitle="Choose the workspace this extension works with, and what it keeps up to date there."
-  >
+    description="Choose the workspace this extension works with, and what it keeps up to date there."
+  />
+
+  <v-card>
     <v-card-text>
       <v-select
         v-model="selectedWorkspace"
@@ -124,7 +128,7 @@ watch(
       <p class="text-body-small text-medium-emphasis mt-4">
         A status you set by hand in the CRM is kept. If you are signed out or offline, the update
         waits and is sent later.
-        <router-link :to="{ name: 'settings-captured-data-connection-requests' }">
+        <router-link :to="{ name: 'captured-data-connection-requests' }">
           See the state of each update
         </router-link>
       </p>

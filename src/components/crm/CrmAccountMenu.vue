@@ -11,9 +11,8 @@ import AccountMenu from '@/components/common/layout/AccountMenu.vue';
     <template #list-prepend>
       <v-list-item
         prepend-icon="mdi-cog-outline"
-        append-icon="mdi-open-in-new"
-        title="Extension settings"
-        href="settings.html"
+        title="Settings"
+        :to="{ name: 'crm-settings-general' }"
       />
       <v-divider class="mt-1" />
     </template>

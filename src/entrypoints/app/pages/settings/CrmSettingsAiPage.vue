@@ -4,7 +4,7 @@ import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
 
 <template>
   <CrmPageHeading
-    eyebrow="CRM TOOLS"
+    eyebrow="TOOLS"
     title="AI"
     description="Configure how AI can support your CRM workflow."
   />

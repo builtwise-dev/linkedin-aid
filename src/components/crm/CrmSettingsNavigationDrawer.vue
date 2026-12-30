@@ -10,8 +10,10 @@ import {
 } from '@/composables/crm/useCrmSettingsWorkspace';
 import { toWorkspaceRouteFor } from '@/composables/crm/useCrmWorkspaceRoute';
 import { useCrmWorkspaces } from '@/composables/crm/useCrmWorkspaces';
+import { useDataStore } from '@/store/data-store';
+import AccountMenu from '@/components/common/layout/AccountMenu.vue';
 
-type SectionId = 'account' | 'workspaces' | 'tools';
+type SectionId = 'account' | 'workspaces' | 'captured-data' | 'tools';
 
 interface NavigationItem {
   title: string;
@@ -21,6 +23,8 @@ interface NavigationItem {
   activeIcon: string;
   to: RouteLocationRaw;
   badge?: number;
+  /** How many records the page lists. */
+  count?: number;
   /** Separates this item from the ones above it. */
   divider?: boolean;
 }
@@ -102,6 +106,8 @@ const workspacePageItems = (id: string): NavigationItem[] => [
   },
 ];
 
+const { leadsMap, companiesMap, searchSessionsMap, connectionRequests } = useDataStore();
+
 const createDialog = ref(false);
 
 const sections = computed<NavigationSection[]>(() => [
@@ -154,13 +160,63 @@ const sections = computed<NavigationSection[]>(() => [
     ],
   },
   {
+    id: 'captured-data',
+    title: 'Captured data',
+    description: 'From LinkedIn, in this browser',
+    icon: 'mdi-database-outline',
+    activeIcon: 'mdi-database',
+    to: { name: 'captured-data-leads' },
+    items: [
+      {
+        title: 'Leads',
+        icon: 'mdi-account-multiple-outline',
+        activeIcon: 'mdi-account-multiple',
+        to: { name: 'captured-data-leads' },
+        count: Object.keys(leadsMap.value).length,
+      },
+      {
+        title: 'Companies',
+        icon: 'mdi-domain',
+        activeIcon: 'mdi-domain',
+        to: { name: 'captured-data-companies' },
+        count: Object.keys(companiesMap.value).length,
+      },
+      {
+        title: 'Search sessions',
+        icon: 'mdi-magnify',
+        activeIcon: 'mdi-magnify',
+        to: { name: 'captured-data-search-sessions' },
+        count: Object.keys(searchSessionsMap.value).length,
+      },
+      {
+        title: 'Connection requests',
+        icon: 'mdi-account-plus-outline',
+        activeIcon: 'mdi-account-plus',
+        to: { name: 'captured-data-connection-requests' },
+        count: connectionRequests.value.length,
+      },
+    ],
+  },
+  {
     id: 'tools',
     title: 'Tools',
-    description: 'AI, plugins and integrations',
+    description: 'Copy, sync, AI and add-ons',
     icon: 'mdi-toolbox-outline',
     activeIcon: 'mdi-toolbox',
-    to: { name: 'crm-settings-ai' },
+    to: { name: 'crm-settings-copy' },
     items: [
+      {
+        title: 'Copy',
+        icon: 'mdi-content-copy',
+        activeIcon: 'mdi-content-copy',
+        to: { name: 'crm-settings-copy' },
+      },
+      {
+        title: 'CRM Data Sync',
+        icon: 'mdi-cloud-sync-outline',
+        activeIcon: 'mdi-cloud-sync',
+        to: { name: 'crm-settings-crm-sync' },
+      },
       {
         title: 'AI',
         icon: 'mdi-creation-outline',
@@ -188,6 +244,7 @@ const activeSectionId = computed<SectionId>(() => {
   if (workspaceId.value || route.name === 'crm-settings-workspace-invitations') return 'workspaces';
 
   if (route.path.startsWith('/settings/tools')) return 'tools';
+  if (route.path.startsWith('/settings/captured-data')) return 'captured-data';
 
   return 'account';
 });
@@ -222,7 +279,22 @@ const activeSection = computed(
     </nav>
 
     <template #append>
-      <div class="pb-4">
+      <div class="d-flex flex-column align-center ga-2 pb-4">
+        <AccountMenu location="end">
+          <template #activator="{ props, user }">
+            <v-btn v-bind="props" icon variant="text" aria-label="Open profile menu">
+              <v-avatar size="32" color="primary" variant="tonal">
+                <v-img
+                  v-if="user.photoURL"
+                  :src="user.photoURL"
+                  :alt="user.displayName || 'User'"
+                />
+                <v-icon v-else icon="mdi-account" size="20" />
+              </v-avatar>
+            </v-btn>
+          </template>
+        </AccountMenu>
+
         <v-navigation-btn :to="crmBackRoute" icon="mdi-arrow-left" text="CRM" stacked />
       </div>
     </template>
@@ -255,8 +327,9 @@ const activeSection = computed(
             <v-icon :icon="isActive ? item.activeIcon : item.icon" />
           </template>
 
-          <template v-if="item.badge" #append>
-            <v-badge :content="item.badge" color="error" inline />
+          <template v-if="item.badge || item.count !== undefined" #append>
+            <v-badge v-if="item.badge" :content="item.badge" color="error" inline />
+            <span v-else class="text-body-small text-medium-emphasis">{{ item.count }}</span>
           </template>
         </v-list-item>
       </template>
