@@ -20,7 +20,7 @@ export default defineConfig({
         ...(env.WXT_CDN_URL ? [`${new URL(env.WXT_CDN_URL).origin}/*`] : []),
       ],
       options_ui: {
-        page: 'settings.html',
+        page: 'app.html#/settings',
         open_in_tab: true,
       },
       oauth2: {
