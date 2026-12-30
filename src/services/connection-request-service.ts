@@ -2,17 +2,27 @@ import { db } from '@/db/schema';
 import { MessageType } from '@/constants/message-types';
 import { createConnectionRequest } from '@/helpers/connection-request-helper';
 import { getLeadPersonIds, memberIdFromUrn } from '@/helpers/crm-person-helper';
+import { connectionRequestCrmService } from '@/services/connection-request-crm-service';
 import type { Lead } from '@/types/linkedin/lead/lead';
+
+const syncWithCrm = () => {
+  void connectionRequestCrmService.sync().catch((error: unknown) => {
+    console.error('Failed to sync connection requests with the CRM.', error);
+  });
+};
 
 export class ConnectionRequestService {
   async handleMessage(msg: any) {
+    if (msg.type === MessageType.SYNC_CONNECTION_REQUESTS) syncWithCrm();
     if (msg.type !== MessageType.CONNECTION_REQUEST_SENT) return;
 
     const request = createConnectionRequest(msg.data, Date.now());
     if (!request) return;
 
-    await db.connectionRequests.put(request);
+    const crm = await connectionRequestCrmService.createUpdate('connection_requested');
+    await db.connectionRequests.put(crm ? { ...request, crm } : request);
     if (request.memberId) await this.markLeadsAsInvited(request.memberId);
+    if (crm) syncWithCrm();
   }
 
   /**
@@ -38,7 +48,10 @@ export class ConnectionRequestService {
     });
     if (memberIds.length === 0) return;
 
-    await db.transaction('rw', db.connectionRequests, async () => {
+    // Read before the transaction, which only stays open for database calls.
+    const crm = await connectionRequestCrmService.createUpdate('connected');
+
+    const acceptedCount = await db.transaction('rw', db.connectionRequests, async () => {
       const requests = await db.connectionRequests
         .where('memberId')
         .anyOf(memberIds)
@@ -49,9 +62,25 @@ export class ConnectionRequestService {
       const accepted = [...latest.values()].filter(({ status }) => status === 'pending');
 
       await db.connectionRequests.bulkPut(
-        accepted.map((request) => ({ ...request, status: 'accepted', acceptedAt: Date.now() })),
+        accepted.map((request) => ({
+          ...request,
+          status: 'accepted',
+          acceptedAt: Date.now(),
+          ...(crm && {
+            crm: {
+              ...crm,
+              // Both changes of a request go to the same workspace.
+              workspaceId: request.crm?.workspaceId ?? crm.workspaceId,
+              replacesSentUpdate: request.crm?.state === 'waiting',
+            },
+          }),
+        })),
       );
+
+      return accepted.length;
     });
+
+    if (crm && acceptedCount > 0) syncWithCrm();
   }
 }
 

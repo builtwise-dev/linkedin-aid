@@ -1,4 +1,5 @@
 import type { OptionalDeepReadonly } from '@/types/common';
+import type { ConnectionRequestCrmUpdate } from '@/types/connection-request/crm-update';
 import type { Lead } from '@/types/linkedin/lead/lead';
 
 export type ConnectionRequestStatus = 'pending' | 'accepted';
@@ -17,6 +18,8 @@ export interface ConnectionRequest {
   status: ConnectionRequestStatus;
   sentAt: number;
   acceptedAt?: number;
+  /** Missing when the switch for it was off. */
+  crm?: ConnectionRequestCrmUpdate;
 }
 
 /** A request with what the captured lead adds to it. */

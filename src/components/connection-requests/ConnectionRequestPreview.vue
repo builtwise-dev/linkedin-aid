@@ -8,6 +8,8 @@ import type { LinkedConnectionRequest } from '@/types/connection-request/connect
 
 interface Props {
   request: LinkedConnectionRequest;
+  /** Leaves room for an action, so the dates line up with rows that have one. */
+  reserveActions?: boolean;
 }
 const props = defineProps<Props>();
 
@@ -27,18 +29,41 @@ const initials = computed(() => {
 const description = computed(
   () =>
     [props.request.jobTitle, props.request.companyName].filter(Boolean).join(' at ') ||
-    props.request.headline ||
-    'No details available',
+    props.request.headline,
 );
 
 const isAccepted = computed(() => props.request.status === 'accepted');
 
+/** Where the update of the person in the CRM stands. */
+const crmState = computed(() => {
+  const { crm } = props.request;
+  if (!crm) return undefined;
+
+  if (crm.state === 'saved') {
+    return { icon: 'mdi-check-circle', color: 'success', text: 'Saved to CRM' };
+  }
+  if (crm.state === 'skipped') {
+    return {
+      icon: 'mdi-minus-circle-outline',
+      color: undefined,
+      text: `CRM not changed: ${crm.reason}`,
+    };
+  }
+  return {
+    icon: 'mdi-clock-outline',
+    color: 'warning',
+    text: ['Waiting to update CRM', crm.reason].filter(Boolean).join(': '),
+  };
+});
+
 const formatDate = (timestamp: number) => new Date(timestamp).toLocaleString();
 
-// Long notes are cut to two lines until opened.
+// Until opened, notes run on without line breaks and are cut to two lines.
 const noteText = useTemplateRef<HTMLElement>('noteText');
 const isNoteOpen = ref(false);
 const isNoteCut = ref(false);
+
+const canOpenNote = computed(() => isNoteCut.value || !!props.request.note?.includes('\n'));
 
 useResizeObserver(noteText, () => {
   const element = noteText.value;
@@ -86,13 +111,13 @@ useResizeObserver(noteText, () => {
         </v-chip>
       </div>
 
-      <div class="description" :title="description">{{ description }}</div>
+      <div v-if="description" class="description" :title="description">{{ description }}</div>
 
       <div v-if="request.note" class="note">
         <div ref="noteText" class="note-text" :class="{ cut: !isNoteOpen }">{{ request.note }}</div>
 
         <v-btn
-          v-if="isNoteCut"
+          v-if="canOpenNote"
           variant="text"
           size="x-small"
           color="primary"
@@ -105,15 +130,20 @@ useResizeObserver(noteText, () => {
       </div>
     </div>
 
-    <div class="dates">
+    <div class="state">
       <div :title="formatDate(request.sentAt)">Sent {{ getRelativeTime(request.sentAt) }}</div>
 
       <div v-if="request.acceptedAt" :title="formatDate(request.acceptedAt)">
         Seen as accepted {{ getRelativeTime(request.acceptedAt) }}
       </div>
+
+      <div v-if="crmState" class="crm-state">
+        <v-icon :icon="crmState.icon" :color="crmState.color" size="14" />
+        <span>{{ crmState.text }}</span>
+      </div>
     </div>
 
-    <div class="row-actions">
+    <div v-if="reserveActions" class="row-actions">
       <slot name="actions" />
     </div>
   </div>
@@ -146,7 +176,6 @@ useResizeObserver(noteText, () => {
   height: 48px;
 }
 
-/* Keeps the dates lined up in rows without an action. */
 .row-actions {
   min-width: 40px;
 }
@@ -161,6 +190,15 @@ useResizeObserver(noteText, () => {
   font-weight: 600;
   color: rgb(var(--v-theme-primary));
   background-color: rgba(var(--v-theme-primary), 0.12);
+}
+
+/* Level with the avatar, also when there is only one line. */
+.content,
+.state {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 48px;
 }
 
 .content {
@@ -204,6 +242,13 @@ useResizeObserver(noteText, () => {
   text-overflow: ellipsis;
 }
 
+.crm-state {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
 .note {
   max-width: 720px;
   margin-top: 8px;
@@ -223,14 +268,15 @@ useResizeObserver(noteText, () => {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+  white-space: normal;
   overflow: hidden;
 }
 
-.dates {
+.state {
   flex-shrink: 0;
   max-width: 40%;
   font-size: 0.75rem;
-  line-height: 24px;
+  line-height: 20px;
   text-align: right;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }

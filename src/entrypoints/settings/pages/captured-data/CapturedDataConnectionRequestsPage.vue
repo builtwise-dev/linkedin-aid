@@ -1,6 +1,8 @@
 <script lang="ts" setup>
-import { computed, ref, watch } from 'vue';
+import { computed, onActivated, ref, watch } from 'vue';
 import { useLocalStorage } from '@vueuse/core';
+import { browser } from 'wxt/browser';
+import { MessageType } from '@/constants/message-types';
 import { db } from '@/db/schema';
 import { useCapturedData } from '@/composables/captured-data/useCapturedData';
 import { useCapturedEntityList } from '@/composables/captured-data/useCapturedEntityList';
@@ -15,6 +17,15 @@ const { searchQuery, connectionRequests, openDetail } = useCapturedData();
 
 const { connectionRequests: storedRequests } = useDataStore();
 const hasStoredRequests = computed(() => storedRequests.value.length > 0);
+
+// Tries the waiting CRM updates again
+onActivated(() => {
+  void browser.runtime
+    .sendMessage({ type: MessageType.SYNC_CONNECTION_REQUESTS })
+    .catch((error: unknown) => {
+      console.error('Failed to start the CRM sync.', error);
+    });
+});
 
 // Tips, shown as alerts until closed and always readable in the menu
 const tips = [
@@ -81,6 +92,8 @@ const {
   clearSelection,
   allSelected,
 } = useCapturedEntityList(filteredRequests, searchQuery, (request) => request.id);
+
+const hasLeadOnPage = computed(() => paginatedRequests.value.some(({ lead }) => !!lead));
 
 watch(statusFilter, () => {
   page.value = 1;
@@ -210,6 +223,7 @@ const clearSelected = async () => {
         <ConnectionRequestPreview
           :request="request"
           :selected="selectedIds.has(request.id)"
+          :reserve-actions="hasLeadOnPage"
           @update:selected="(selected) => toggleSelection(request.id, selected)"
         >
           <template #actions>
@@ -264,6 +278,18 @@ const clearSelected = async () => {
 
 <style scoped>
 .filter {
-  flex: 0 0 170px;
+  flex: 0 0 150px;
+}
+
+/* As tall as the small buttons beside it. */
+.filter :deep(.v-field) {
+  --v-input-control-height: 28px;
+  --v-input-padding-top: 2px;
+  --v-field-padding-bottom: 2px;
+  font-size: 0.8125rem;
+}
+
+.filter :deep(.v-field__input) {
+  font-size: inherit;
 }
 </style>

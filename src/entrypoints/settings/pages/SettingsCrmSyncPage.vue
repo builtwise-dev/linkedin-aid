@@ -1,6 +1,10 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { nextTick, ref, watch } from 'vue';
 import { useCrmWorkspaces, type CrmWorkspace } from '@/composables/crm/useCrmWorkspaces';
+import {
+  CONNECTION_REQUEST_CRM_SETTINGS_KEY,
+  DEFAULT_CONNECTION_REQUEST_CRM_SETTINGS,
+} from '@/constants/connection-request';
 import { CRM_ACTIVE_WORKSPACE_KEY } from '@/constants/workspace';
 import { storageService } from '@/services/storage-service';
 import CrmWorkspaceAvatar from '@/components/crm/CrmWorkspaceAvatar.vue';
@@ -29,12 +33,31 @@ watch(
 watch(selectedWorkspace, (workspace) => {
   if (workspace) void storageService.setLocal({ [CRM_ACTIVE_WORKSPACE_KEY]: workspace.id });
 });
+
+// Connection requests
+const requestSettings = ref({ ...DEFAULT_CONNECTION_REQUEST_CRM_SETTINGS });
+const requestSettingsLoaded = ref(false);
+
+void storageService.getLocal(CONNECTION_REQUEST_CRM_SETTINGS_KEY).then(async (local) => {
+  Object.assign(requestSettings.value, local[CONNECTION_REQUEST_CRM_SETTINGS_KEY]);
+  await nextTick();
+  requestSettingsLoaded.value = true;
+});
+
+watch(
+  requestSettings,
+  (settings) => {
+    if (!requestSettingsLoaded.value) return;
+    void storageService.setLocal({ [CONNECTION_REQUEST_CRM_SETTINGS_KEY]: settings });
+  },
+  { deep: true },
+);
 </script>
 
 <template>
   <v-card
     title="CRM Data Sync"
-    subtitle="Choose the workspace used for CRM data in the extension popup."
+    subtitle="Choose the workspace this extension works with, and what it keeps up to date there."
   >
     <v-card-text>
       <v-select
@@ -43,11 +66,11 @@ watch(selectedWorkspace, (workspace) => {
         item-title="name"
         item-value="id"
         return-object
-        label="Popup CRM workspace"
+        label="CRM workspace"
         :loading="loading"
         :disabled="loading || !workspaces.length"
         variant="outlined"
-        hint="The popup uses this workspace when reading and syncing CRM data."
+        hint="Used by the popup and by the connection request updates below."
         persistent-hint
       >
         <template #selection="{ item }">
@@ -73,29 +96,38 @@ watch(selectedWorkspace, (workspace) => {
     <v-divider />
 
     <v-card-text>
-      <div class="d-flex align-center mb-2">
-        <h2 class="text-title-medium font-weight-medium">Connection requests</h2>
-        <v-badge inline content="dev" color="primary" class="ml-2" />
-      </div>
+      <h2 class="text-title-medium font-weight-medium mb-1">Connection requests</h2>
+
+      <p class="text-body-medium text-medium-emphasis mb-3">
+        Keep the connection status of people in your CRM up to date with the requests you send from
+        regular LinkedIn profile pages. This only affects people who are already in the workspace
+        above: nobody is added, and nothing else about them changes.
+      </p>
 
       <v-switch
-        label="Autosave to CRM on connection request captured"
+        v-model="requestSettings.onSent"
+        label="Set “Request sent” when I send a request"
         color="primary"
-        hide-details
+        :disabled="!requestSettingsLoaded"
+        messages="Applies to requests you send after turning this on."
       />
 
       <v-switch
-        label="Change status in CRM on connection request accepted"
+        v-model="requestSettings.onAccepted"
+        label="Set “Connected” when a request is accepted"
         color="primary"
-        messages="visible"
-      >
-        <template #message>
-          Only changes status from
-          <b>Request sent</b>
-          to
-          <b>Accepted</b>
-        </template>
-      </v-switch>
+        class="mt-2"
+        :disabled="!requestSettingsLoaded"
+        messages="Only for people marked “Request sent”. Noticed once you see them in Sales Navigator as a 1st-degree connection."
+      />
+
+      <p class="text-body-small text-medium-emphasis mt-4">
+        A status you set by hand in the CRM is kept. If you are signed out or offline, the update
+        waits and is sent later.
+        <router-link :to="{ name: 'settings-captured-data-connection-requests' }">
+          See the state of each update
+        </router-link>
+      </p>
     </v-card-text>
   </v-card>
 </template>

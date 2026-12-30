@@ -1,4 +1,6 @@
+import { onAuthStateChanged } from 'firebase/auth/web-extension';
 import { browser } from 'wxt/browser';
+import { MessageType } from '@/constants/message-types';
 import {
   isSalesNavigatorCompanyUrl,
   isSalesNavigatorLeadUrl,
@@ -8,6 +10,7 @@ import { leadService } from '@/services/lead-service';
 import { leadSearchService } from '@/services/lead-search-service';
 import { companyService } from '@/services/company-service';
 import { connectionRequestService } from '@/services/connection-request-service';
+import { auth } from '@/utils/firebase';
 
 export default defineBackground(() => {
   browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
@@ -53,5 +56,10 @@ export default defineBackground(() => {
     leadSearchService.handleMessage(msg, sender);
     companyService.handleMessage(msg, sender);
     connectionRequestService.handleMessage(msg);
+  });
+
+  // Runs whenever the background script starts, and after signing in, so waiting updates are sent.
+  onAuthStateChanged(auth, () => {
+    void connectionRequestService.handleMessage({ type: MessageType.SYNC_CONNECTION_REQUESTS });
   });
 });
