@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { ref, computed } from 'vue';
 import { useDataStore } from '@/store/data-store';
-import { getEffectivePositions, getLeadAvatarUrl } from '@/helpers/lead-helper';
+import { getEffectivePositions, getLeadAvatarUrl, getPrimaryPosition } from '@/helpers/lead-helper';
 import { leadEducations, leadLanguages } from '@/helpers/crm-person-helper';
 import {
   formatConnectionDegree,
@@ -32,12 +32,9 @@ const effectivePositions = computed(() => {
   return props.lead.searchResult?.currentPositions || [];
 });
 
-const primaryPosition = computed(() => {
-  const current = effectivePositions.value.filter(p => p.current);
-  if (current.length === 0) return effectivePositions.value[0];
-  const manual = current.find(p => (p as any).isManuallyLinked);
-  return manual || current[0];
-});
+const primaryPosition = computed(() =>
+  getPrimaryPosition(props.lead, leadPositionRelationsMap.value, companiesMap.value),
+);
 
 const details = computed(() => getLeadDetails(props.lead));
 

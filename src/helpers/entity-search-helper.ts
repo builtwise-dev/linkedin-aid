@@ -87,11 +87,17 @@ export function matchesSearchSession(
 export function matchesConnectionRequest(
   request: Readonly<ConnectionRequest>,
   query: string,
+  /** What is shown from the captured lead. */
+  leadTexts: (string | undefined)[] = [],
 ): boolean {
   if (!query) return true;
   const q = query.toLowerCase();
 
-  return [request.name, request.headline, request.note, request.profileUrl].some((text) =>
-    text?.toLowerCase().includes(q),
-  );
+  return [
+    request.name,
+    request.headline,
+    request.note,
+    request.profileUrl,
+    ...leadTexts,
+  ].some((text) => text?.toLowerCase().includes(q));
 }

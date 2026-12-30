@@ -1,3 +1,6 @@
+import type { OptionalDeepReadonly } from '@/types/common';
+import type { Lead } from '@/types/linkedin/lead/lead';
+
 export type ConnectionRequestStatus = 'pending' | 'accepted';
 
 /** A connection request the user sent, kept until they remove it. */
@@ -14,6 +17,14 @@ export interface ConnectionRequest {
   status: ConnectionRequestStatus;
   sentAt: number;
   acceptedAt?: number;
+}
+
+/** A request with what the captured lead adds to it. */
+export interface LinkedConnectionRequest extends ConnectionRequest {
+  lead?: OptionalDeepReadonly<Lead>;
+  leadName?: string;
+  jobTitle?: string;
+  companyName?: string;
 }
 
 /** What LinkedIn's page sent, with its answer. */

@@ -1,15 +1,17 @@
 <script lang="ts" setup>
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useLocalStorage } from '@vueuse/core';
 import { db } from '@/db/schema';
 import { useCapturedData } from '@/composables/captured-data/useCapturedData';
 import { useCapturedEntityList } from '@/composables/captured-data/useCapturedEntityList';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useSnackbar } from '@/composables/useSnackbar';
-import { getRelativeTime } from '@/helpers/date-helper';
 import { useDataStore } from '@/store/data-store';
+import ConnectionRequestPreview from '@/components/connection-requests/ConnectionRequestPreview.vue';
+import type { ConnectionRequestStatus } from '@/types/connection-request/connection-request';
+import type { Lead } from '@/types/linkedin/lead/lead';
 
-const { searchQuery, connectionRequests } = useCapturedData();
+const { searchQuery, connectionRequests, openDetail } = useCapturedData();
 
 const { connectionRequests: storedRequests } = useDataStore();
 const hasStoredRequests = computed(() => storedRequests.value.length > 0);
@@ -52,6 +54,24 @@ const reopenTip = (id: string) => {
   closedTipIds.value = closedTipIds.value.filter((closedId) => closedId !== id);
 };
 
+const statusFilter = ref<'all' | ConnectionRequestStatus>('all');
+
+const statusOptions = computed(() => {
+  const accepted = connectionRequests.value.filter(({ status }) => status === 'accepted').length;
+
+  return [
+    { title: 'Any status', value: 'all' },
+    { title: `Pending (${connectionRequests.value.length - accepted})`, value: 'pending' },
+    { title: `Accepted (${accepted})`, value: 'accepted' },
+  ];
+});
+
+const filteredRequests = computed(() =>
+  connectionRequests.value.filter(
+    ({ status }) => statusFilter.value === 'all' || status === statusFilter.value,
+  ),
+);
+
 const {
   page,
   pageCount,
@@ -60,12 +80,14 @@ const {
   toggleSelection,
   clearSelection,
   allSelected,
-} = useCapturedEntityList(connectionRequests, searchQuery, (request) => request.id);
+} = useCapturedEntityList(filteredRequests, searchQuery, (request) => request.id);
+
+watch(statusFilter, () => {
+  page.value = 1;
+});
 
 const { confirmAction } = useConfirmDialog();
 const { notifySuccess } = useSnackbar();
-
-const formatDate = (timestamp: number) => new Date(timestamp).toLocaleString();
 
 const clearAll = async () => {
   const confirmed = await confirmAction({
@@ -113,15 +135,27 @@ const clearSelected = async () => {
       />
     </div>
 
-    <div class="d-flex align-center ga-2 mb-3">
-      <v-checkbox
-        v-if="hasStoredRequests"
-        v-model="allSelected"
-        label="Select All"
-        hide-details
-        density="compact"
-        color="primary"
-      />
+    <div class="d-flex flex-wrap align-center ga-2 mb-3">
+      <template v-if="hasStoredRequests">
+        <v-checkbox
+          v-model="allSelected"
+          label="Select All"
+          hide-details
+          density="compact"
+          color="primary"
+          class="flex-grow-0"
+        />
+
+        <v-select
+          v-model="statusFilter"
+          :items="statusOptions"
+          aria-label="Filter by status"
+          density="compact"
+          variant="outlined"
+          hide-details
+          class="filter"
+        />
+      </template>
 
       <v-spacer />
 
@@ -161,75 +195,37 @@ const clearSelected = async () => {
           color="error"
           variant="outlined"
           size="small"
-          class="mr-2"
           :disabled="selectedIds.size === 0"
           @click="clearSelected"
         >
           Clear Selected ({{ selectedIds.size }})
         </v-btn>
 
-        <v-btn
-          color="error"
-          size="small"
-          :disabled="connectionRequests.length === 0"
-          @click="clearAll"
-        >
-          Clear All
-        </v-btn>
+        <v-btn color="error" size="small" @click="clearAll">Clear All</v-btn>
       </template>
     </div>
 
-    <template v-if="connectionRequests.length > 0">
+    <template v-if="filteredRequests.length > 0">
       <template v-for="(request, index) in paginatedRequests" :key="request.id">
-        <div class="d-flex align-start ga-2 py-2">
-          <v-checkbox-btn
-            :model-value="selectedIds.has(request.id)"
-            :aria-label="`Select the request to ${request.name ?? 'LinkedIn member'}`"
-            density="compact"
-            color="primary"
-            class="flex-grow-0"
-            @update:model-value="(selected) => toggleSelection(request.id, !!selected)"
-          />
+        <ConnectionRequestPreview
+          :request="request"
+          :selected="selectedIds.has(request.id)"
+          @update:selected="(selected) => toggleSelection(request.id, selected)"
+        >
+          <template #actions>
+            <v-btn
+              v-if="request.lead"
+              density="comfortable"
+              icon="mdi-note-text-outline"
+              variant="text"
+              title="View full info"
+              aria-label="View full info"
+              @click="openDetail(request.lead as Lead)"
+            />
+          </template>
+        </ConnectionRequestPreview>
 
-          <div class="request-content">
-            <a
-              :href="request.profileUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-primary font-weight-medium"
-            >
-              {{ request.name ?? 'LinkedIn member' }}
-            </a>
-
-            <div v-if="request.headline" class="text-body-medium text-medium-emphasis">
-              {{ request.headline }}
-            </div>
-
-            <div v-if="request.note" class="request-note text-body-medium mt-1">
-              {{ request.note }}
-            </div>
-
-            <div class="text-body-small text-medium-emphasis mt-1">
-              <span :title="formatDate(request.sentAt)">
-                Sent {{ getRelativeTime(request.sentAt) }}
-              </span>
-
-              <span v-if="request.acceptedAt" :title="formatDate(request.acceptedAt)">
-                · Seen as accepted {{ getRelativeTime(request.acceptedAt) }}
-              </span>
-            </div>
-          </div>
-
-          <v-chip
-            size="small"
-            variant="tonal"
-            :color="request.status === 'accepted' ? 'success' : undefined"
-          >
-            {{ request.status === 'accepted' ? 'Accepted' : 'Pending' }}
-          </v-chip>
-        </div>
-
-        <v-divider v-if="index < paginatedRequests.length - 1" />
+        <v-divider v-if="index < paginatedRequests.length - 1" class="my-1" />
       </template>
 
       <v-pagination
@@ -243,7 +239,17 @@ const clearSelected = async () => {
     </template>
 
     <div v-else-if="hasStoredRequests" class="pa-6 text-center text-medium-emphasis">
-      No connection requests match.
+      <div>No connection requests match.</div>
+
+      <v-btn
+        v-if="statusFilter !== 'all'"
+        variant="text"
+        color="primary"
+        class="mt-2"
+        @click="statusFilter = 'all'"
+      >
+        Reset filter
+      </v-btn>
     </div>
 
     <v-empty-state
@@ -257,13 +263,7 @@ const clearSelected = async () => {
 </template>
 
 <style scoped>
-.request-content {
-  flex: 1;
-  min-width: 0;
-}
-
-.request-note {
-  white-space: pre-line;
-  overflow-wrap: anywhere;
+.filter {
+  flex: 0 0 170px;
 }
 </style>
