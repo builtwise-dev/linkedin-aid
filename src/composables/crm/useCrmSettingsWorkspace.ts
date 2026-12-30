@@ -1,7 +1,7 @@
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router';
 import { hasWorkspaceAdminAccess, useCrmWorkspaces } from '@/composables/crm/useCrmWorkspaces';
-import { getPreferredCrmWorkspaceId } from '@/entrypoints/crm/utils/workspace-preference';
+import { getPreferredCrmWorkspaceId } from '@/entrypoints/app/utils/workspace-preference';
 
 /** Settings routes nested under `/settings/workspaces/:workspaceId`. */
 const WORKSPACE_SETTINGS_ROUTES = [

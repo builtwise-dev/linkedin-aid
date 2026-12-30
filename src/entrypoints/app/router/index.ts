@@ -1,6 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router';
 import { apolloClient } from '@/graphql/client';
-import { rememberCrmWorkspace } from '@/entrypoints/crm/utils/workspace-preference';
+import { rememberCrmWorkspace } from '@/entrypoints/app/utils/workspace-preference';
 import { settingsRoutes } from './settings';
 import { workspaceRoutes } from './workspace';
 

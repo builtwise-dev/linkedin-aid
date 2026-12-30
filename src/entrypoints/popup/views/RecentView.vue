@@ -81,7 +81,7 @@ const savedWorkspaceId = computed(() => {
 });
 
 const crmUrl = computed(() =>
-  activeWorkspace.value ? `crm.html#/${activeWorkspace.value.id}` : 'crm.html',
+  activeWorkspace.value ? `app.html#/${activeWorkspace.value.id}` : 'app.html',
 );
 </script>
 
@@ -144,7 +144,7 @@ const crmUrl = computed(() =>
 
         <!-- Sign-in runs in the CRM tab: the popup closes once the Google window opens. -->
         <p v-else-if="!user" class="recent-message">
-          <a href="crm.html" target="_blank">Sign in</a>
+          <a href="app.html" target="_blank">Sign in</a>
           to save leads and companies to your CRM.
         </p>
 
@@ -164,7 +164,7 @@ const crmUrl = computed(() =>
         </p>
 
         <p v-else class="recent-message">
-          <a href="crm.html#/settings/invitations" target="_blank">Create or join a workspace</a>
+          <a href="app.html#/settings/invitations" target="_blank">Create or join a workspace</a>
           to save leads and companies.
         </p>
 

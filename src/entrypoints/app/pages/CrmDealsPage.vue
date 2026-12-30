@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import CrmObjectViews from '@/entrypoints/crm/components/CrmObjectViews.vue';
+import CrmObjectViews from '@/entrypoints/app/components/CrmObjectViews.vue';
 import CrmDealsToolbar from '@/components/crm/CrmDealsToolbar.vue';
 import CrmDealDialog from '@/components/crm/CrmDealDialog.vue';
 import CrmPipelineDialog from '@/components/crm/CrmPipelineDialog.vue';

@@ -38,7 +38,7 @@ const version = browser.runtime.getManifest().version;
   <v-container>
     <v-navigation-drawer permanent>
       <v-list nav color="#0073b1" variant="elevated">
-        <v-list-item href="crm.html" title="Open CRM" append-icon="mdi-open-in-new" />
+        <v-list-item href="app.html" title="Open CRM" append-icon="mdi-open-in-new" />
       </v-list>
 
       <v-divider />

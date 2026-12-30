@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import CrmCompanySelect from '@/components/crm/CrmCompanySelect.vue';
-import CrmLinkedInMenuItems from '@/entrypoints/crm/components/CrmLinkedInMenuItems.vue';
-import CrmObjectViews from '@/entrypoints/crm/components/CrmObjectViews.vue';
-import CrmFieldCell from '@/entrypoints/crm/components/views/CrmFieldCell.vue';
+import CrmLinkedInMenuItems from '@/entrypoints/app/components/CrmLinkedInMenuItems.vue';
+import CrmObjectViews from '@/entrypoints/app/components/CrmObjectViews.vue';
+import CrmFieldCell from '@/entrypoints/app/components/views/CrmFieldCell.vue';
 import { COMPANY_REVIEW_QUERY } from '@/composables/crm/useCrmCompaniesList';
 import { useCrmPeopleList } from '@/composables/crm/useCrmPeopleList';
 import { useCrmWorkspaceRoute } from '@/composables/crm/useCrmWorkspaceRoute';

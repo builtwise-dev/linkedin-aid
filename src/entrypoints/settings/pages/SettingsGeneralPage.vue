@@ -48,7 +48,7 @@ const resetLocalSettings = async () => {
               </div>
             </div>
             <v-btn
-              href="crm.html#/settings/profile"
+              href="app.html#/settings/profile"
               color="primary"
               variant="tonal"
               append-icon="mdi-open-in-new"

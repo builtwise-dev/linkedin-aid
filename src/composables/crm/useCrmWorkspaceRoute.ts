@@ -1,6 +1,6 @@
 import { computed, inject, provide, ref, watch, type InjectionKey, type Ref } from 'vue';
 import { useRoute, type RouteLocationRaw } from 'vue-router';
-import type { workspaceRoutes } from '@/entrypoints/crm/router/workspace';
+import type { workspaceRoutes } from '@/entrypoints/app/router/workspace';
 import type { RouteName, RouteNamesWithParam, RouteTo, SimpleRouteName } from '@/types/vue/router';
 
 type Routes = typeof workspaceRoutes;

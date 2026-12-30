@@ -3,7 +3,7 @@ import { watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useCrmWorkspaces } from '@/composables/crm/useCrmWorkspaces';
 import { toWorkspaceRouteFor } from '@/composables/crm/useCrmWorkspaceRoute';
-import { getPreferredCrmWorkspaceId } from '@/entrypoints/crm/utils/workspace-preference';
+import { getPreferredCrmWorkspaceId } from '@/entrypoints/app/utils/workspace-preference';
 
 const router = useRouter();
 const { workspaces, loading } = useCrmWorkspaces();
