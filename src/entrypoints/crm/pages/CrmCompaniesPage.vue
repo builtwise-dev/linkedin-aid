@@ -223,16 +223,6 @@ async function removeSelected(records: Array<Record<string, unknown>>, clear: ()
         >
           Placeholder
         </v-chip>
-
-        <v-chip
-          v-else-if="!record.linkedinUrn"
-          size="x-small"
-          variant="tonal"
-          title="Saved by name, because the profile links to no page"
-          class="flex-shrink-0"
-        >
-          No LinkedIn page
-        </v-chip>
       </div>
     </template>
 
