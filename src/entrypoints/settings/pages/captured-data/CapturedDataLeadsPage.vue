@@ -13,11 +13,11 @@ const {
   page,
   pageCount,
   paginatedEntities: paginatedLeads,
-  selectedUrns,
+  selectedIds: selectedUrns,
   toggleSelection,
   clearSelection,
   allSelected,
-} = useCapturedEntityList(leads, searchQuery);
+} = useCapturedEntityList(leads, searchQuery, (lead) => lead.entityUrn);
 
 const { confirmAction } = useConfirmDialog();
 const { notifySuccess } = useSnackbar();

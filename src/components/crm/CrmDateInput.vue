@@ -27,15 +27,4 @@ const pickerDate = computed<Date | null>({
   />
 </template>
 
-<style>
-/*
- * With static weeks, the day grid is a weekday row plus 6 weeks of 44px cells and 8px padding:
- * taller than Vuetify's fixed 288px month and year lists. Matching them keeps the menu one size,
- * so it doesn't flip above or below the field when switching views. The menu is teleported, so
- * this style can't be scoped.
- */
-.crm-date-menu .v-date-picker-months,
-.crm-date-menu .v-date-picker-years {
-  height: calc(7 * 44px + 8px);
-}
-</style>
+<style src="./crm-date-menu.css"></style>

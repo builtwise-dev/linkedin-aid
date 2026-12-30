@@ -3,9 +3,10 @@ import { computed, ref, watch, type Ref } from 'vue';
 const PAGE_SIZE = 50;
 
 /** Paging and selection for a list of captured entities. */
-export const useCapturedEntityList = <T extends { readonly entityUrn: string }>(
+export const useCapturedEntityList = <T>(
   entities: Readonly<Ref<readonly T[]>>,
   searchQuery: Readonly<Ref<string>>,
+  getId: (entity: T) => string,
 ) => {
   // Pagination
   const page = ref(1);
@@ -25,36 +26,36 @@ export const useCapturedEntityList = <T extends { readonly entityUrn: string }>(
   });
 
   // Selection
-  const selectedUrns = ref(new Set<string>());
+  const selectedIds = ref(new Set<string>());
 
-  const toggleSelection = (urn: string, selected: boolean) => {
-    const next = new Set(selectedUrns.value);
+  const toggleSelection = (id: string, selected: boolean) => {
+    const next = new Set(selectedIds.value);
     if (selected) {
-      next.add(urn);
+      next.add(id);
     } else {
-      next.delete(urn);
+      next.delete(id);
     }
-    selectedUrns.value = next;
+    selectedIds.value = next;
   };
 
   const clearSelection = () => {
-    selectedUrns.value = new Set();
+    selectedIds.value = new Set();
   };
 
   const allSelected = computed({
     get: () =>
       entities.value.length > 0 &&
-      entities.value.every(({ entityUrn }) => selectedUrns.value.has(entityUrn)),
+      entities.value.every((entity) => selectedIds.value.has(getId(entity))),
     set: (selected) => {
-      const next = new Set(selectedUrns.value);
-      entities.value.forEach(({ entityUrn }) => {
+      const next = new Set(selectedIds.value);
+      entities.value.forEach((entity) => {
         if (selected) {
-          next.add(entityUrn);
+          next.add(getId(entity));
         } else {
-          next.delete(entityUrn);
+          next.delete(getId(entity));
         }
       });
-      selectedUrns.value = next;
+      selectedIds.value = next;
     },
   });
 
@@ -62,7 +63,7 @@ export const useCapturedEntityList = <T extends { readonly entityUrn: string }>(
     page,
     pageCount,
     paginatedEntities,
-    selectedUrns,
+    selectedIds,
     toggleSelection,
     clearSelection,
     allSelected,

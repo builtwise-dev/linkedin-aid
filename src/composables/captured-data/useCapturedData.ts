@@ -6,14 +6,25 @@ import {
   matchesLeadName,
   matchesCompany,
   matchesSearchSession,
+  matchesConnectionRequest,
 } from '@/helpers/entity-search-helper';
+import { getLeadPersonIds } from '@/helpers/crm-person-helper';
+import { getPrimaryPosition } from '@/helpers/lead-helper';
+import { trimmedText } from '@/helpers/text-helper';
+import type { LinkedConnectionRequest } from '@/types/connection-request/connection-request';
 import type { Lead } from '@/types/linkedin/lead/lead';
 import type { Company } from '@/types/linkedin/company/company';
 import type { SearchSession } from '@/types/linkedin/search/search';
 import type { CompaniesMap } from '@/store/data-store';
 
 const createCapturedData = () => {
-  const { leadsMap, companiesMap, searchSessionsMap, leadPositionRelationsMap } = useDataStore();
+  const {
+    leadsMap,
+    companiesMap,
+    searchSessionsMap,
+    leadPositionRelationsMap,
+    connectionRequests: storedConnectionRequests,
+  } = useDataStore();
   const { getPersonaName } = usePersonas();
 
   const searchQuery = ref('');
@@ -60,6 +71,53 @@ const createCapturedData = () => {
     );
   });
 
+  /** The newest capture of everyone who was sent a request, by member ID. */
+  const requestedLeads = computed(() => {
+    const memberIds = new Set(storedConnectionRequests.value.map(({ memberId }) => memberId));
+    const leadsByMemberId = new Map<string, (typeof leadsMap.value)[string]>();
+
+    Object.values(leadsMap.value).forEach((lead) => {
+      const memberId = getLeadPersonIds(lead).linkedinMemberId;
+      if (!memberId || !memberIds.has(memberId)) return;
+
+      const known = leadsByMemberId.get(memberId);
+      if (!known || known.updatedAt < lead.updatedAt) leadsByMemberId.set(memberId, lead);
+    });
+
+    return leadsByMemberId;
+  });
+
+  /** Requests with what the captured lead adds to them. */
+  const linkedConnectionRequests = computed<LinkedConnectionRequest[]>(() =>
+    storedConnectionRequests.value.map((request) => {
+      const lead = request.memberId ? requestedLeads.value.get(request.memberId) : undefined;
+      const position =
+        lead && getPrimaryPosition(lead, leadPositionRelationsMap.value, companiesMap.value);
+
+      return {
+        ...request,
+        lead,
+        leadName: trimmedText(lead?.main?.fullName ?? lead?.searchResult?.fullName),
+        jobTitle: trimmedText(position?.title),
+        companyName: trimmedText(
+          position?.companyName || position?.companyUrnResolutionResult?.name,
+        ),
+      };
+    }),
+  );
+
+  const connectionRequests = computed(() =>
+    linkedConnectionRequests.value
+      .filter((request) =>
+        matchesConnectionRequest(request, searchQuery.value, [
+          request.leadName,
+          request.jobTitle,
+          request.companyName,
+        ]),
+      )
+      .sort((a, b) => b.sentAt - a.sentAt),
+  );
+
   const showDetailModal = ref(false);
   const selectedEntity = ref<Lead | Company | SearchSession | null>(null);
 
@@ -82,6 +140,7 @@ const createCapturedData = () => {
     companies,
     searchSessions,
     leadUrnsMatchingName,
+    connectionRequests,
     showDetailModal,
     selectedEntity,
     openDetail,

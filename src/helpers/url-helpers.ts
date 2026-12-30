@@ -17,6 +17,15 @@ export function isSalesNavigatorCompanySearchUrl(url: string): boolean {
   return /\/sales\/search\/company/.test(url);
 }
 
+/** A profile on regular LinkedIn, not in Sales Navigator. */
+export function isLinkedInProfileUrl(url: string): boolean {
+  return /linkedin\.com\/in\/[^/?#]+/.test(url);
+}
+
+export function isConnectionRequestApiUrl(url: string): boolean {
+  return /\/voyagerRelationshipsDashMemberRelationships\?(?:.*&)?action=verifyQuotaAndCreate/.test(url);
+}
+
 /** Whether the popup shows what was captured from this LinkedIn page. */
 export function isCapturedPageUrl(url: string): boolean {
   return (

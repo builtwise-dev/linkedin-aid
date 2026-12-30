@@ -52,6 +52,22 @@ export function getEffectiveLeadPositions(
   };
 }
 
+/** The current job shown first, preferring one whose company was assigned by hand. */
+export function getPrimaryPosition(
+  lead: OptionalDeepReadonly<Lead>,
+  relationsMap: OptionalDeepReadonly<Record<string, Record<number, string>>>,
+  companiesMap: OptionalDeepReadonly<Record<string, Company>>,
+) {
+  const mainPositions = lead.main?.positions as Position[] | undefined;
+  const positions: ((Position | DecoratedPosition) & { isManuallyLinked?: boolean })[] =
+    mainPositions
+      ? getEffectivePositions(lead.entityUrn, mainPositions, relationsMap, companiesMap)
+      : ((lead.searchResult?.currentPositions ?? []) as DecoratedPosition[]);
+
+  const current = positions.filter((position) => position.current);
+  return current.find((position) => position.isManuallyLinked) ?? current[0] ?? positions[0];
+}
+
 export function getLeadAvatarUrl(lead: OptionalDeepReadonly<Lead>): string | null {
   const extraUrl = getDisplayImageUrl(lead.extra?.profilePictureDisplayImage as any);
   const searchUrl = getDisplayImageUrl(lead.searchResult?.profilePictureDisplayImage as any);

@@ -10,6 +10,7 @@ const {
   leads,
   companies,
   searchSessions,
+  connectionRequests,
   showDetailModal,
   selectedEntity,
   showRelationModal,
@@ -24,9 +25,8 @@ const tabs = computed(() => [
     routeName: 'settings-captured-data-search-sessions',
   },
   {
-    title: 'Connection requests',
+    title: `Connection requests (${connectionRequests.value.length})`,
     routeName: 'settings-captured-data-connection-requests',
-    badge: 'dev',
   },
 ]);
 </script>
@@ -46,10 +46,6 @@ const tabs = computed(() => [
         :style="`width: calc(100% / ${tabs.length})`"
       >
         {{ tab.title }}
-
-        <template v-if="tab.badge" #append>
-          <v-badge :content="tab.badge" color="primary" class="ml-3" />
-        </template>
       </v-btn>
     </v-btn-toggle>
 

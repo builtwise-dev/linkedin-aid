@@ -97,6 +97,16 @@ const availableFields = computed<CrmViewField[]>(() => {
   // Offer every defined field, even ones no record has a value for yet.
   const fields = props.fields.filter((field) => field.key !== props.nameField);
 
+  if (sample && 'createdAt' in sample && !fields.some((field) => field.key === 'createdAt')) {
+    fields.push({
+      id: 'createdAt',
+      key: 'createdAt',
+      label: 'Created',
+      type: 'date_time',
+      readonly: true,
+    });
+  }
+
   if (sample && 'updatedAt' in sample && !fields.some((field) => field.key === 'updatedAt')) {
     fields.push({
       id: 'updatedAt',
@@ -120,7 +130,7 @@ const defaultFields = computed(() => {
   const preferred = props.defaultVisibleFields.filter((key) => keys.includes(key));
   if (preferred.length) return preferred;
 
-  return keys.filter((key) => key !== 'updatedAt').slice(0, 5);
+  return keys.filter((key) => !['createdAt', 'updatedAt'].includes(key)).slice(0, 5);
 });
 
 const defaultSortField = computed(() =>

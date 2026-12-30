@@ -10,6 +10,7 @@ export function proxyWindowMessages() {
     MessageType.COMPANY_EXTRA_CAPTURED,
     MessageType.LEAD_SEARCH_CAPTURED,
     MessageType.PERSONAS_CAPTURED,
+    MessageType.CONNECTION_REQUEST_SENT,
   ]);
 
   window.addEventListener('message', (event) => {

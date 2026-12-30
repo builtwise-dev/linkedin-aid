@@ -3,8 +3,10 @@ import { computed, ref } from 'vue';
 import { gql, type DocumentNode } from '@apollo/client';
 import { useMutation } from '@vue/apollo-composable';
 import CrmCompanySelect from '@/components/crm/CrmCompanySelect.vue';
+import CrmDateRangeInput from '@/components/crm/CrmDateRangeInput.vue';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
 import CrmTaskList, { type CrmTaskGroup } from '@/components/crm/CrmTaskList.vue';
+import { isInDateRange } from '@/composables/crm/crmViewQuery';
 import { useCrmCompanies } from '@/composables/crm/useCrmCompanies';
 import { useCrmPeople } from '@/composables/crm/useCrmPeople';
 import { useCrmTaskDealOptions } from '@/composables/crm/useCrmTaskDealOptions';
@@ -47,6 +49,7 @@ const title = ref('');
 const description = ref('');
 const dueAt = ref('');
 const filter = ref<'open' | 'completed' | 'all'>('open');
+const dueRange = ref('');
 const personIds = ref<string[]>([]);
 const companyIds = ref<string[]>([]);
 const dealIds = ref<string[]>([]);
@@ -89,8 +92,9 @@ const visibleTasks = computed(() =>
   records.value
     .filter(
       (task) =>
-        filter.value === 'all' ||
-        (filter.value === 'completed' ? completed(task) : !completed(task)),
+        (filter.value === 'all' ||
+          (filter.value === 'completed' ? completed(task) : !completed(task))) &&
+        isInDateRange(task.dueAt, dueRange.value),
     )
     .sort(
       (a, b) =>
@@ -195,7 +199,7 @@ const deleteTask = async (task: CrmTask) => {
       description="A clear view of what needs your attention next."
     />
     <div class="d-flex flex-wrap align-center justify-space-between ga-3 mb-5">
-      <div class="d-flex align-center ga-1">
+      <div class="d-flex flex-wrap align-center ga-3">
         <v-btn-toggle
           v-model="filter"
           mandatory
@@ -209,7 +213,18 @@ const deleteTask = async (task: CrmTask) => {
           <v-btn value="completed">Completed</v-btn>
           <v-btn value="all">All</v-btn>
         </v-btn-toggle>
-        <span class="text-label-medium text-medium-emphasis ml-2">
+
+        <CrmDateRangeInput
+          v-model="dueRange"
+          label="Due date"
+          density="compact"
+          width="290"
+          class="flex-grow-0"
+          clearable
+          hide-details
+        />
+
+        <span class="text-label-medium text-medium-emphasis">
           {{ visibleTasks.length }} {{ filter === 'completed' ? 'completed' : 'tasks' }}
         </span>
       </div>
@@ -262,6 +277,7 @@ const deleteTask = async (task: CrmTask) => {
         :loading="loading"
         :error="error"
         :filter="filter"
+        :date-filtered="Boolean(dueRange)"
         :status-updating="statusMutation.loading.value"
         :deleting="deleteMutation.loading.value"
         :target-labels="taskTargetLabels"

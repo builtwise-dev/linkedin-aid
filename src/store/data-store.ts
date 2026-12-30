@@ -6,6 +6,7 @@ import ms from 'ms';
 import { db } from '@/db/schema';
 import { personaService } from '@/services/persona-service';
 import { storageService } from '@/services/storage-service';
+import type { ConnectionRequest } from '@/types/connection-request/connection-request';
 import type { Lead } from '@/types/linkedin/lead/lead';
 import type { Company } from '@/types/linkedin/company/company';
 import type { SearchSession } from '@/types/linkedin/search/search';
@@ -30,6 +31,7 @@ const usePiniaDataStore = defineStore('data', () => {
   const searchSessionsMap = ref<Record<string, SearchSession>>({});
   const leadPositionRelations = ref<LeadPositionRelation[]>([]);
   const personasMap = ref<Record<string, StoredPersona>>({});
+  const connectionRequests = ref<ConnectionRequest[]>([]);
   const copyLeadSettings = ref<CopyLeadSettings | null>(null);
   const bulkCopyLeadSettings = ref<LocalData['bulkCopyLeadSettings'] | null>(null);
   const capturedEntitiesTTL = ref<number>(90);
@@ -95,6 +97,14 @@ const usePiniaDataStore = defineStore('data', () => {
     },
   );
 
+  const connectionRequestsSynced = syncQuery(
+    () => db.connectionRequests.toArray(),
+    (requests) => {
+      connectionRequests.value = requests;
+    },
+  );
+
+  // Connection requests are left out, as they cannot be captured again.
   const cleanupOldData = async () => {
     if (capturedEntitiesTTL.value === -1) return;
 
@@ -140,6 +150,7 @@ const usePiniaDataStore = defineStore('data', () => {
       searchSessionsSynced,
       personasSynced,
       relationsSynced,
+      connectionRequestsSynced,
     ]);
 
     isLoaded.value = true;
@@ -186,6 +197,7 @@ const usePiniaDataStore = defineStore('data', () => {
     searchSessionsMap,
     leadPositionRelationsMap,
     personasMap,
+    connectionRequests,
     copyLeadSettings,
     bulkCopyLeadSettings,
     capturedEntitiesTTL,
@@ -208,6 +220,7 @@ export const useDataStore = (pinia?: Pinia) => {
     searchSessionsMap: readonly(state.searchSessionsMap),
     leadPositionRelationsMap: readonly(state.leadPositionRelationsMap),
     personasMap: readonly(state.personasMap),
+    connectionRequests: readonly(state.connectionRequests),
     copyLeadSettings: readonly(state.copyLeadSettings),
     bulkCopyLeadSettings: readonly(state.bulkCopyLeadSettings),
     capturedEntitiesTTL: readonly(state.capturedEntitiesTTL),
