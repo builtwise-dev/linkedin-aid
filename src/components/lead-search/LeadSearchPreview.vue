@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { useDataStore } from '@/store/data-store';
 import { getEffectivePositions, getLeadAvatarUrl } from '@/helpers/lead-helper';
 import { getEntityExpirationInfo } from '@/helpers/date-helper';
+import { formatConnectionStatus, getLeadDetails } from '@/helpers/person-details-helper';
 import AppAvatar from '@/components/ui/AppAvatar.vue';
 import AppCheckbox from '@/components/ui/AppCheckbox.vue';
 import IconLocation from '@/components/icons/IconLocation.vue';
@@ -36,6 +37,12 @@ const isSaved = computed(() => {
 
 const isPremium = computed(() => {
   return props.lead.searchResult?.premium || false;
+});
+
+/** Only sent requests, as the degree already tells who is connected. */
+const requestStatus = computed(() => {
+  const { connectionStatus } = getLeadDetails(props.lead);
+  return connectionStatus === 'connection_requested' ? formatConnectionStatus(connectionStatus) : '';
 });
 
 const summary = computed(() => {
@@ -105,6 +112,7 @@ const secondDegreeBadge = computed(() => {
           <span v-if="isPremium" class="premium-icon" title="Premium">in</span>
           <span v-if="isSaved" class="saved-badge">Saved</span>
           <span v-if="secondDegreeBadge" class="connection-badge">{{ secondDegreeBadge.displayValue }}</span>
+          <span v-if="requestStatus" class="request-badge">{{ requestStatus }}</span>
           <span v-if="showExpiration && expirationInfo" class="expiration ml-auto">{{ expirationInfo }}</span>
         </div>
 
@@ -230,6 +238,16 @@ const secondDegreeBadge = computed(() => {
   background-color: #f3f3f3;
   padding: 1px 4px;
   border-radius: 4px;
+}
+
+.request-badge {
+  flex-shrink: 0;
+  font-size: 10px;
+  color: #0a66c2;
+  background-color: #e1f0fe;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-weight: 500;
 }
 
 .expiration {

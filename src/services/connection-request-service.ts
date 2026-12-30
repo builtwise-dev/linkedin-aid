@@ -1,7 +1,7 @@
 import { db } from '@/db/schema';
 import { MessageType } from '@/constants/message-types';
 import { createConnectionRequest } from '@/helpers/connection-request-helper';
-import { memberIdFromUrn } from '@/helpers/crm-person-helper';
+import { getLeadPersonIds, memberIdFromUrn } from '@/helpers/crm-person-helper';
 import type { Lead } from '@/types/linkedin/lead/lead';
 
 export class ConnectionRequestService {
@@ -9,7 +9,24 @@ export class ConnectionRequestService {
     if (msg.type !== MessageType.CONNECTION_REQUEST_SENT) return;
 
     const request = createConnectionRequest(msg.data, Date.now());
-    if (request) await db.connectionRequests.put(request);
+    if (!request) return;
+
+    await db.connectionRequests.put(request);
+    if (request.memberId) await this.markLeadsAsInvited(request.memberId);
+  }
+
+  /**
+   * Sets on the captured leads what LinkedIn will say about the person from now on, so they show
+   * the request before they are captured again. The next capture replaces it with LinkedIn's value.
+   */
+  private async markLeadsAsInvited(memberId: string) {
+    await db.leads
+      .filter((lead) => getLeadPersonIds(lead).linkedinMemberId === memberId)
+      .modify((lead) => {
+        // `updatedAt` stays, as nothing was captured again.
+        if (lead.main) lead.main.pendingInvitation = true;
+        if (lead.searchResult) lead.searchResult.pendingInvitation = true;
+      });
   }
 
   /** Accepts the pending requests to people that LinkedIn now shows as 1st-degree connections. */
