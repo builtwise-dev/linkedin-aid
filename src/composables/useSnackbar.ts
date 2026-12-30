@@ -3,6 +3,11 @@ import type { SnackbarQueueMessage as SnackbarMessage } from 'vuetify';
 
 type SnackbarOptions = Exclude<SnackbarMessage, string>;
 
+/** A message whose button takes the action back. */
+interface UndoMessage extends SnackbarOptions {
+  onUndo: () => void;
+}
+
 const queue = ref<SnackbarMessage[]>([]);
 
 const errorText = (error: unknown, fallback: string) =>
@@ -25,5 +30,20 @@ export function useSnackbar() {
   const notifyInfo = (text: string, options: SnackbarOptions = {}) =>
     notify({ text,  title: 'Notice', color: 'info', prependIcon: 'mdi-information', ...options });
 
-  return { queue, notify, notifySuccess, notifyError, notifyWarn, notifyInfo, errorText };
+  /** Tells what was done, with an Undo button in place of the usual one. */
+  const notifyUndo = (text: string, onUndo: () => void) => {
+    const message: UndoMessage = { text, onUndo, timeout: 6000, location: 'bottom' };
+    notify(message);
+  };
+
+  return {
+    queue,
+    notify,
+    notifyUndo,
+    notifySuccess,
+    notifyError,
+    notifyWarn,
+    notifyInfo,
+    errorText,
+  };
 }

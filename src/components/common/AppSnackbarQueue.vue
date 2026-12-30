@@ -2,6 +2,9 @@
 import { useSnackbar } from '@/composables/useSnackbar';
 
 const { queue } = useSnackbar();
+
+const undoOf = (item: string | object) =>
+  typeof item === 'object' && 'onUndo' in item ? (item.onUndo as () => void) : undefined;
 </script>
 
 <template>
@@ -12,15 +15,15 @@ const { queue } = useSnackbar();
     location="bottom right"
     timeout="4500"
   >
-    <template #actions="{ props }">
+    <template #actions="{ item, props }">
       <v-btn
         v-bind="props"
         class="px-3"
         density="comfortable"
         rounded="lg"
-        text="Got it!"
+        :text="undoOf(item) ? 'Undo' : 'Got it!'"
         variant="tonal"
-        @click.stop
+        @click.stop="undoOf(item)?.()"
       ></v-btn>
     </template>
   </v-snackbar-queue>
