@@ -26,6 +26,8 @@ const props = defineProps<{
   related?: CrmRelatedRecord[];
   /** A member edited the value, so LinkedIn saves leave it alone. */
   editedByHand?: boolean;
+  /** Says why the value is missing, shown as a badge instead of a dash. */
+  emptyLabel?: string;
 }>();
 
 const emit = defineEmits<{
@@ -56,6 +58,8 @@ const isEmpty = computed(
     props.value === '' ||
     (Array.isArray(props.value) && props.value.length === 0),
 );
+
+const emptyBadge = computed(() => (isEmpty.value ? props.emptyLabel : ''));
 
 // A URL field whose value is not a web address stays plain text, so it can still be fixed.
 const linkHref = computed(() =>
@@ -287,8 +291,8 @@ function reset() {
         v-else
         v-bind="menuProps"
         :active="menuOpen"
-        :class="{ 'text-disabled': isEmpty }"
-        :title="formatted"
+        :class="{ 'text-disabled': isEmpty && !emptyBadge }"
+        :title="emptyBadge || formatted"
         :aria-label="`Edit ${field.label}`"
         variant="text"
         rounded="0"
@@ -307,6 +311,8 @@ function reset() {
             {{ name }}
           </v-chip>
         </span>
+
+        <v-chip v-else-if="emptyBadge" size="x-small" variant="tonal">{{ emptyBadge }}</v-chip>
 
         <span v-else class="cell-text">{{ formatted }}</span>
       </v-btn>
