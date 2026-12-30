@@ -38,7 +38,6 @@ const { isDragging } = useSortable({
 <template>
   <v-list-item
     ref="itemElement"
-    :title="field.label"
     :class="{ 'fields-menu-item--dragging': isDragging }"
     slim
     @click="emit('toggle')"
@@ -69,6 +68,8 @@ const { isDragging } = useSortable({
 
       <v-icon :icon="getCrmFieldTypeOption(field.type).icon" size="small" class="ml-2" />
     </template>
+
+    <v-list-item-title class="text-wrap">{{ field.label }}</v-list-item-title>
   </v-list-item>
 </template>
 
