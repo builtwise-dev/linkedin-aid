@@ -580,4 +580,9 @@ function reset() {
   padding-top: 0;
   padding-bottom: 0;
 }
+
+/* Vuetify pins the input to the top, which raised the dash of an empty select. */
+.select-cell :deep(.v-field__input > input) {
+  align-self: center;
+}
 </style>
