@@ -3,8 +3,10 @@ import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import CrmNavigationDrawer from '@/components/crm/CrmNavigationDrawer.vue';
 import CrmCommandPalette from '@/components/crm/CrmCommandPalette.vue';
+import CrmConnectionRequestUpdates from '@/components/crm/CrmConnectionRequestUpdates.vue';
 import CrmNotificationsDrawer from '@/components/crm/CrmNotificationsDrawer.vue';
 import CrmAppBar from '@/components/crm/CrmAppBar.vue';
+import { useCrmConnectionRequestUpdates } from '@/composables/crm/useCrmConnectionRequestUpdates';
 import { useCrmWorkspaces } from '@/composables/crm/useCrmWorkspaces';
 import { provideCrmWorkspaceRoute } from '@/composables/crm/useCrmWorkspaceRoute';
 
@@ -23,6 +25,10 @@ const workspaceValid = computed(() => {
   );
 });
 
+const { suggestions, attentionCount, update, dismiss } = useCrmConnectionRequestUpdates(() =>
+  workspaceValid.value ? String(workspaceId.value) : undefined,
+);
+
 watch(
   [workspacesLoading, workspacesError, workspaceId, workspaceValid],
   ([loading, error, id, valid]) => {
@@ -37,9 +43,18 @@ watch(
 <template>
   <CrmNavigationDrawer @open-command-palette="commandPalette?.openPalette()" />
   <CrmCommandPalette ref="commandPalette" />
-  <CrmNotificationsDrawer v-if="workspaceValid" v-model="notificationsOpen" />
+  <CrmNotificationsDrawer
+    v-if="workspaceValid"
+    v-model="notificationsOpen"
+    :has-notifications="suggestions.length > 0"
+  >
+    <CrmConnectionRequestUpdates :suggestions="suggestions" :update="update" :dismiss="dismiss" />
+  </CrmNotificationsDrawer>
   <v-main>
-    <CrmAppBar @toggle-notifications="notificationsOpen = !notificationsOpen" />
+    <CrmAppBar
+      :notification-count="attentionCount"
+      @toggle-notifications="notificationsOpen = !notificationsOpen"
+    />
     <v-container v-if="workspacesLoading" class="py-12 text-center">
       <v-progress-circular indeterminate size="40" color="primary" />
     </v-container>

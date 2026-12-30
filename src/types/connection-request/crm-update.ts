@@ -15,4 +15,6 @@ export interface ConnectionRequestCrmUpdate {
   workspaceId?: string;
   /** The person accepted before "Request sent" reached the CRM. */
   replacesSentUpdate?: boolean;
+  /** Asked for in the CRM, so it does not depend on the switches. */
+  isApproved?: boolean;
 }

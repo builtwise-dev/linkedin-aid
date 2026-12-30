@@ -5,6 +5,11 @@ import { useCrmWorkspaces, type CrmWorkspace } from '@/composables/crm/useCrmWor
 import CrmAccountMenu from '@/components/crm/CrmAccountMenu.vue';
 import CrmWorkspaceAvatar from '@/components/crm/CrmWorkspaceAvatar.vue';
 
+interface Props {
+  notificationCount?: number;
+}
+const props = withDefaults(defineProps<Props>(), { notificationCount: 0 });
+
 const emit = defineEmits<{ toggleNotifications: [] }>();
 
 const route = useRoute();
@@ -31,6 +36,9 @@ const selectedWorkspace = computed<CrmWorkspace | null>({
     if (workspace) void switchWorkspace(workspace.id);
   },
 });
+const notificationsLabel = computed(() =>
+  props.notificationCount ? `Notifications (${props.notificationCount})` : 'Notifications',
+);
 const breadcrumbs = computed(() => [
   { title: 'Workspace' },
   { title: String(route.meta.title || 'CRM'), disabled: true },
@@ -118,13 +126,23 @@ const submitWorkspace = async () => {
         </v-btn>
       </template>
     </CrmAccountMenu>
-    <v-btn
-      :loading="loading"
-      icon="mdi-bell-outline"
-      aria-label="Notifications"
-      class="mr-4"
-      @click="emit('toggleNotifications')"
-    />
+    <!-- Around the button, which would cut the count off at its edge. -->
+    <v-badge
+      :model-value="notificationCount > 0"
+      :content="notificationCount"
+      max="99"
+      color="primary"
+      offset-x="10"
+      offset-y="10"
+      class="notifications-badge mr-4"
+    >
+      <v-btn
+        :loading="loading"
+        icon="mdi-bell-outline"
+        :aria-label="notificationsLabel"
+        @click="emit('toggleNotifications')"
+      />
+    </v-badge>
   </v-app-bar>
 
   <v-dialog v-model="createDialog" max-width="420">
@@ -159,5 +177,10 @@ const submitWorkspace = async () => {
   margin-right: 16px;
   max-width: max-content;
   min-width: 260px;
+}
+
+/* Clicks on the count reach the button under it. */
+.notifications-badge :deep(.v-badge__badge) {
+  pointer-events: none;
 }
 </style>

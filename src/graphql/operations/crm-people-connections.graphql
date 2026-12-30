@@ -1,0 +1,7 @@
+query CrmPeopleConnections {
+  people {
+    linkedinMemberId
+    connectionStatus
+    manualProperties
+  }
+}

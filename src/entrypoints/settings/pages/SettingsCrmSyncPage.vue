@@ -109,7 +109,7 @@ watch(
         label="Set “Request sent” when I send a request"
         color="primary"
         :disabled="!requestSettingsLoaded"
-        messages="Applies to requests you send after turning this on."
+        messages="Applies to requests you send after turning this on. Others can be reviewed in the CRM’s notifications."
       />
 
       <v-switch
