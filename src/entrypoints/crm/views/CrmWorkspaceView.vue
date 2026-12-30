@@ -4,9 +4,11 @@ import { useRoute, useRouter } from 'vue-router';
 import CrmNavigationDrawer from '@/components/crm/CrmNavigationDrawer.vue';
 import CrmCommandPalette from '@/components/crm/CrmCommandPalette.vue';
 import CrmConnectionRequestUpdates from '@/components/crm/CrmConnectionRequestUpdates.vue';
+import CrmRecordUpdates from '@/components/crm/CrmRecordUpdates.vue';
 import CrmNotificationsDrawer from '@/components/crm/CrmNotificationsDrawer.vue';
 import CrmAppBar from '@/components/crm/CrmAppBar.vue';
 import { useCrmConnectionRequestUpdates } from '@/composables/crm/useCrmConnectionRequestUpdates';
+import { useCrmRecordUpdates } from '@/composables/crm/useCrmRecordUpdates';
 import { useCrmWorkspaces } from '@/composables/crm/useCrmWorkspaces';
 import { provideCrmWorkspaceRoute } from '@/composables/crm/useCrmWorkspaceRoute';
 
@@ -25,8 +27,26 @@ const workspaceValid = computed(() => {
   );
 });
 
-const { suggestions, attentionCount, update, dismiss } = useCrmConnectionRequestUpdates(() =>
+const validWorkspaceId = computed(() =>
   workspaceValid.value ? String(workspaceId.value) : undefined,
+);
+const {
+  suggestions,
+  attentionCount: requestCount,
+  update,
+  dismiss,
+} = useCrmConnectionRequestUpdates(validWorkspaceId);
+const {
+  personUpdates,
+  companyUpdates,
+  attentionCount: recordCount,
+} = useCrmRecordUpdates(validWorkspaceId);
+
+const hasNotifications = computed(
+  () =>
+    suggestions.value.length > 0 ||
+    personUpdates.value.items.length > 0 ||
+    companyUpdates.value.items.length > 0,
 );
 
 watch(
@@ -46,13 +66,39 @@ watch(
   <CrmNotificationsDrawer
     v-if="workspaceValid"
     v-model="notificationsOpen"
-    :has-notifications="suggestions.length > 0"
+    :has-notifications="hasNotifications"
   >
-    <CrmConnectionRequestUpdates :suggestions="suggestions" :update="update" :dismiss="dismiss" />
+    <CrmConnectionRequestUpdates
+      v-if="suggestions.length"
+      :suggestions="suggestions"
+      :update="update"
+      :dismiss="dismiss"
+    />
+
+    <v-divider v-if="suggestions.length && personUpdates.items.length" />
+
+    <CrmRecordUpdates
+      v-if="personUpdates.items.length"
+      title="People"
+      description="Leads whose LinkedIn data shows something new since they were saved."
+      :updates="personUpdates"
+    />
+
+    <v-divider
+      v-if="(suggestions.length || personUpdates.items.length) && companyUpdates.items.length"
+    />
+
+    <CrmRecordUpdates
+      v-if="companyUpdates.items.length"
+      title="Companies"
+      description="Companies whose LinkedIn data shows something new since they were saved."
+      icon="mdi-domain"
+      :updates="companyUpdates"
+    />
   </CrmNotificationsDrawer>
   <v-main>
     <CrmAppBar
-      :notification-count="attentionCount"
+      :notification-count="requestCount + recordCount"
       @toggle-notifications="notificationsOpen = !notificationsOpen"
     />
     <v-container v-if="workspacesLoading" class="py-12 text-center">
