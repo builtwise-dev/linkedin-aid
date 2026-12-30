@@ -1,21 +1,16 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useAuth } from '@/composables/useAuth';
-import {
-  useCrmCompaniesMutations,
-  useCrmCompanySavedStatus,
-  type SaveCrmCompanyInput,
-} from '@/composables/crm/useCrmCompanies';
+import { useCrmCompaniesMutations, useCrmCompanySavedStatus } from '@/composables/crm/useCrmCompanies';
 import { useCompanies } from '@/composables/useCompanies';
 import { useLeads } from '@/composables/useLeads';
 import { usePersonas } from '@/composables/usePersonas';
 import { useSearchSessions } from '@/composables/useSearchSessions';
 import { useDataStore } from '@/store/data-store';
 import { normalizePersonaSearchId } from '@/helpers/urn';
-import { getDisplayImageUrl } from '@/helpers/image-helper';
 import { getCompanyChanges } from '@/helpers/crm-changes-helper';
 import { selectCompanyChanges } from '@/helpers/crm-update-helper';
-import { getCompanyDetails } from '@/helpers/crm-company-helper';
+import { buildSaveCompanyInput } from '@/helpers/crm-company-input-helper';
 import { organizationUrnFromSalesUrn } from '@/helpers/crm-person-helper';
 import CompanyPreview from '@/components/companies/CompanyPreview.vue';
 import LeadPreviewList from '@/components/leads/LeadPreviewList.vue';
@@ -87,23 +82,9 @@ const crmCompanySaved = computed(
     isCompanySaved.value && locallyRemovedCompanyUrn.value !== currentCompany.value?.entityUrn,
 );
 
-const validWebUrl = (value?: string | null) =>
-  value && /^https?:\/\//i.test(value) ? value : undefined;
-
-const saveInput = computed((): SaveCrmCompanyInput | null => {
-  const company = currentCompany.value;
-  const name = company?.main?.name;
-  const linkedinUrn = crmCompanyUrn.value;
-  if (!company || !name || !linkedinUrn) return null;
-
-  return {
-    linkedinUrn,
-    name,
-    profileUrl: validWebUrl(company.profileUrl || company.main?.flagshipCompanyUrl),
-    ...getCompanyDetails(company),
-    logoUrl: validWebUrl(getDisplayImageUrl(company.main?.companyPictureDisplayImage as any)),
-  };
-});
+const saveInput = computed(() =>
+  currentCompany.value ? buildSaveCompanyInput(currentCompany.value) : null,
+);
 
 const showChanges = ref(false);
 const changes = computed(() =>

@@ -1,4 +1,4 @@
-import { CombinedGraphQLErrors, gql, type DocumentNode } from '@apollo/client';
+import { gql, type DocumentNode } from '@apollo/client';
 import personStatusSource from '@/graphql/operations/crm-person-status.graphql?raw';
 import peopleConnectionsSource from '@/graphql/operations/crm-people-connections.graphql?raw';
 import savePersonSource from '@/graphql/operations/save-crm-person.graphql?raw';
@@ -14,6 +14,7 @@ import {
   getCrmUpdateOutcome,
   type CrmPersonConnection,
 } from '@/helpers/connection-request-crm-helper';
+import { createSavePacer, getCrmSaveFailure, type CrmSaveFailure } from '@/helpers/crm-sync-helper';
 import { storageService } from '@/services/storage-service';
 import { auth } from '@/utils/firebase';
 import type { ConnectionRequest } from '@/types/connection-request/connection-request';
@@ -22,17 +23,8 @@ import type {
   ConnectionRequestCrmUpdate,
 } from '@/types/connection-request/crm-update';
 
-interface SyncFailure {
-  reason: string;
-  /** The CRM is out of reach, so trying the rest would fail as well. */
-  stopsAll: boolean;
-}
-
 /** People looked up together. Small, so what is known of them is still right when it is saved. */
 const BATCH_SIZE = 25;
-
-/** Between two saves; the API allows 20 in 10 seconds. */
-const SAVE_INTERVAL = 600;
 
 const personStatusQuery = gql(personStatusSource) as DocumentNode;
 const peopleConnectionsQuery = gql(peopleConnectionsSource) as DocumentNode;
@@ -43,22 +35,16 @@ const isEnabled = (
   status: ConnectionRequestCrmUpdate['status'],
 ) => (status === 'connected' ? settings.onAccepted : settings.onSent);
 
-function getFailure(error: unknown): SyncFailure {
+function getFailure(error: unknown) {
   console.error('Failed to update the CRM from a connection request.', error);
-
-  if (/too many requests|throttler/i.test(String(error))) {
-    return { reason: 'the CRM is busy', stopsAll: true };
-  }
-  return CombinedGraphQLErrors.is(error)
-    ? { reason: error.message, stopsAll: false }
-    : { reason: 'the CRM could not be reached', stopsAll: true };
+  return getCrmSaveFailure(error);
 }
 
 /** Brings the status of sent requests to people who are already in the CRM. Never adds people. */
 export class ConnectionRequestCrmService {
   private currentSync?: Promise<void>;
   private isSyncNeeded = false;
-  private lastSaveAt = 0;
+  private waitForNextSave = createSavePacer();
 
   private async getSettings(): Promise<ConnectionRequestCrmSettings> {
     const local = await storageService.getLocal(CONNECTION_REQUEST_CRM_SETTINGS_KEY);
@@ -136,7 +122,7 @@ export class ConnectionRequestCrmService {
   private async syncBatch(
     requests: ConnectionRequest[],
     workspaceId: string,
-  ): Promise<SyncFailure | undefined> {
+  ): Promise<CrmSaveFailure | undefined> {
     let people: Map<string, CrmPersonConnection>;
     try {
       people = await this.getPeople(requests, workspaceId);
@@ -227,10 +213,7 @@ export class ConnectionRequestCrmService {
     connectionStatus: ConnectionRequestCrmUpdate['status'],
     workspaceId: string,
   ) {
-    const pause = this.lastSaveAt + SAVE_INTERVAL - Date.now();
-    if (pause > 0) await new Promise((resolve) => setTimeout(resolve, pause));
-    this.lastSaveAt = Date.now();
-
+    await this.waitForNextSave();
     await apolloClient.mutate({
       mutation: savePersonMutation,
       variables: { input: { linkedinMemberId, connectionStatus } },
