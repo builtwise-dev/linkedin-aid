@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue';
+import { nextTick, reactive, ref, watch } from 'vue';
 import { useCrmWorkspaces, type CrmWorkspace } from '@/composables/crm/useCrmWorkspaces';
 import {
   CONNECTION_REQUEST_CRM_SETTINGS_KEY,
   DEFAULT_CONNECTION_REQUEST_CRM_SETTINGS,
 } from '@/constants/connection-request';
+import { CRM_UPDATE_SETTINGS_KEY, DEFAULT_CRM_UPDATE_SETTINGS } from '@/constants/crm-update';
 import { CRM_ACTIVE_WORKSPACE_KEY } from '@/constants/workspace';
 import { storageService } from '@/services/storage-service';
 import CrmPageHeading from '@/components/crm/CrmPageHeading.vue';
 import CrmWorkspaceAvatar from '@/components/crm/CrmWorkspaceAvatar.vue';
+import type { CrmUpdateMode } from '@/types/crm/page-notice';
 
 const { workspaces, loading } = useCrmWorkspaces();
 const selectedWorkspace = ref<CrmWorkspace | null>(null);
@@ -35,24 +37,45 @@ watch(selectedWorkspace, (workspace) => {
   if (workspace) void storageService.setLocal({ [CRM_ACTIVE_WORKSPACE_KEY]: workspace.id });
 });
 
-// Connection requests
-const requestSettings = ref({ ...DEFAULT_CONNECTION_REQUEST_CRM_SETTINGS });
-const requestSettingsLoaded = ref(false);
+/** Settings that are stored as soon as they change. */
+function useStoredSettings<Settings extends object>(key: string, defaults: Settings) {
+  const settings = reactive({ ...defaults });
+  const isLoaded = ref(false);
 
-void storageService.getLocal(CONNECTION_REQUEST_CRM_SETTINGS_KEY).then(async (local) => {
-  Object.assign(requestSettings.value, local[CONNECTION_REQUEST_CRM_SETTINGS_KEY]);
-  await nextTick();
-  requestSettingsLoaded.value = true;
-});
+  void storageService.getLocal(key).then(async (local) => {
+    Object.assign(settings, local[key]);
+    await nextTick();
+    isLoaded.value = true;
+  });
 
-watch(
-  requestSettings,
-  (settings) => {
-    if (!requestSettingsLoaded.value) return;
-    void storageService.setLocal({ [CONNECTION_REQUEST_CRM_SETTINGS_KEY]: settings });
-  },
-  { deep: true },
+  watch(settings, () => {
+    if (isLoaded.value) void storageService.setLocal({ [key]: { ...settings } });
+  });
+
+  return { settings, isLoaded };
+}
+
+const { settings: updateSettings, isLoaded: updateSettingsLoaded } = useStoredSettings(
+  CRM_UPDATE_SETTINGS_KEY,
+  DEFAULT_CRM_UPDATE_SETTINGS,
 );
+const { settings: requestSettings, isLoaded: requestSettingsLoaded } = useStoredSettings(
+  CONNECTION_REQUEST_CRM_SETTINGS_KEY,
+  DEFAULT_CONNECTION_REQUEST_CRM_SETTINGS,
+);
+
+const updateModes: { value: CrmUpdateMode; title: string; description: string }[] = [
+  {
+    value: 'off',
+    title: 'Off',
+    description: 'LinkedIn pages are not compared with the CRM while you browse.',
+  },
+  {
+    value: 'ask',
+    title: 'Ask me',
+    description: 'You are told when something is new, and choose whether to update the CRM.',
+  },
+];
 </script>
 
 <template>
@@ -74,7 +97,7 @@ watch(
         :loading="loading"
         :disabled="loading || !workspaces.length"
         variant="outlined"
-        hint="Used by the popup and by the connection request updates below."
+        hint="Used by the popup and by the updates below."
         persistent-hint
       >
         <template #selection="{ item }">
@@ -95,6 +118,68 @@ watch(
       <p v-if="!loading && !workspaces.length" class="text-body-medium text-medium-emphasis mt-3">
         Sign in and create or join a workspace to use CRM in the popup.
       </p>
+    </v-card-text>
+
+    <v-divider />
+
+    <v-card-text>
+      <h2 class="text-title-medium font-weight-medium mb-1">People and companies</h2>
+
+      <p class="text-body-medium text-medium-emphasis mb-3">
+        When you open a lead or company in Sales Navigator that is already in the workspace above,
+        its CRM record can be compared with what LinkedIn shows now.
+      </p>
+
+      <v-radio-group
+        v-model="updateSettings.mode"
+        label="Update mode"
+        color="primary"
+        :disabled="!updateSettingsLoaded"
+        hide-details
+      >
+        <v-radio v-for="mode in updateModes" :key="mode.value" :value="mode.value">
+          <template #label>
+            <span>
+              <span class="d-block">{{ mode.title }}</span>
+              <span class="d-block text-body-small text-medium-emphasis">
+                {{ mode.description }}
+              </span>
+            </span>
+          </template>
+        </v-radio>
+      </v-radio-group>
+    </v-card-text>
+
+    <v-divider />
+
+    <v-card-text>
+      <h2 class="text-title-medium font-weight-medium mb-1">Notifications</h2>
+
+      <v-switch
+        v-model="updateSettings.showBadge"
+        label="Number on the extension icon"
+        color="primary"
+        :disabled="!updateSettingsLoaded || updateSettings.mode === 'off'"
+        messages="How many important values of the open lead or company are new."
+      />
+
+      <v-switch
+        v-model="updateSettings.notifyAvailable"
+        label="Message on LinkedIn when an update is available"
+        color="primary"
+        class="mt-2"
+        :disabled="!updateSettingsLoaded || updateSettings.mode === 'off'"
+        messages="Lets you update the CRM or compare the values without leaving the page."
+      />
+
+      <v-switch
+        v-model="updateSettings.notifyConnection"
+        label="Message on LinkedIn when a connection status changes in the CRM"
+        color="primary"
+        class="mt-2"
+        :disabled="!updateSettingsLoaded"
+        messages="Needs one of the connection request options below."
+      />
     </v-card-text>
 
     <v-divider />

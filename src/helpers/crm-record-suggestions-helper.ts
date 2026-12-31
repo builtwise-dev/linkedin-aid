@@ -1,5 +1,5 @@
-import type { SaveCrmCompanyInput } from '@/composables/crm/useCrmCompanies';
-import type { SaveCrmPersonInput } from '@/composables/crm/useCrmPeople';
+import type { SaveCrmCompanyInput, SavedCrmCompany } from '@/composables/crm/useCrmCompanies';
+import type { SaveCrmPersonInput, SavedCrmPerson } from '@/composables/crm/useCrmPeople';
 import { getCompanyChanges, getPersonChanges, type CrmChange } from '@/helpers/crm-changes-helper';
 import { buildSaveCompanyInput } from '@/helpers/crm-company-input-helper';
 import {
@@ -54,8 +54,12 @@ const isNewer = (updatedAt: string, capturedAt: number) => Date.parse(updatedAt)
 const byCapture = (a: { capturedAt: number }, b: { capturedAt: number }) =>
   b.capturedAt - a.capturedAt;
 
+/** Images are only loaded with the lists. */
+type ComparedPerson = SavedCrmPerson & Partial<Pick<CrmPerson, 'profileImageUrl'>>;
+type ComparedCompany = SavedCrmCompany & Partial<Pick<CrmCompany, 'logoUrl'>>;
+
 export function getPersonSuggestions(
-  people: readonly CrmPerson[],
+  people: readonly ComparedPerson[],
   leads: readonly OptionalDeepReadonly<Lead>[],
   context: LeadPositionContext,
   connectionRequests: OptionalDeepReadonly<ConnectionRequest[]>,
@@ -66,7 +70,10 @@ export function getPersonSuggestions(
   const requestedMemberIds = new Set(connectionRequests.map(({ memberId }) => memberId));
 
   // LinkedIn may show one person under several URNs; the last capture counts.
-  const latestLeads = new Map<string, { person: CrmPerson; lead: OptionalDeepReadonly<Lead> }>();
+  const latestLeads = new Map<
+    string,
+    { person: ComparedPerson; lead: OptionalDeepReadonly<Lead> }
+  >();
   for (const lead of leads) {
     const { linkedinMemberId, salesNavigatorId } = getLeadPersonIds(lead);
     const person =
@@ -110,7 +117,7 @@ export function getPersonSuggestions(
 }
 
 export function getCompanySuggestions(
-  companies: readonly CrmCompany[],
+  companies: readonly ComparedCompany[],
   captured: readonly OptionalDeepReadonly<Company>[],
   dismissed: DismissedChanges,
 ): CrmRecordSuggestion<SaveCrmCompanyInput>[] {

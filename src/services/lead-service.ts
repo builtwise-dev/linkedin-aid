@@ -7,6 +7,7 @@ import {
   isSalesNavigatorLeadUrl,
   normalizeSalesNavigatorLeadUrl,
 } from '@/helpers/url-helpers';
+import { crmPageUpdateService } from '@/services/crm-page-update-service';
 import { connectionRequestService } from '@/services/connection-request-service';
 import type { Lead } from '@/types/linkedin/lead/lead';
 import type { SalesApiInsightsV2 } from '@/types/linkedin/lead/salesApiInsightsV2';
@@ -18,7 +19,11 @@ export class LeadService {
     this.lastTabUrls[tabId] = url;
   }
 
-  async updateLeadsInStorage(updates: Record<string, { update: Partial<Lead>, deepMerge?: boolean }>) {
+  /** `tabId` is the page the leads were captured on. */
+  async updateLeadsInStorage(
+    updates: Record<string, { update: Partial<Lead>; deepMerge?: boolean }>,
+    tabId?: number,
+  ) {
     const urns = Object.keys(updates);
     const existingLeads = await db.leads.bulkGet(urns);
     const leadsToPut: Lead[] = [];
@@ -54,11 +59,17 @@ export class LeadService {
     await db.leads.bulkPut(leadsToPut);
     await connectionRequestService.acceptFromLeads(
       Object.values(updates).map(({ update }) => update),
+      tabId,
     );
   }
 
-  async updateLeadInStorage(urn: string, update: Partial<Lead>, deepMerge = false) {
-    await this.updateLeadsInStorage({ [urn]: { update, deepMerge } });
+  async updateLeadInStorage(
+    urn: string,
+    update: Partial<Lead>,
+    deepMerge = false,
+    tabId?: number,
+  ) {
+    await this.updateLeadsInStorage({ [urn]: { update, deepMerge } }, tabId);
   }
 
   async updateLeadInsightsInStorage(urn: string, data: SalesApiInsightsV2) {
@@ -86,7 +97,8 @@ export class LeadService {
   }
 
   async handleMessage(msg: any, sender: any) {
-    const tabUrl = sender.tab?.id ? this.lastTabUrls[sender.tab.id] : undefined;
+    const tabId: number | undefined = sender.tab?.id;
+    const tabUrl = tabId ? this.lastTabUrls[tabId] : undefined;
 
     const getProfileUrl = (urn: string) => {
       if (tabUrl && isSalesNavigatorLeadUrl(tabUrl)) {
@@ -99,14 +111,18 @@ export class LeadService {
     if (msg.type === MessageType.LEAD_CAPTURED) {
       const urn = msg.data.entityUrn;
       if (urn) {
-        this.updateLeadInStorage(urn, { main: msg.data, profileUrl: getProfileUrl(urn) });
+        const update = { main: msg.data, profileUrl: getProfileUrl(urn) };
+        await this.updateLeadInStorage(urn, update, false, tabId);
+        crmPageUpdateService.handleCapture(tabId);
       }
     }
 
     if (msg.type === MessageType.LEAD_EXTRA_CAPTURED) {
       const urn = msg.data.entityUrn;
       if (urn) {
-        this.updateLeadInStorage(urn, { extra: msg.data, profileUrl: getProfileUrl(urn) });
+        const update = { extra: msg.data, profileUrl: getProfileUrl(urn) };
+        await this.updateLeadInStorage(urn, update, false, tabId);
+        crmPageUpdateService.handleCapture(tabId);
       }
     }
 

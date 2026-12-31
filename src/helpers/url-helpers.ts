@@ -1,5 +1,6 @@
 import { BASE_URL } from '@/constants/urls';
 import { parseLinkedInUrn } from '@/helpers/urn';
+import type { LinkedInRecord } from '@/types/crm/page-notice';
 
 export function isSalesNavigatorLeadUrl(url: string): boolean {
   return /\/sales\/lead\/[^/?#]+/.test(url);
@@ -15,6 +16,15 @@ export function isSalesNavigatorPeopleSearchUrl(url: string): boolean {
 
 export function isSalesNavigatorCompanySearchUrl(url: string): boolean {
   return /\/sales\/search\/company/.test(url);
+}
+
+/** The lead or company that a Sales Navigator address belongs to. */
+export function getLinkedInRecordFromUrl(url?: string): LinkedInRecord | undefined {
+  const personId = url?.match(/\/sales\/lead\/(?:\(|%28)?(AC[\w-]+)/i)?.[1];
+  if (personId) return { type: 'person', id: personId };
+
+  const companyId = url?.match(/\/sales\/company\/(\d+)/)?.[1];
+  return companyId ? { type: 'company', id: companyId } : undefined;
 }
 
 /** A profile on regular LinkedIn, not in Sales Navigator. */

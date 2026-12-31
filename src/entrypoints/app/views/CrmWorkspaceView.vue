@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import CrmNavigationDrawer from '@/components/crm/CrmNavigationDrawer.vue';
 import CrmCommandPalette from '@/components/crm/CrmCommandPalette.vue';
@@ -44,6 +44,24 @@ const {
   companyUpdates,
   attentionCount: recordCount,
 } = useCrmRecordUpdates(validWorkspaceId);
+
+/** Messages on LinkedIn pages link to the comparison of a record. */
+const comparedRecordId = ref<string>();
+
+watch(
+  () => route.query.compare,
+  async (recordId) => {
+    if (typeof recordId !== 'string') return;
+
+    comparedRecordId.value = recordId;
+    const { compare: _, ...query } = route.query;
+    await router.replace({ query });
+    // The drawer closes when the address changes, so it opens after that.
+    await nextTick();
+    notificationsOpen.value = true;
+  },
+  { immediate: true },
+);
 
 const hasNotifications = computed(
   () =>
@@ -90,6 +108,7 @@ watch(
 
     <CrmRecordUpdates
       v-if="personUpdates.items.length"
+      v-model:compared-id="comparedRecordId"
       title="People"
       description="Leads whose LinkedIn data shows something new since they were saved."
       :updates="personUpdates"
@@ -101,6 +120,7 @@ watch(
 
     <CrmRecordUpdates
       v-if="companyUpdates.items.length"
+      v-model:compared-id="comparedRecordId"
       title="Companies"
       description="Companies whose LinkedIn data shows something new since they were saved."
       icon="mdi-domain"

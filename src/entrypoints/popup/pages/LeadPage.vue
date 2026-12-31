@@ -6,6 +6,7 @@ import { useDataStore } from '@/store/data-store';
 import { useCrmPeopleMutations, useCrmPersonStatus } from '@/composables/crm/useCrmPeople';
 import { buildSavePersonInput, getLeadPersonIds } from '@/helpers/crm-person-helper';
 import { outdatedPrimaryCompany } from '@/helpers/crm-company-relationship-helper';
+import { notifyCrmRecordChanged } from '@/helpers/crm-page-helper';
 import { getPersonChanges } from '@/helpers/crm-changes-helper';
 import { selectPersonChanges } from '@/helpers/crm-update-helper';
 import CrmChangesDialog from '@/components/crm-indicators/CrmChangesDialog.vue';
@@ -92,6 +93,7 @@ const saveCurrentLead = async (selectedKeys?: string[]) => {
     const result = await savePerson({ variables: { input } });
     savedByMutationUrn.value = lead.entityUrn;
     savedByMutationId.value = result?.data?.savePerson.id || null;
+    notifyCrmRecordChanged();
     locallyRemovedUrn.value = null;
 
     // A primary company chosen by hand stays, so point out that the lead left it.
@@ -130,6 +132,7 @@ const removeCurrentLead = async () => {
       },
       async () => {
         await deletePerson({ variables: { personId: leadId } });
+        notifyCrmRecordChanged();
         locallyRemovedUrn.value = currentLead.value?.entityUrn || null;
         savedByMutationUrn.value = null;
         savedByMutationId.value = null;

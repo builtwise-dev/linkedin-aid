@@ -7,6 +7,7 @@ import {
   isSalesNavigatorCompanyUrl,
   normalizeUrl,
 } from '@/helpers/url-helpers';
+import { crmPageUpdateService } from '@/services/crm-page-update-service';
 import type { Company } from '@/types/linkedin/company/company';
 
 export class CompanyService {
@@ -74,14 +75,16 @@ export class CompanyService {
     if (msg.type === MessageType.COMPANY_CAPTURED) {
       const urn = msg.data.entityUrn;
       if (urn) {
-        this.updateCompanyInStorage(urn, { main: msg.data, profileUrl: getProfileUrl(urn) });
+        await this.updateCompanyInStorage(urn, { main: msg.data, profileUrl: getProfileUrl(urn) });
+        crmPageUpdateService.handleCapture(sender.tab?.id);
       }
     }
 
     if (msg.type === MessageType.COMPANY_EXTRA_CAPTURED) {
       const urn = msg.data.entityUrn;
       if (urn) {
-        this.updateCompanyInStorage(urn, { extra: msg.data, profileUrl: getProfileUrl(urn) });
+        await this.updateCompanyInStorage(urn, { extra: msg.data, profileUrl: getProfileUrl(urn) });
+        crmPageUpdateService.handleCapture(sender.tab?.id);
       }
     }
   }

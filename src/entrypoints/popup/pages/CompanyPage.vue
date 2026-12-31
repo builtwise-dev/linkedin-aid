@@ -10,6 +10,7 @@ import { useDataStore } from '@/store/data-store';
 import { normalizePersonaSearchId } from '@/helpers/urn';
 import { getCompanyChanges } from '@/helpers/crm-changes-helper';
 import { selectCompanyChanges } from '@/helpers/crm-update-helper';
+import { notifyCrmRecordChanged } from '@/helpers/crm-page-helper';
 import { buildSaveCompanyInput } from '@/helpers/crm-company-input-helper';
 import { organizationUrnFromSalesUrn } from '@/helpers/crm-person-helper';
 import CompanyPreview from '@/components/companies/CompanyPreview.vue';
@@ -108,6 +109,7 @@ const saveCurrentCompany = async (selectedKeys?: string[]) => {
     const result = await saveCompany({ variables: { input } });
     savedByMutationUrn.value = company.entityUrn;
     savedByMutationId.value = result?.data?.saveCompany.id || null;
+    notifyCrmRecordChanged();
     locallyRemovedCompanyUrn.value = null;
     saveMessage.value = '';
   } catch (error) {
@@ -139,6 +141,7 @@ const removeCurrentCompany = async () => {
       },
       async () => {
         await deleteCompany({ variables: { companyId } });
+        notifyCrmRecordChanged();
         locallyRemovedCompanyUrn.value = currentCompany.value?.entityUrn || null;
         savedByMutationUrn.value = null;
         savedByMutationId.value = null;

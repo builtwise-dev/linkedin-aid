@@ -147,7 +147,7 @@ export class LeadSearchService {
           }
         }
         if (Object.keys(leadUpdates).length > 0) {
-          await leadService.updateLeadsInStorage(leadUpdates);
+          await leadService.updateLeadsInStorage(leadUpdates, sender.tab?.id);
         }
       }
     }

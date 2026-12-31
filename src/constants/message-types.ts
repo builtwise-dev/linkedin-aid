@@ -8,4 +8,14 @@ export enum MessageType {
   PERSONAS_CAPTURED = 'PERSONAS_CAPTURED',
   CONNECTION_REQUEST_SENT = 'CONNECTION_REQUEST_SENT',
   SYNC_CONNECTION_REQUESTS = 'SYNC_CONNECTION_REQUESTS',
+  /** Shows a message on a LinkedIn page. */
+  CRM_NOTICE_SHOW = 'CRM_NOTICE_SHOW',
+  /** Takes back the message about the page's record. */
+  CRM_NOTICE_CLEAR = 'CRM_NOTICE_CLEAR',
+  /** The member agreed to the update of a message. */
+  CRM_NOTICE_UPDATE = 'CRM_NOTICE_UPDATE',
+  /** The member wants to see all differences in the CRM. */
+  CRM_NOTICE_COMPARE = 'CRM_NOTICE_COMPARE',
+  /** The popup changed a CRM record that the active page may show. */
+  CRM_RECORD_CHANGED = 'CRM_RECORD_CHANGED',
 }

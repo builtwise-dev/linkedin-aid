@@ -1,3 +1,4 @@
+import { listenForCrmNotices } from '@/content/crm-notices';
 import { proxyWindowMessages } from '@/content/window-messages';
 
 export default defineContentScript({
@@ -7,5 +8,6 @@ export default defineContentScript({
     console.log('✅ LinkedIn Extension has been initialized!');
 
     proxyWindowMessages();
+    listenForCrmNotices();
   },
 });

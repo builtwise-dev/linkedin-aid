@@ -36,7 +36,8 @@ const idsToUpdate = computed(() =>
     .map(({ recordId }) => recordId),
 );
 
-const comparedId = ref<string>();
+/** The record in the comparison; also set by links that open one. */
+const comparedId = defineModel<string>('comparedId');
 const compared = computed(() => items.value.find(({ recordId }) => recordId === comparedId.value));
 const isComparing = computed({
   get: () => !!compared.value,
